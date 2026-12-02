@@ -243,3 +243,49 @@ def test_soil_water_plan_cli_returns_trigger_plan_and_calendar(monkeypatch, caps
     assert '"soil_water_plan"' in output
     assert '"irrigation_calendar"' in output
     assert '"total_irrigation_events": 3' in output
+
+
+
+def test_complete_plan_cli_connects_hydraulic_design_soil_water_and_calendar(monkeypatch, capsys):
+    captured = {}
+
+    def fake_design(payload):
+        captured["design_payload"] = payload
+        return {"sectors": [{"name": "trees", "analysis": {"design_duty": {
+            "sector_design_flow_lph": 900.0
+        }}}]}
+
+    def fake_soil_plan(**kwargs):
+        captured["soil_plan"] = kwargs
+        return {"sectors": [{"name": "trees", "estimated_runtime_hours": 2.0}]}
+
+    def fake_calendar(**kwargs):
+        captured["calendar"] = kwargs
+        return {"summary": {"total_irrigation_events": 4}}
+
+    monkeypatch.setattr(irrigation_cli, "_run_sector_design", fake_design)
+    monkeypatch.setattr(irrigation_cli, "plan_irrigation_from_soil_water", fake_soil_plan)
+    monkeypatch.setattr(irrigation_cli, "build_irrigation_calendar", fake_calendar)
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_load_payload",
+        lambda source: {
+            "sectors": [{"name": "trees", "sector_parameters": {}}],
+            "upstream_system_parameters": {},
+            "pump_data": {},
+            "pressure_range": {"minimum_bar": 1.0, "maximum_bar": 3.0},
+            "soil_water_by_sector": {"trees": {"root_depth_m": 0.4}},
+            "available_runtime_hours_per_day": 6.0,
+            "planning_horizon_days": 14,
+            "motor_efficiency_percent": 80.0,
+        },
+    )
+
+    assert irrigation_cli.main(["complete-plan", "complete.json"]) == 0
+    assert captured["design_payload"]["motor_efficiency_percent"] == 80.0
+    assert captured["soil_plan"]["sector_design"]["sectors"][0]["analysis"]["design_duty"]["sector_design_flow_lph"] == 900.0
+    assert captured["calendar"]["planning_horizon_days"] == 14
+    output = capsys.readouterr().out
+    assert '"sector_design"' in output
+    assert '"soil_water_plan"' in output
+    assert '"irrigation_calendar"' in output
