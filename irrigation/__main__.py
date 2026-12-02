@@ -11,10 +11,13 @@ from .calculations import (
     calculate_irrigation_trigger,
     calculate_drip_leaching_requirement,
     calculate_filter_capacity_requirement,
+    calculate_fao56_et0,
     calculate_dripline_flushing_requirement,
     calculate_filtration_train_head_loss,
     design_drip_irrigation_system,
     plan_daily_irrigation_from_crops,
+    design_irrigation_sectors,
+    schedule_irrigation_sectors,
     analyze_pipe_diameter_decision,
     build_pipe_diameter_report,
 )
@@ -75,6 +78,55 @@ def _run_design(payload):
         ),
         suction_parameters=payload.get("suction_parameters"),
     )
+
+
+def _run_et0(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("ET0 input JSON must contain an object.")
+    return calculate_fao56_et0(**payload)
+
+
+def _run_sector_design(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Sector-design input JSON must contain an object.")
+    required = {"sectors", "upstream_system_parameters", "pump_data", "pressure_range"}
+    missing = sorted(required - set(payload))
+    if missing:
+        raise ValueError("Missing required input fields: " + ", ".join(missing))
+    allowed = required | {
+        "pump_efficiency_percent", "motor_efficiency_percent",
+        "flow_match_tolerance_percent", "suction_parameters",
+    }
+    unknown = set(payload) - allowed
+    if unknown:
+        raise ValueError("Unknown sector-design fields: " + ", ".join(sorted(unknown)))
+    pressure_data = payload["pressure_range"]
+    if not isinstance(pressure_data, dict):
+        raise ValueError("pressure_range must be a JSON object.")
+    pressure = EmitterPressureRange(**pressure_data)
+    return design_irrigation_sectors(
+        sectors=payload["sectors"],
+        upstream_system_parameters=payload["upstream_system_parameters"],
+        pump_data=payload["pump_data"],
+        pressure_range=pressure,
+        pump_efficiency_percent=payload.get("pump_efficiency_percent"),
+        motor_efficiency_percent=payload.get("motor_efficiency_percent"),
+        flow_match_tolerance_percent=payload.get("flow_match_tolerance_percent", 5.0),
+        suction_parameters=payload.get("suction_parameters"),
+    )
+
+
+def _run_schedule(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Schedule input JSON must contain an object.")
+    required = {"sector_design", "daily_water_requirements_l", "available_runtime_hours_per_day"}
+    missing = sorted(required - set(payload))
+    if missing:
+        raise ValueError("Missing required input fields: " + ", ".join(missing))
+    unknown = set(payload) - required
+    if unknown:
+        raise ValueError("Unknown schedule fields: " + ", ".join(sorted(unknown)))
+    return schedule_irrigation_sectors(**payload)
 
 
 def _run_crop_water(payload):
@@ -198,6 +250,27 @@ def main(argv=None):
         "--output",
         help="Write the JSON report to this path. Standard output is used by default.",
     )
+    et0_parser = subparsers.add_parser(
+        "et0",
+        help="Calculate daily FAO-56 Penman-Monteith reference evapotranspiration.",
+    )
+    et0_parser.add_argument("input", help="Path to weather JSON, or '-' for standard input.")
+    et0_parser.add_argument("--output", help="Write the JSON report to this path.")
+
+    sector_design_parser = subparsers.add_parser(
+        "sector-design",
+        help="Design multiple independent sectors against shared pump and upstream data.",
+    )
+    sector_design_parser.add_argument("input", help="Path to sector design JSON, or '-' for standard input.")
+    sector_design_parser.add_argument("--output", help="Write the JSON report to this path.")
+
+    schedule_parser = subparsers.add_parser(
+        "schedule",
+        help="Build a sequential daily runtime schedule from designed sectors and water volumes.",
+    )
+    schedule_parser.add_argument("input", help="Path to schedule JSON, or '-' for standard input.")
+    schedule_parser.add_argument("--output", help="Write the JSON report to this path.")
+
     soil_water_parser = subparsers.add_parser(
         "soil-water",
         help="Estimate FAO-56 soil-water storage, irrigation interval, and runtime.",
@@ -297,6 +370,12 @@ def main(argv=None):
             result = _run_design(payload)
         elif args.command == "crop-water":
             result = _run_crop_water(payload)
+        elif args.command == "et0":
+            result = _run_et0(payload)
+        elif args.command == "sector-design":
+            result = _run_sector_design(payload)
+        elif args.command == "schedule":
+            result = _run_schedule(payload)
         elif args.command == "soil-water":
             result = _run_soil_water(payload)
         elif args.command == "leaching":
