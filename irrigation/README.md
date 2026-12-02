@@ -15,6 +15,7 @@ The irrigation package provides engineering calculations and an integrated workf
 - Pipe lifecycle cost, economic sensitivity, and payback analysis.
 - Pump curve validation and operating-point calculation.
 - System curve, total dynamic head, pump power, NPSH availability, and sector-pump compatibility.
+- Manufacturer-data-based filtration-train head losses integrated into the system curve at each flow point.
 - Integrated sector-to-pump design workflow, with sequential analysis of multiple independent irrigation sectors.
 - Daily FAO-56 Penman-Monteith reference evapotranspiration (ET₀) from weather observations.
 - Daily crop-water requirement calculation from ET₀, crop coefficient (Kc), planted area, and application efficiency.
@@ -40,7 +41,7 @@ Filter maintenance status can be assessed with `assess_filter_pressure_drop`, us
 
 Daily operation times can be calculated with `schedule_irrigation_sectors`, using the multi-sector design result, a daily water volume for each sector in litres, and available pump runtime in hours per day. The function reports each sector runtime and whether the total fits the daily time window. Water demand must be supplied by the user. Crop evapotranspiration and application efficiency are not estimated.
 
-Multiple sectors can be analyzed through `design_irrigation_sectors`. Each sector receives an independent pump/system analysis using the shared upstream and pump data. Simultaneous operation of several sectors and shared-header hydraulics are not modeled by this function. Both design workflow functions also accept optional `suction_parameters` to include NPSHa and NPSH-margin assessment in each result. Supply absolute atmospheric and vapor pressures, static suction head, suction losses, and manufacturer NPSHr at the operating flow. Suction losses are treated as user-supplied values and are not recalculated as flow changes.
+Optional `filtration_components` inside `upstream_system_parameters` adds series filter and treatment-equipment losses to every system-curve flow point. Each component requires manufacturer reference flow and reference head loss, with an optional exponent. Do not include the same equipment losses again in `local_loss_coefficient` or another upstream loss input. Multiple sectors can be analyzed through `design_irrigation_sectors`. Each sector receives an independent pump/system analysis using the shared upstream and pump data. Simultaneous operation of several sectors and shared-header hydraulics are not modeled by this function. Both design workflow functions also accept optional `suction_parameters` to include NPSHa and NPSH-margin assessment in each result. Supply absolute atmospheric and vapor pressures, static suction head, suction losses, and manufacturer NPSHr at the operating flow. Suction losses are treated as user-supplied values and are not recalculated as flow changes.
 
 ## Engineering limitations
 
