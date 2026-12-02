@@ -321,6 +321,28 @@ def test_complete_plan_cli_includes_integrated_decision_summary(monkeypatch, cap
             }],
         }
 
+    network_parameters = {"network_parameters": {"root_node_id": "source"}}
+    def fake_network_pump(**kwargs):
+        assert kwargs == network_parameters
+        return {
+            "operating_point_assessment": {
+                "status": "partially_assessed",
+                "checks": {"npsh_adequacy": {"status": "not_assessed"}},
+                "failed_checks": [],
+                "not_assessed_checks": ["npsh_adequacy"],
+            },
+            "operating_point_hydraulics": {
+                "flow_m3_s": 0.0004,
+                "pump_head_m": 22.0,
+            },
+            "npsh_analysis": None,
+        }
+
+    monkeypatch.setattr(
+        irrigation_cli,
+        "analyze_branched_network_pump_operation",
+        fake_network_pump,
+    )
     monkeypatch.setattr(irrigation_cli, "_run_sector_design", fake_design)
     monkeypatch.setattr(
         irrigation_cli,
@@ -365,6 +387,7 @@ def test_complete_plan_cli_includes_integrated_decision_summary(monkeypatch, cap
             "soil_water_by_sector": {"trees": {}},
             "available_runtime_hours_per_day": 6.0,
             "planning_horizon_days": 14,
+            "network_pump_parameters": network_parameters,
         },
     )
 
@@ -373,6 +396,9 @@ def test_complete_plan_cli_includes_integrated_decision_summary(monkeypatch, cap
     assert '"decision_summary"' in output
     assert '"overall_hydraulic_status": "partially_assessed"' in output
     assert '"scheduled_irrigation_days": [' in output
+    assert '"network_pump_analysis"' in output
+    assert '"network_pump_assessment"' in output
+    assert '"operating_flow_m3_s": 0.0004' in output
 
 
 
