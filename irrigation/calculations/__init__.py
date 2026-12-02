@@ -80,7 +80,7 @@ from .sector_pump_compatibility import (
     analyze_sector_pump_compatibility,
 )
 
-from .system_curve import (
+from .network import (\n    analyze_branched_pipe_network,\n)\n\nfrom .system_curve import (
     build_system_curve,
 )
 
