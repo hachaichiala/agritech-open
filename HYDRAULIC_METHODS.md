@@ -176,3 +176,14 @@ For components installed in series, the filtration-train helper calculates each 
 
 Use manufacturer data for the selected filter type, filtration grade, water quality, and operating condition. Clean and dirty filter losses differ. Include the appropriate operating loss in the system curve, and avoid counting the same equipment loss twice. The helper does not model backwash, clogging progression, valve settings, or transient effects.
 
+
+
+## 10. Net positive suction head available
+
+The suction-side helper calculates:
+
+`NPSHa = (Patm - Pv) × 10.197162 + hs - hfs`
+
+Where Patm is local atmospheric absolute pressure in bar, Pv is water vapor absolute pressure at the operating temperature in bar, hs is static suction head in metres, and hfs is the total suction-side friction and local head loss in metres. Static suction head is positive when the source free surface is above the pump datum and negative for suction lift. The conversion assumes water head at the standard reference density represented by the package pressure conversion.
+
+Both pressure inputs must be absolute. Do not enter gauge pressure. Use local atmospheric pressure at the site elevation and vapor pressure at the actual water temperature. If manufacturer NPSHr is supplied at the operating flow, the function reports NPSHa minus NPSHr and whether the available value meets the stated requirement. The function does not impose a universal safety margin, account for transient conditions, or replace the manufacturer's installation limits. Evaluate the lowest source-water level and highest operating temperature.
