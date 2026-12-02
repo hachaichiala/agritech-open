@@ -133,6 +133,8 @@ def design_drip_irrigation_system(
         motor_efficiency_percent=motor_efficiency_percent,
     )
 
+    operating_flow_m3_s = pump_result["pump_analysis"]["operating_point"]["flow_m3_s"]
+
     npsh_result = None
     if suction_parameters is not None:
         if not isinstance(suction_parameters, dict):
@@ -150,9 +152,18 @@ def design_drip_irrigation_system(
                 "Unknown suction parameter fields: "
                 + ", ".join(sorted(unknown_suction_fields))
             )
-        npsh_result = calculate_npsh_available(**suction_parameters)
 
-    operating_flow_m3_s = pump_result["pump_analysis"]["operating_point"]["flow_m3_s"]
+        suction_inputs = dict(suction_parameters)
+        npsh_curve = pump_data.get("npsh_curve")
+        if npsh_curve is not None:
+            if "required_npsh_m" in suction_inputs:
+                raise ValueError(
+                    "Do not supply required_npsh_m when pump_data includes npsh_curve."
+                )
+            suction_inputs["required_npsh_m"] = _interpolate_npsh_curve(
+                npsh_curve, operating_flow_m3_s
+            )
+        npsh_result = calculate_npsh_available(**suction_inputs)
     flow_difference_percent = (
         abs(operating_flow_m3_s - design_flow_m3_s)
         / design_flow_m3_s
