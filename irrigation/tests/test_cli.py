@@ -261,7 +261,14 @@ def test_complete_plan_cli_connects_hydraulic_design_soil_water_and_calendar(mon
 
     def fake_calendar(**kwargs):
         captured["calendar"] = kwargs
-        return {"summary": {"total_irrigation_events": 4}}
+        return {
+            "calendar": [],
+            "summary": {
+                "total_irrigation_events": 4,
+                "overloaded_days": [],
+                "all_days_fit_available_runtime": True,
+            },
+        }
 
     monkeypatch.setattr(irrigation_cli, "_run_sector_design", fake_design)
     monkeypatch.setattr(irrigation_cli, "plan_irrigation_from_soil_water", fake_soil_plan)
