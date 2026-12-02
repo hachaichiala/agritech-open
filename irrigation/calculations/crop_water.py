@@ -42,8 +42,9 @@ def calculate_crop_water_requirements(
 
     ET0 must represent the selected site's daily reference
     evapotranspiration. Kc must match the crop and its current growth stage.
-    Rainfall, leaching, soil-water storage, and salinity adjustments are
-    outside this calculation.
+    Effective rainfall is supplied as the portion entering the crop root zone.
+    Raw rainfall estimation, leaching, soil-water storage, and salinity
+    adjustments are outside this calculation.
     """
     et0 = _finite_number(et0_mm_day, "ET0", minimum=0.0)
     effective_rainfall = _finite_number(
