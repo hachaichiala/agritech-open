@@ -34,6 +34,10 @@
 
 `python -m irrigation design examples/drip_irrigation_design.json`
 
+ويتوفر تشغيل مستقل لتحليل الشبكات الشجرية من ملفات JSON عبر:
+
+`python -m irrigation network examples/branched_network.json`
+
 راجع [دليل التشغيل العربي](../../QUICKSTART_AR.md) للحصول على مثال كامل.
 
 ## حساب ET₀ من بيانات الطقس
