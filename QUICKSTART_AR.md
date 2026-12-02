@@ -392,3 +392,32 @@ print(npsh["meets_npsh_requirement"])
 ```
 
 الضغوط في المثال مطلقة وبوحدة bar. القيم توضيحية وليست بيانات موقع. استخدم الضغط الجوي المحلي، وضغط بخار الماء عند درجة حرارة التشغيل، وفواقد خط السحب المحسوبة. تكون قيمة الارتفاع الساكن موجبة عندما يقع سطح الماء أعلى محور المضخة، وسالبة عندما تسحب المضخة من مستوى أدنى. أدخل NPSHr من منحنى الشركة المصنعة عند تدفق التشغيل. لا تعتمد هامشاً عاماً ثابتاً.
+
+## إدراج فحص NPSH ضمن تصميم القطاعات
+
+تدعم الدالتان `design_drip_irrigation_system` و`design_irrigation_sectors` إدخال `suction_parameters` اختيارياً. عند تمرير هذه البيانات، تضيف النتيجة `npsh_analysis` التي تعرض NPSHa وهامش NPSH ونتيجة المقارنة مع NPSHr:
+
+```python
+suction_parameters = {
+    "atmospheric_pressure_bar": 1.01325,
+    "vapor_pressure_bar": 0.02339,
+    "static_suction_head_m": -1.5,
+    "suction_losses_m": 0.8,
+    "required_npsh_m": 2.5,
+}
+
+result = design_drip_irrigation_system(
+    sector_parameters=sector_parameters,
+    upstream_system_parameters=upstream_parameters,
+    pump_data=pump_data,
+    pressure_range=pressure_range,
+    motor_efficiency_percent=80.0,
+    suction_parameters=suction_parameters,
+)
+
+print(result["npsh_analysis"]["available_npsh_m"])
+print(result["npsh_analysis"]["npsh_margin_m"])
+print(result["npsh_analysis"]["meets_npsh_requirement"])
+```
+
+أدخل الضغط الجوي وضغط البخار كضغطين مطلقين. قيمة NPSHr يجب أن تأتي من منحنى الشركة المصنعة عند تدفق نقطة تشغيل المضخة. في تحليل القطاعات المتعددة، يطبق البرنامج بيانات السحب نفسها على تحليل كل قطاع. لا يستنتج البرنامج NPSHr من منحنى المضخة ولا يحسب تغير فواقد السحب مع التدفق، لذا أدخل فواقد مناسبة لكل حالة تشغيل أو نفّذ تحليلاً منفصلاً عند اختلاف ظروف السحب.
