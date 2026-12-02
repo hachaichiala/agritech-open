@@ -38,6 +38,7 @@ def analyze_branched_pipe_network(
     hazen_williams_c=150.0,
     minimum_node_pressure_bar=None,
     maximum_pipe_velocity_m_s=None,
+    sector_pressure_requirements=None,
 ):
     """Analyze a connected tree network with known demand at each node.
 
@@ -70,6 +71,11 @@ def analyze_branched_pipe_network(
         maximum_velocity = _finite(maximum_pipe_velocity_m_s, "Maximum pipe velocity")
         if maximum_velocity <= 0:
             raise ValueError("Maximum pipe velocity must be positive.")
+
+    if sector_pressure_requirements is None:
+        sector_pressure_requirements = []
+    if not isinstance(sector_pressure_requirements, (list, tuple)):
+        raise ValueError("Sector pressure requirements must be a list or tuple.")
 
     node_map = {}
     for node in nodes:
@@ -239,6 +245,48 @@ def analyze_branched_pipe_network(
     if velocity_compliant is False:
         violations.append("maximum_pipe_velocity")
 
+    sector_assessments = []
+    sector_names = set()
+    for index, requirement in enumerate(sector_pressure_requirements, start=1):
+        if not isinstance(requirement, dict):
+            raise ValueError(f"Sector pressure requirement {index} must be a dictionary.")
+        name = requirement.get("name")
+        node_id = requirement.get("node_id")
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError(f"Sector pressure requirement {index} needs a non-empty name.")
+        if name in sector_names:
+            raise ValueError(f"Duplicate sector pressure requirement name: {name}.")
+        sector_names.add(name)
+        if node_id not in node_results:
+            raise ValueError(f"Sector '{name}' references an unknown network node.")
+        required_pressure = _finite(
+            requirement.get("minimum_pressure_bar"),
+            f"Minimum pressure for sector '{name}'",
+        )
+        if required_pressure <= 0:
+            raise ValueError(f"Minimum pressure for sector '{name}' must be positive.")
+        available_pressure = node_results[node_id]["pressure_bar"]
+        sector_assessments.append({
+            "name": name,
+            "node_id": node_id,
+            "available_pressure_bar": available_pressure,
+            "minimum_required_pressure_bar": required_pressure,
+            "pressure_margin_bar": available_pressure - required_pressure,
+            "pressure_compliant": available_pressure >= required_pressure,
+        })
+    sector_supply_assessment = {
+        "sectors": sector_assessments,
+        "assessed_sector_count": len(sector_assessments),
+        "compliant_sector_count": sum(item["pressure_compliant"] for item in sector_assessments),
+        "non_compliant_sector_names": [
+            item["name"] for item in sector_assessments if not item["pressure_compliant"]
+        ],
+        "all_sectors_compliant": (
+            all(item["pressure_compliant"] for item in sector_assessments)
+            if sector_assessments else None
+        ),
+    }
+
     return {
         "method": "steady_state_tree_network_hazen_williams",
         "root_node_id": root_node_id,
@@ -248,6 +296,7 @@ def analyze_branched_pipe_network(
         "pipes": list(pipe_results.values()),
         "minimum_node_pressure_bar": minimum_actual_pressure,
         "maximum_pipe_velocity_m_s": maximum_actual_velocity,
+        "sector_supply_assessment": sector_supply_assessment,
         "hydraulic_criteria": {
             "minimum_node_pressure_bar": minimum_pressure,
             "maximum_pipe_velocity_m_s": maximum_velocity,
