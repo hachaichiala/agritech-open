@@ -148,3 +148,8 @@ from .leaching import (
 from .dripline_flushing import (
     calculate_dripline_flushing_requirement,
 )
+
+
+from .filtration import (
+    calculate_filter_capacity_requirement,
+)
