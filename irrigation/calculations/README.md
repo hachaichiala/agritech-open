@@ -10,7 +10,7 @@
 | الفواقد | `pressure_loss.py`, `dripline.py` | فواقد Hazen-Williams وفواقد الخطوط بالتنقيط |
 | الضغط | `emitter_pressure.py` | تحليل ضغط النقاطات، بما فيها النقاطات المعوضة وغير المعوضة |
 | المجمعات | `manifold.py` | التدفق والفواقد وتوزيع الضغط عند مخارج المجمع |
-| القطاعات | `irrigation_sector.py` | تحليل قطاع يتكون من مجمع وخطوط تنقيط |
+| القطاعات | `irrigation_sector.py` | تحليل قطاع يتكون من مجمع وخطوط تنقيط، مع دعم طول مستقل لكل خط جانبي |
 | الأنابيب | `pipe_specifications.py`, `pipe_velocity.py` | القطر الداخلي، تصنيف الضغط، سرعة الجريان |
 | اختيار الأقطار | `pipe_diameter_comparison.py`, `pipe_diameter_decision.py` | مقارنة الأقطار ودعم قرار الاختيار |
 | اقتصاديات الأنابيب | `pipe_economic_comparison.py`, `pipe_economic_sensitivity.py`, `pipe_lifecycle_cost.py`, `pipe_diameter_payback.py` | مقارنة التكلفة ودورة الحياة وفترة الاسترداد |
@@ -175,3 +175,27 @@ python -m irrigation filter-pressure filter_pressure.json
 ```
 
 ضع هذا الحقل داخل `upstream_system_parameters` في ملف تصميم المضخة. لا تكرر فواقد المرشح داخل معامل الفواقد الموضعية أو أي حقل آخر للفواقد. استخدم بيانات المرشح النظيف أو المتسخ وفق حالة التشغيل التي تريد تحليلها. عند تدفق صفر، يكون فقد وحدات الترشيح صفراً.
+
+
+## تحليل الخطوط الجانبية ذات الأطوال المختلفة
+
+تقبل الدالة `analyze_irrigation_sector` وسيطاً اختيارياً باسم `lateral_lengths_m`. مرر قائمة أطوال بالمتر، بعنصر واحد لكل خط جانبي وبالترتيب نفسه لمخارج المجمع. يحسب البرنامج فقد الضغط وتوزيع ضغط النقاطات لكل خط وفق طوله الفعلي.
+
+مثال:
+
+```python
+result = analyze_irrigation_sector(
+    number_of_laterals=4,
+    emitters_per_lateral=20,
+    emitter_flow_lph=2.0,
+    lateral_length_m=30.0,
+    lateral_lengths_m=[20.0, 25.0, 30.0, 35.0],
+    lateral_diameter_m=0.016,
+    manifold_length_m=40.0,
+    manifold_diameter_m=0.04,
+    inlet_pressure_bar=2.0,
+    pressure_range=EmitterPressureRange(0.8, 3.5),
+)
+```
+
+يشترط أن تحتوي القائمة على طول موجب ومنتهٍ لكل خط. عند حذف الوسيط، يستمر النموذج باستخدام `lateral_length_m` لجميع الخطوط. يفترض النموذج بقاء عدد النقاطات وتصريفها الاسمي وقطر الخطوط وتباعد مخارج المجمع متساوية. لا يحسب هذا الامتداد اختلاف تدفق النقاطات غير المعوضة بين الخطوط.
