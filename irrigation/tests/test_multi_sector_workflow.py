@@ -81,8 +81,16 @@ def test_daily_schedule_calculates_sequential_runtime_and_capacity():
 
     design = {
         "sectors": [
-            {"name": "trees", "analysis": {"design_duty": {"sector_design_flow_lph": 16.0}}},
-            {"name": "vegetables", "analysis": {"design_duty": {"sector_design_flow_lph": 24.0}}},
+            {"name": "trees", "analysis": {"design_duty": {
+                "sector_design_flow_lph": 16.0,
+                "operating_flow_matches_sector_design": True,
+                "all_emitters_within_pressure_range": True,
+            }, "npsh_analysis": {"meets_npsh_requirement": True}}},
+            {"name": "vegetables", "analysis": {"design_duty": {
+                "sector_design_flow_lph": 24.0,
+                "operating_flow_matches_sector_design": False,
+                "all_emitters_within_pressure_range": False,
+            }, "npsh_analysis": {"meets_npsh_requirement": False}}},
         ]
     }
     result = schedule_irrigation_sectors(
@@ -97,6 +105,9 @@ def test_daily_schedule_calculates_sequential_runtime_and_capacity():
     assert result["summary"]["total_runtime_hours"] == pytest.approx(10.0)
     assert result["summary"]["remaining_runtime_hours"] == pytest.approx(-2.0)
     assert result["summary"]["fits_available_runtime"] is False
+    assert [item["hydraulic_status"] for item in result["sectors"]] == ["passed", "failed"]
+    assert result["summary"]["hydraulically_passed_sectors"] == 1
+    assert result["summary"]["hydraulically_failed_sectors"] == 1
 
 
 def test_crop_water_planning_connects_sector_demand_to_daily_runtime():
