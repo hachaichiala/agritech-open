@@ -71,3 +71,32 @@ def test_crop_water_cli_returns_daily_crop_demand(monkeypatch, capsys):
     output = capsys.readouterr().out
     assert '"net_crop_water_requirement_l_day": 400.0' in output
     assert '"gross_irrigation_requirement_l_day": 500.0' in output
+
+
+def test_filter_loss_cli_reports_series_pressure_loss(monkeypatch, capsys):
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_load_payload",
+        lambda source: {
+            "flow_lph": 2000.0,
+            "components": [
+                {
+                    "name": "screen filter",
+                    "rated_flow_lph": 3000.0,
+                    "reference_head_loss_m": 1.5,
+                    "exponent": 2.0,
+                },
+                {
+                    "name": "media filter",
+                    "rated_flow_lph": 3000.0,
+                    "reference_head_loss_m": 2.0,
+                    "exponent": 2.0,
+                },
+            ],
+        },
+    )
+
+    assert irrigation_cli.main(["filter-loss", "filters.json"]) == 0
+    output = capsys.readouterr().out
+    assert '"total_head_loss_m": 1.5555555555555554' in output
+    assert '"component_count": 2' in output
