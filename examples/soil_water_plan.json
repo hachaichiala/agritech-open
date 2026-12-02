@@ -1,0 +1,25 @@
+{
+  "sector_design": {
+    "operation_mode": "sequential_independent_sector_analysis",
+    "sectors": [
+      {"name": "trees", "analysis": {"design_duty": {"sector_design_flow_lph": 1000.0}}},
+      {"name": "vegetables", "analysis": {"design_duty": {"sector_design_flow_lph": 750.0}}}
+    ]
+  },
+  "soil_water_by_sector": {
+    "trees": {
+      "field_capacity_vwc": 0.30, "wilting_point_vwc": 0.15,
+      "root_depth_m": 0.40, "depletion_fraction": 0.50,
+      "crop_et_mm_day": 4.0, "irrigated_area_m2": 100.0,
+      "application_efficiency_percent": 80.0
+    },
+    "vegetables": {
+      "field_capacity_vwc": 0.28, "wilting_point_vwc": 0.14,
+      "root_depth_m": 0.30, "depletion_fraction": 0.40,
+      "crop_et_mm_day": 5.0, "irrigated_area_m2": 80.0,
+      "application_efficiency_percent": 85.0
+    }
+  },
+  "available_runtime_hours_per_day": 6.0,
+  "planning_horizon_days": 14
+}
