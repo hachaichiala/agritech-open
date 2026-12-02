@@ -269,7 +269,7 @@ python -m irrigation design examples/drip_irrigation_design.json --output report
 cat examples/drip_irrigation_design.json | python -m irrigation design -
 ```
 
-الملف الموجود في `examples/drip_irrigation_design.json` مثال تعليمي ببيانات افتراضية. استبدل منحنى المضخة وكفاءتها وأبعاد الأنابيب وضغوط النقاطات ببيانات المعدات والموقع قبل أي استخدام هندسي.
+الملف الموجود في `examples/drip_irrigation_design.json` مثال تعليمي ببيانات افتراضية، ويتضمن منحنى NPSHr ومعطيات السحب لتشغيل تقييم NPSH من الواجهة. مرّر `npsh_curve` داخل `pump_data` و`suction_parameters` في ملف JSON عند توفر بيانات الشركة المصنعة وقياسات الموقع. استبدل جميع القيم الافتراضية ببيانات المعدات والموقع قبل أي استخدام هندسي.
 
 
 ## تقدير الغسيل للحد من تراكم الأملاح في الري بالتنقيط
