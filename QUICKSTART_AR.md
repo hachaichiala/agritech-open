@@ -341,3 +341,33 @@ print(filters["total_rated_capacity_lph"])
 ```
 
 في المثال، السعة التصميمية المطلوبة 3000 لتر/ساعة. لذلك يقترح الحساب ثلاث وحدات متطابقة بالتوازي، بسعة اسمية إجمالية 3000 لتر/ساعة. يجب أن تكون سعة 1000 لتر/ساعة مأخوذة من ورقة الشركة المصنعة عند درجة الترشيح المطلوبة ونوعية المياه المعنية. معامل الأمان 1.2 مثال إدخال وليس توصية عامة. لا يحسب هذا التقدير فقد الضغط أو متطلبات الغسيل العكسي.
+
+## حساب فقد الضغط في سلسلة الترشيح
+
+```python
+from irrigation.calculations import calculate_filtration_train_head_loss
+
+losses = calculate_filtration_train_head_loss(
+    flow_lph=2500.0,
+    components=[
+        {
+            "name": "مرشح رملي",
+            "rated_flow_lph": 3000.0,
+            "reference_head_loss_m": 2.0,
+            "exponent": 2.0,
+        },
+        {
+            "name": "مرشح شبكي",
+            "rated_flow_lph": 3000.0,
+            "reference_head_loss_m": 1.0,
+            "exponent": 2.0,
+        },
+    ],
+)
+
+print(losses["total_head_loss_m"])
+print(losses["total_pressure_loss_bar"])
+```
+
+القيم في المثال توضيحية فقط. استبدل التدفق المرجعي وفقد الضغط والأس ببيانات الشركة المصنعة لكل وحدة. تجمع الدالة فواقد المعدات المتصلة على التوالي، ولا تحسب فواقد الغسيل العكسي أو حالة الانسداد.
+
