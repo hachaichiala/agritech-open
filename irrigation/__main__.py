@@ -11,6 +11,7 @@ from .calculations import (
     calculate_irrigation_trigger,
     calculate_drip_leaching_requirement,
     calculate_filter_capacity_requirement,
+    assess_filter_pressure_drop,
     calculate_fao56_et0,
     calculate_dripline_flushing_requirement,
     calculate_filtration_train_head_loss,
@@ -152,6 +153,12 @@ def _run_filter_capacity(payload):
     if not isinstance(payload, dict):
         raise ValueError("Filter-capacity input JSON must contain an object.")
     return calculate_filter_capacity_requirement(**payload)
+
+
+def _run_filter_pressure(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Filter-pressure input JSON must contain an object.")
+    return assess_filter_pressure_drop(**payload)
 
 
 def _run_filter_loss(payload):
@@ -312,6 +319,13 @@ def main(argv=None):
     filter_capacity_parser.add_argument("input", help="Path to a JSON input file, or '-' for standard input.")
     filter_capacity_parser.add_argument("--output", help="Write the JSON report to this path.")
 
+    filter_pressure_parser = subparsers.add_parser(
+        "filter-pressure",
+        help="Assess measured pressure difference across a filter against maintenance thresholds.",
+    )
+    filter_pressure_parser.add_argument("input", help="Path to a JSON input file, or '-' for standard input.")
+    filter_pressure_parser.add_argument("--output", help="Write the JSON report to this path.")
+
     filter_loss_parser = subparsers.add_parser(
         "filter-loss",
         help="Estimate pressure losses across a series filtration train.",
@@ -415,6 +429,8 @@ def main(argv=None):
             result = _run_leaching(payload)
         elif args.command == "filter-capacity":
             result = _run_filter_capacity(payload)
+        elif args.command == "filter-pressure":
+            result = _run_filter_pressure(payload)
         elif args.command == "filter-loss":
             result = _run_filter_loss(payload)
         elif args.command == "crop-plan":
