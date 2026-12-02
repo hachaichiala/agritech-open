@@ -25,6 +25,7 @@ from .calculations import (
     build_irrigation_decision_summary,
     analyze_pipe_diameter_decision,
     build_pipe_diameter_report,
+    analyze_branched_pipe_network,
 )
 
 
@@ -297,6 +298,25 @@ def _run_complete_plan(payload):
         "decision_summary": decision_summary,
     }
 
+def _run_network(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Network input JSON must contain an object.")
+    required = {"nodes", "pipes", "root_node_id", "root_pressure_bar"}
+    missing = sorted(required - set(payload))
+    if missing:
+        raise ValueError("Missing required network fields: " + ", ".join(missing))
+    allowed = required | {
+        "hazen_williams_c",
+        "minimum_node_pressure_bar",
+        "maximum_pipe_velocity_m_s",
+        "sector_pressure_requirements",
+    }
+    unknown = set(payload) - allowed
+    if unknown:
+        raise ValueError("Unknown network fields: " + ", ".join(sorted(unknown)))
+    return analyze_branched_pipe_network(**payload)
+
+
 def _run_pipe_decision(payload):
     if not isinstance(payload, dict):
         raise ValueError("Pipe-decision input JSON must contain an object.")
@@ -469,6 +489,13 @@ def main(argv=None):
     complete_plan_parser.add_argument("input", help="Path to complete plan JSON, or '-' for standard input.")
     complete_plan_parser.add_argument("--output", help="Write the JSON report to this path.")
 
+    network_parser = subparsers.add_parser(
+        "network",
+        help="Analyze a branched tree pipe network and pressure at each node.",
+    )
+    network_parser.add_argument("input", help="Path to network JSON, or '-' for standard input.")
+    network_parser.add_argument("--output", help="Write the JSON report to this path.")
+
     pipe_decision_parser = subparsers.add_parser(
         "pipe-decision",
         help="Compare pipe diameters using hydraulic and life-cycle cost criteria.",
@@ -547,6 +574,8 @@ def main(argv=None):
             result = _run_soil_water_plan(payload)
         elif args.command == "complete-plan":
             result = _run_complete_plan(payload)
+        elif args.command == "network":
+            result = _run_network(payload)
         elif args.command == "pipe-decision":
             result = _run_pipe_decision(payload)
         elif args.command == "pipe-report":
