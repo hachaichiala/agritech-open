@@ -373,3 +373,36 @@ def test_complete_plan_cli_includes_integrated_decision_summary(monkeypatch, cap
     assert '"decision_summary"' in output
     assert '"overall_hydraulic_status": "partially_assessed"' in output
     assert '"scheduled_irrigation_days": [' in output
+
+
+
+def test_branched_network_cli_returns_node_pressures_and_sector_supply(monkeypatch, capsys):
+    captured = {}
+
+    def fake_network(**kwargs):
+        captured.update(kwargs)
+        return {
+            "total_network_demand_lph": 1000.0,
+            "nodes": [{"node_id": "sector_a", "pressure_bar": 1.8}],
+            "sector_supply_assessment": {"all_sectors_compliant": True},
+        }
+
+    monkeypatch.setattr(irrigation_cli, "analyze_branched_pipe_network", fake_network)
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_load_payload",
+        lambda source: {
+            "nodes": [{"id": "source"}, {"id": "sector_a", "demand_lph": 1000.0}],
+            "pipes": [{"id": "main", "from_node": "source", "to_node": "sector_a", "length_m": 30.0, "diameter_m": 0.04}],
+            "root_node_id": "source",
+            "root_pressure_bar": 2.5,
+            "minimum_node_pressure_bar": 1.0,
+        },
+    )
+
+    assert irrigation_cli.main(["network", "network.json"]) == 0
+    assert captured["root_node_id"] == "source"
+    assert captured["minimum_node_pressure_bar"] == 1.0
+    output = capsys.readouterr().out
+    assert '"total_network_demand_lph": 1000.0' in output
+    assert '"all_sectors_compliant": true' in output
