@@ -14,6 +14,52 @@ from .crop_water import calculate_crop_water_requirements
 from .npsh import calculate_npsh_available
 
 
+def _interpolate_npsh_curve(curve, flow_m3_s):
+    """Linearly interpolate manufacturer NPSHr without extrapolation."""
+    if not isinstance(flow_m3_s, (int, float)) or isinstance(flow_m3_s, bool):
+        raise ValueError("Operating flow for NPSH interpolation must be finite.")
+    flow = float(flow_m3_s)
+    if not math.isfinite(flow):
+        raise ValueError("Operating flow for NPSH interpolation must be finite.")
+    if not isinstance(curve, (list, tuple)) or len(curve) < 2:
+        raise ValueError("NPSH curve must contain at least two points.")
+
+    points = []
+    for point in curve:
+        if not isinstance(point, (list, tuple)) or len(point) != 2:
+            raise ValueError("Each NPSH curve point must contain flow and NPSHr.")
+        point_flow, required = point
+        if (
+            not isinstance(point_flow, (int, float))
+            or isinstance(point_flow, bool)
+            or not math.isfinite(point_flow)
+            or point_flow < 0
+            or not isinstance(required, (int, float))
+            or isinstance(required, bool)
+            or not math.isfinite(required)
+            or required <= 0
+        ):
+            raise ValueError("NPSH curve points must contain valid finite values.")
+        points.append((float(point_flow), float(required)))
+
+    if any(
+        current[0] <= previous[0]
+        for previous, current in zip(points, points[1:])
+    ):
+        raise ValueError("NPSH curve flow values must be strictly increasing.")
+    if flow < points[0][0] or flow > points[-1][0]:
+        raise ValueError(
+            "Operating flow is outside the manufacturer NPSH curve range."
+        )
+
+    for (flow_a, npsh_a), (flow_b, npsh_b) in zip(points, points[1:]):
+        if flow_a <= flow <= flow_b:
+            fraction = (flow - flow_a) / (flow_b - flow_a)
+            return npsh_a + fraction * (npsh_b - npsh_a)
+
+    raise ValueError("Operating flow could not be interpolated on the NPSH curve.")
+
+
 def design_drip_irrigation_system(
     sector_parameters,
     upstream_system_parameters,
