@@ -371,3 +371,24 @@ print(losses["total_pressure_loss_bar"])
 
 القيم في المثال توضيحية فقط. استبدل التدفق المرجعي وفقد الضغط والأس ببيانات الشركة المصنعة لكل وحدة. تجمع الدالة فواقد المعدات المتصلة على التوالي، ولا تحسب فواقد الغسيل العكسي أو حالة الانسداد.
 
+
+
+## حساب NPSH المتاح للمضخة
+
+```python
+from irrigation.calculations import calculate_npsh_available
+
+npsh = calculate_npsh_available(
+    atmospheric_pressure_bar=1.01325,
+    vapor_pressure_bar=0.02339,
+    static_suction_head_m=1.5,
+    suction_losses_m=0.8,
+    required_npsh_m=3.0,
+)
+
+print(npsh["available_npsh_m"])
+print(npsh["npsh_margin_m"])
+print(npsh["meets_npsh_requirement"])
+```
+
+الضغوط في المثال مطلقة وبوحدة bar. القيم توضيحية وليست بيانات موقع. استخدم الضغط الجوي المحلي، وضغط بخار الماء عند درجة حرارة التشغيل، وفواقد خط السحب المحسوبة. تكون قيمة الارتفاع الساكن موجبة عندما يقع سطح الماء أعلى محور المضخة، وسالبة عندما تسحب المضخة من مستوى أدنى. أدخل NPSHr من منحنى الشركة المصنعة عند تدفق التشغيل. لا تعتمد هامشاً عاماً ثابتاً.
