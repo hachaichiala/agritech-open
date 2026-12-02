@@ -13,6 +13,8 @@ Model assumptions:
   assessed separately in a full system design.
 """
 
+import math
+
 from .emitter_pressure import (
     EmitterPressureRange,
     analyze_dripline_emitter_pressures,
