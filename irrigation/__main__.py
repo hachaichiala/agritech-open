@@ -8,6 +8,9 @@ from pathlib import Path
 from .calculations import (
     EmitterPressureRange,
     calculate_crop_water_requirements,
+    calculate_irrigation_trigger,
+    calculate_drip_leaching_requirement,
+    calculate_filter_capacity_requirement,
     calculate_dripline_flushing_requirement,
     calculate_filtration_train_head_loss,
     design_drip_irrigation_system,
@@ -78,6 +81,24 @@ def _run_crop_water(payload):
     if not isinstance(payload, dict):
         raise ValueError("Crop-water input JSON must contain an object.")
     return calculate_crop_water_requirements(**payload)
+
+
+def _run_soil_water(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Soil-water input JSON must contain an object.")
+    return calculate_irrigation_trigger(**payload)
+
+
+def _run_leaching(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Leaching input JSON must contain an object.")
+    return calculate_drip_leaching_requirement(**payload)
+
+
+def _run_filter_capacity(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Filter-capacity input JSON must contain an object.")
+    return calculate_filter_capacity_requirement(**payload)
 
 
 def _run_filter_loss(payload):
@@ -177,6 +198,27 @@ def main(argv=None):
         "--output",
         help="Write the JSON report to this path. Standard output is used by default.",
     )
+    soil_water_parser = subparsers.add_parser(
+        "soil-water",
+        help="Estimate FAO-56 soil-water storage, irrigation interval, and runtime.",
+    )
+    soil_water_parser.add_argument("input", help="Path to a JSON input file, or '-' for standard input.")
+    soil_water_parser.add_argument("--output", help="Write the JSON report to this path.")
+
+    leaching_parser = subparsers.add_parser(
+        "leaching",
+        help="Estimate high-frequency drip leaching water and runtime from EC values.",
+    )
+    leaching_parser.add_argument("input", help="Path to a JSON input file, or '-' for standard input.")
+    leaching_parser.add_argument("--output", help="Write the JSON report to this path.")
+
+    filter_capacity_parser = subparsers.add_parser(
+        "filter-capacity",
+        help="Estimate the number of parallel filters from design and rated flow.",
+    )
+    filter_capacity_parser.add_argument("input", help="Path to a JSON input file, or '-' for standard input.")
+    filter_capacity_parser.add_argument("--output", help="Write the JSON report to this path.")
+
     filter_loss_parser = subparsers.add_parser(
         "filter-loss",
         help="Estimate pressure losses across a series filtration train.",
@@ -255,6 +297,12 @@ def main(argv=None):
             result = _run_design(payload)
         elif args.command == "crop-water":
             result = _run_crop_water(payload)
+        elif args.command == "soil-water":
+            result = _run_soil_water(payload)
+        elif args.command == "leaching":
+            result = _run_leaching(payload)
+        elif args.command == "filter-capacity":
+            result = _run_filter_capacity(payload)
         elif args.command == "filter-loss":
             result = _run_filter_loss(payload)
         elif args.command == "crop-plan":
