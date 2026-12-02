@@ -134,10 +134,12 @@ def build_system_curve(
         ),
         "assumptions": [
             "Single upstream pipe with constant internal diameter.",
-            "Combined local-loss coefficient K is constant.",
+            (
+                "Combined local-loss coefficient K is constant; filtration components in series use manufacturer reference-loss power-law data and their losses are not duplicated in K."
+                if filtration_components is not None
+                else "Combined local-loss coefficient K is constant."
+            ),
             "Sector inlet pressure is held at the specified design value.",
             "Sector internal losses are represented by the required inlet pressure.",
-            "Optional filtration components are in series and use manufacturer reference-loss power-law data.",
-            "Filtration losses must not also appear in the combined local-loss coefficient or another upstream loss input.",
         ],
     }
