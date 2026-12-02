@@ -31,7 +31,13 @@ def _finite(value, name):
 
 
 def analyze_branched_pipe_network(
-    nodes, pipes, root_node_id, root_pressure_bar, hazen_williams_c=150.0
+    nodes,
+    pipes,
+    root_node_id,
+    root_pressure_bar,
+    hazen_williams_c=150.0,
+    minimum_node_pressure_bar=None,
+    maximum_pipe_velocity_m_s=None,
 ):
     """Analyze a connected tree network with known demand at each node.
 
@@ -52,6 +58,18 @@ def analyze_branched_pipe_network(
         raise ValueError("Root pressure must be positive.")
     if default_c <= 0:
         raise ValueError("Hazen-Williams coefficient must be positive.")
+
+    minimum_pressure = None
+    if minimum_node_pressure_bar is not None:
+        minimum_pressure = _finite(minimum_node_pressure_bar, "Minimum node pressure")
+        if minimum_pressure <= 0:
+            raise ValueError("Minimum node pressure must be positive.")
+
+    maximum_velocity = None
+    if maximum_pipe_velocity_m_s is not None:
+        maximum_velocity = _finite(maximum_pipe_velocity_m_s, "Maximum pipe velocity")
+        if maximum_velocity <= 0:
+            raise ValueError("Maximum pipe velocity must be positive.")
 
     node_map = {}
     for node in nodes:
@@ -209,6 +227,18 @@ def analyze_branched_pipe_network(
             }
             queue.append(child_id)
 
+    minimum_actual_pressure = min(item["pressure_bar"] for item in node_results.values())
+    maximum_actual_velocity = max((item["velocity_m_s"] for item in pipe_results.values()), default=0.0)
+    pressure_compliant = None if minimum_pressure is None else minimum_actual_pressure >= minimum_pressure
+    velocity_compliant = None if maximum_velocity is None else maximum_actual_velocity <= maximum_velocity
+    assessed_criteria = [value for value in (pressure_compliant, velocity_compliant) if value is not None]
+    hydraulic_compliant = all(assessed_criteria) if assessed_criteria else None
+    violations = []
+    if pressure_compliant is False:
+        violations.append("minimum_node_pressure")
+    if velocity_compliant is False:
+        violations.append("maximum_pipe_velocity")
+
     return {
         "method": "steady_state_tree_network_hazen_williams",
         "root_node_id": root_node_id,
@@ -216,12 +246,16 @@ def analyze_branched_pipe_network(
         "total_network_demand_lph": downstream_demand[root_node_id],
         "nodes": list(node_results.values()),
         "pipes": list(pipe_results.values()),
-        "minimum_node_pressure_bar": min(
-            item["pressure_bar"] for item in node_results.values()
-        ),
-        "maximum_pipe_velocity_m_s": max(
-            (item["velocity_m_s"] for item in pipe_results.values()), default=0.0
-        ),
+        "minimum_node_pressure_bar": minimum_actual_pressure,
+        "maximum_pipe_velocity_m_s": maximum_actual_velocity,
+        "hydraulic_criteria": {
+            "minimum_node_pressure_bar": minimum_pressure,
+            "maximum_pipe_velocity_m_s": maximum_velocity,
+            "pressure_compliant": pressure_compliant,
+            "velocity_compliant": velocity_compliant,
+            "overall_compliant": hydraulic_compliant,
+            "violations": violations,
+        },
         "assumptions": [
             "Steady-state flow with user-specified demand at each node.",
             "The pipe layout is a connected, directed tree with one upstream pipe per non-root node.",
