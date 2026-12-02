@@ -177,3 +177,29 @@ def test_pipe_decision_cli_passes_integrated_inputs_and_reports_recommendation(m
     output = capsys.readouterr().out
     assert '"status": "recommended"' in output
     assert '"pipe_diameter_m": 0.04' in output
+
+
+def test_pipe_report_cli_renders_technical_report(monkeypatch, capsys):
+    source = {
+        "recommendation": {"status": "recommended"},
+        "hydraulic_and_economic_comparison": {"scenarios": []},
+        "life_cycle_analysis": {"scenarios": []},
+    }
+    captured = {}
+
+    def fake_report(payload):
+        captured["payload"] = payload
+        return {
+            "title": "Pipe Diameter Technical Decision Report",
+            "markdown": "# Pipe decision",
+            "json": '{"title": "Pipe decision"}',
+        }
+
+    monkeypatch.setattr(irrigation_cli, "build_pipe_diameter_report", fake_report)
+    monkeypatch.setattr(irrigation_cli, "_load_payload", lambda source_path: source)
+
+    assert irrigation_cli.main(["pipe-report", "decision.json"]) == 0
+    assert captured["payload"] is source
+    output = capsys.readouterr().out
+    assert '"markdown": "# Pipe decision"' in output
+    assert '"json": "{\\"title\\": \\"Pipe decision\\"}"' in output
