@@ -14,7 +14,7 @@ The irrigation package provides engineering calculations and an integrated workf
 - Pipe internal diameter, velocity, pressure rating, and diameter comparison.
 - Pipe lifecycle cost, economic sensitivity, and payback analysis.
 - Pump curve validation and operating-point calculation.
-- System curve, total dynamic head, pump power, and sector-pump compatibility.
+- System curve, total dynamic head, pump power, NPSH availability, and sector-pump compatibility.
 - Integrated sector-to-pump design workflow, with sequential analysis of multiple independent irrigation sectors.
 - Daily FAO-56 Penman-Monteith reference evapotranspiration (ET₀) from weather observations.
 - Daily crop-water requirement calculation from ET₀, crop coefficient (Kc), planted area, and application efficiency.
@@ -46,3 +46,6 @@ Results depend on accurate site dimensions, internal pipe diameters, emitter spe
 ## Development status
 
 The package is under active development. Existing functions and their assumptions are documented in the calculation modules and [HYDRAULIC_METHODS.md](../HYDRAULIC_METHODS.md).
+
+
+NPSH availability is estimated with `calculate_npsh_available`. Provide local atmospheric absolute pressure, water vapor absolute pressure at operating temperature, static suction head, and suction-side losses. Compare the result with the manufacturer's NPSHr at the operating flow. See the calculation documentation for assumptions and input conventions.
