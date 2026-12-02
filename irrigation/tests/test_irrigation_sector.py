@@ -184,3 +184,20 @@ def test_sector_integrates_manifold_and_lateral_elevation_profiles():
     assert sloped["laterals"][-1]["outlet_pressure_bar"] < (
         flat["laterals"][-1]["outlet_pressure_bar"]
     )
+
+
+
+def test_sector_supports_individual_lateral_lengths():
+    result = _reference_sector(lateral_lengths_m=[10, 15, 20, 25])
+
+    assert [item["length_m"] for item in result["laterals"]] == [
+        10, 15, 20, 25
+    ]
+    losses = [item["head_loss_m"] for item in result["laterals"]]
+    assert losses[0] < losses[1] < losses[2] < losses[3]
+    assert result["total_flow_lph"] == pytest.approx(96)
+
+
+def test_sector_rejects_lateral_length_count_mismatch():
+    with pytest.raises(ValueError, match="one value per lateral"):
+        _reference_sector(lateral_lengths_m=[10, 15])
