@@ -178,3 +178,34 @@ def test_soil_water_planning_links_trigger_and_sector_runtime():
     assert result["summary"]["total_sequential_runtime_hours"] == pytest.approx(9.375)
     assert result["summary"]["fits_available_runtime"] is False
     assert result["summary"]["shortest_estimated_irrigation_interval_days"] == pytest.approx(5.625)
+
+
+def test_irrigation_calendar_expands_intervals_and_flags_daily_overload():
+    from irrigation.calculations import build_irrigation_calendar
+
+    plan = {
+        "sectors": [
+            {
+                "name": "trees",
+                "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.5}},
+                "estimated_runtime_hours": 3.0,
+            },
+            {
+                "name": "vegetables",
+                "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.0}},
+                "estimated_runtime_hours": 2.5,
+            },
+        ]
+    }
+    result = build_irrigation_calendar(
+        soil_water_plan=plan,
+        planning_horizon_days=7,
+        available_runtime_hours_per_day=4.0,
+    )
+
+    assert [day["day"] for day in result["calendar"] if day["sectors"]] == [2, 3, 4, 5, 6]
+    assert result["calendar"][1]["total_runtime_hours"] == pytest.approx(2.5)
+    assert result["calendar"][2]["total_runtime_hours"] == pytest.approx(3.0)
+    assert result["summary"]["total_irrigation_events"] == 5
+    assert result["summary"]["overloaded_days"] == []
+    assert result["summary"]["all_days_fit_available_runtime"] is True
