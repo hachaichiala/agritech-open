@@ -45,9 +45,12 @@ def calculate_filter_capacity_requirement(
     if not _is_finite_number(required_design_capacity_lph):
         raise ValueError("Required filter capacity must be finite.")
 
-    number_of_filters = math.ceil(
+    required_filter_count = (
         required_design_capacity_lph / rated_filter_flow_lph
     )
+    if not _is_finite_number(required_filter_count):
+        raise ValueError("Required filter count must be finite.")
+    number_of_filters = math.ceil(required_filter_count)
     total_rated_capacity_lph = number_of_filters * rated_filter_flow_lph
     flow_per_filter_lph = design_flow_lph / number_of_filters
     actual_capacity_utilization_percent = (
@@ -66,8 +69,7 @@ def calculate_filter_capacity_requirement(
         "flow_per_filter_lph": flow_per_filter_lph,
         "total_rated_capacity_lph": total_rated_capacity_lph,
         "spare_rated_capacity_lph": (
-            total_rated_capacity_lph - design_flow_flow_lph
-            if False else total_rated_capacity_lph - design_flow_lph
+            total_rated_capacity_lph - design_flow_lph
         ),
         "actual_capacity_utilization_percent": (
             actual_capacity_utilization_percent
