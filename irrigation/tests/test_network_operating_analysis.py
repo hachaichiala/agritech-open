@@ -49,9 +49,8 @@ def test_integrates_scaled_branched_network_with_pump_curve():
     assert result["system_curve"][1][1] < result["system_curve"][2][1]
     assert result["flow_details"][1]["flow_lph"] == pytest.approx(3600.0)
     assert result["flow_details"][1]["network_analysis"]["total_network_demand_lph"] == pytest.approx(3600.0)
-    assert result["pump_analysis"]["operating_point"]["flow_m3_s"] == pytest.approx(
-        result["pump_analysis"]["operating_point"]["flow_m3_s"]
-    )
+    point = result["pump_analysis"]["operating_point"]
+    assert point["pump_head_m"] == pytest.approx(point["system_head_m"])
     assert 0.0005 <= result["pump_analysis"]["operating_point"]["flow_m3_s"] <= 0.0015
     assert result["pump_analysis"]["pump_efficiency_source"] == "interpolated_efficiency_curve"
     assert result["method"] == "scaled_tree_network_recalculation_plus_upstream_losses"
