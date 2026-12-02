@@ -397,12 +397,30 @@ def schedule_irrigation_sectors(
         runtime_hours = volume_l / flow_lph
         total_volume_l += volume_l
         total_runtime_hours += runtime_hours
+        analysis = item.get("analysis", {})
+        duty = analysis.get("design_duty", {}) if isinstance(analysis, dict) else {}
+        npsh = analysis.get("npsh_analysis") if isinstance(analysis, dict) else None
+        checks = {
+            "pump_flow_matches_sector_design": duty.get("operating_flow_matches_sector_design"),
+            "all_emitters_within_pressure_range": duty.get("all_emitters_within_pressure_range"),
+            "npsh_requirement_met": npsh.get("meets_npsh_requirement") if isinstance(npsh, dict) else None,
+        }
+        assessed = [value for value in checks.values() if value is not None]
+        hydraulic_status = (
+            "failed" if any(value is False for value in assessed)
+            else "passed" if assessed
+            else "not_assessed"
+        )
+        total_volume_l += volume_l
+        total_runtime_hours += runtime_hours
         schedule.append({
             "name": name,
             "daily_water_requirement_l": volume_l,
             "design_flow_lph": flow_lph,
             "runtime_hours": runtime_hours,
             "runtime_minutes": runtime_hours * 60.0,
+            "hydraulic_checks": checks,
+            "hydraulic_status": hydraulic_status,
         })
 
     available_hours = float(available_runtime_hours_per_day)
@@ -416,6 +434,9 @@ def schedule_irrigation_sectors(
             "available_runtime_hours_per_day": available_hours,
             "remaining_runtime_hours": available_hours - total_runtime_hours,
             "fits_available_runtime": total_runtime_hours <= available_hours,
+            "hydraulically_passed_sectors": sum(item["hydraulic_status"] == "passed" for item in schedule),
+            "hydraulically_failed_sectors": sum(item["hydraulic_status"] == "failed" for item in schedule),
+            "sectors_without_hydraulic_assessment": sum(item["hydraulic_status"] == "not_assessed" for item in schedule),
         },
         "limitations": [
             "Daily water requirements are user-supplied and are not estimated from crop or climate data.",
