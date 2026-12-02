@@ -13,6 +13,7 @@ from .calculations import (
     design_drip_irrigation_system,
     plan_daily_irrigation_from_crops,
     analyze_pipe_diameter_decision,
+    build_pipe_diameter_report,
 )
 
 
@@ -142,6 +143,12 @@ def _run_pipe_decision(payload):
     return analyze_pipe_diameter_decision(**payload)
 
 
+def _run_pipe_report(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Pipe-report input JSON must contain an object.")
+    return build_pipe_diameter_report(payload)
+
+
 def _run_flush(payload):
     if not isinstance(payload, dict):
         raise ValueError("Flushing input JSON must contain an object.")
@@ -206,6 +213,18 @@ def main(argv=None):
         "--output",
         help="Write the JSON report to this path. Standard output is used by default.",
     )
+    pipe_report_parser = subparsers.add_parser(
+        "pipe-report",
+        help="Create a technical Markdown and JSON report from a pipe-decision result.",
+    )
+    pipe_report_parser.add_argument(
+        "input",
+        help="Path to a pipe-decision JSON result, or '-' to read JSON from standard input.",
+    )
+    pipe_report_parser.add_argument(
+        "--output",
+        help="Write the report JSON to this path. Standard output is used by default.",
+    )
     flush_parser = subparsers.add_parser(
         "flush",
         help="Estimate dripline flushing flow, water volume, and runtime.",
@@ -242,6 +261,8 @@ def main(argv=None):
             result = _run_crop_plan(payload)
         elif args.command == "pipe-decision":
             result = _run_pipe_decision(payload)
+        elif args.command == "pipe-report":
+            result = _run_pipe_report(payload)
         else:
             result = _run_flush(payload)
         rendered = json.dumps(
