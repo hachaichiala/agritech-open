@@ -54,7 +54,7 @@ from .pump_curve import (
     find_pump_operating_point,
 )
 
-from .pump_head import (
+from .npsh import (\n    calculate_npsh_available,\n)\n\nfrom .pump_head import (
     calculate_required_pump_head,
     calculate_sector_pump_requirement,
 )
