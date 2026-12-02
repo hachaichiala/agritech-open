@@ -26,6 +26,7 @@ from .calculations import (
     analyze_pipe_diameter_decision,
     build_pipe_diameter_report,
     analyze_branched_pipe_network,
+    analyze_branched_network_pump_operation,
 )
 
 
@@ -316,6 +317,27 @@ def _run_network(payload):
         raise ValueError("Unknown network fields: " + ", ".join(sorted(unknown)))
     return analyze_branched_pipe_network(**payload)
 
+def _run_network_pump(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Network-pump input JSON must contain an object.")
+    required = {
+        "network_parameters", "flow_rates_m3_s", "pump_data",
+        "static_elevation_difference_m", "upstream_pipe_length_m",
+        "upstream_pipe_diameter_m",
+    }
+    missing = sorted(required - set(payload))
+    if missing:
+        raise ValueError("Missing required network-pump fields: " + ", ".join(missing))
+    allowed = required | {
+        "upstream_hazen_williams_c", "upstream_local_loss_coefficient",
+        "filtration_components", "pump_efficiency_percent",
+        "motor_efficiency_percent", "reference_root_pressure_bar",
+    }
+    unknown = set(payload) - allowed
+    if unknown:
+        raise ValueError("Unknown network-pump fields: " + ", ".join(sorted(unknown)))
+    return analyze_branched_network_pump_operation(**payload)
+
 
 def _run_pipe_decision(payload):
     if not isinstance(payload, dict):
@@ -496,6 +518,13 @@ def main(argv=None):
     network_parser.add_argument("input", help="Path to network JSON, or '-' for standard input.")
     network_parser.add_argument("--output", help="Write the JSON report to this path.")
 
+    network_pump_parser = subparsers.add_parser(
+        "network-pump",
+        help="Link a branched network system curve to the pump operating point.",
+    )
+    network_pump_parser.add_argument("input", help="Path to network-pump JSON, or '-' for standard input.")
+    network_pump_parser.add_argument("--output", help="Write the JSON report to this path.")
+
     pipe_decision_parser = subparsers.add_parser(
         "pipe-decision",
         help="Compare pipe diameters using hydraulic and life-cycle cost criteria.",
@@ -576,6 +605,8 @@ def main(argv=None):
             result = _run_complete_plan(payload)
         elif args.command == "network":
             result = _run_network(payload)
+        elif args.command == "network-pump":
+            result = _run_network_pump(payload)
         elif args.command == "pipe-decision":
             result = _run_pipe_decision(payload)
         elif args.command == "pipe-report":
