@@ -411,6 +411,24 @@ def schedule_irrigation_sectors(
             else "passed" if assessed
             else "not_assessed"
         )
+        pump_analysis = analysis.get("pump_system_analysis", {}).get("pump_analysis", {}) if isinstance(analysis, dict) else {}
+        power_data = pump_analysis.get("power", {}) if isinstance(pump_analysis, dict) else {}
+        electrical_power_w = power_data.get("electrical_input_power_w")
+        if electrical_power_w is not None:
+            if (
+                not isinstance(electrical_power_w, (int, float))
+                or isinstance(electrical_power_w, bool)
+                or not math.isfinite(electrical_power_w)
+                or electrical_power_w < 0
+            ):
+                raise ValueError(
+                    f"Sector '{name}' electrical input power must be finite and non-negative."
+                )
+            electrical_energy_kwh = (
+                float(electrical_power_w) / 1000.0 * runtime_hours
+            )
+        else:
+            electrical_energy_kwh = None
         schedule.append({
             "name": name,
             "daily_water_requirement_l": volume_l,
@@ -419,9 +437,18 @@ def schedule_irrigation_sectors(
             "runtime_minutes": runtime_hours * 60.0,
             "hydraulic_checks": checks,
             "hydraulic_status": hydraulic_status,
+            "electrical_input_power_w": electrical_power_w,
+            "daily_electrical_energy_kwh": electrical_energy_kwh,
         })
 
     available_hours = float(available_runtime_hours_per_day)
+    energy_values = [
+        item["daily_electrical_energy_kwh"]
+        for item in schedule
+        if item["daily_electrical_energy_kwh"] is not None
+    ]
+    energy_complete = len(energy_values) == len(schedule)
+    total_energy_kwh = sum(energy_values) if energy_complete else None
     return {
         "operation_mode": "sequential_daily_irrigation_schedule",
         "sectors": schedule,
@@ -435,6 +462,9 @@ def schedule_irrigation_sectors(
             "hydraulically_passed_sectors": sum(item["hydraulic_status"] == "passed" for item in schedule),
             "hydraulically_failed_sectors": sum(item["hydraulic_status"] == "failed" for item in schedule),
             "sectors_without_hydraulic_assessment": sum(item["hydraulic_status"] == "not_assessed" for item in schedule),
+            "daily_electrical_energy_kwh": total_energy_kwh,
+            "sectors_with_electrical_energy_data": len(energy_values),
+            "electrical_energy_assessment_complete": energy_complete,
         },
         "limitations": [
             "Daily water requirements are user-supplied and are not estimated from crop or climate data.",
