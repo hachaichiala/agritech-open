@@ -739,3 +739,54 @@ python -m irrigation schedule schedule.json --output schedule-result.json
 ```
 
 يعرض التقرير زمن تشغيل كل قطاع، وإجمالي زمن الري، والحجم اليومي، والوقت المتبقي. يعتمد الجدول على أحجام الماء التي تدخلها، ولا يحسب الاحتياجات الزراعية أو كفاءة التطبيق تلقائياً. لحساب احتياجات المحاصيل استعمل `crop-plan`.
+
+
+
+## مسار موحد من بيانات الطقس إلى برنامج الري اليومي
+
+يوفر الأمر `weather-plan` مساراً واحداً يربط حساب ET₀ بطريقة FAO-56 Penman-Monteith باحتياجات المحاصيل ثم بجدولة القطاعات حسب تدفق التصميم. أدخل بيانات الطقس اليومية، وتقرير تصميم القطاعات، والمحاصيل ومساحاتها ومعاملات Kc لكل قطاع.
+
+مثال ملف `weather-plan.json`:
+
+```json
+{
+  "sector_design": {
+    "sectors": [
+      {
+        "name": "trees",
+        "analysis": {
+          "design_duty": {
+            "sector_design_flow_lph": 1200
+          }
+        }
+      }
+    ]
+  },
+  "crops_by_sector": {
+    "trees": [
+      {"name": "fruit trees", "kc": 0.8, "area_m2": 100.0}
+    ]
+  },
+  "weather_parameters": {
+    "tmin_c": 18,
+    "tmax_c": 32,
+    "wind_speed_2m_m_s": 2.0,
+    "solar_radiation_mj_m2_day": 22.0,
+    "elevation_m": 10,
+    "latitude_degrees": 33.78,
+    "day_of_year": 180,
+    "relative_humidity_min_percent": 35,
+    "relative_humidity_max_percent": 75
+  },
+  "application_efficiency_percent": 90,
+  "available_runtime_hours_per_day": 8
+}
+```
+
+شغّل المسار:
+
+```bash
+python -m irrigation weather-plan weather-plan.json --output weather-plan-result.json
+```
+
+يحتوي التقرير على نتيجة ET₀ ومدخلات الطقس، والاحتياجات المائية الصافية والإجمالية لكل قطاع، وزمن تشغيل كل قطاع، وفحص توافق البرنامج مع ساعات التشغيل المتاحة. يقبل `weather_parameters` الحقول نفسها التي تقبلها دالة `calculate_fao56_et0`. يجب أن تكون سرعة الرياح على ارتفاع مترين، والإشعاع الشمسي قيمة يومية مقاسة أو موثوقة. أدخل تقرير تصميم القطاعات الكامل الناتج عن `sector-design` عند الاستخدام الفعلي. لا يجلب الأمر بيانات الطقس تلقائياً، ولا يخصم المطر أو يضيف احتياجات الغسيل والملوحة أو تغير مخزون ماء التربة.
