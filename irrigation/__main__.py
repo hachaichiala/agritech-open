@@ -5,7 +5,11 @@ import json
 import sys
 from pathlib import Path
 
-from .calculations import EmitterPressureRange, design_drip_irrigation_system
+from .calculations import (
+    EmitterPressureRange,
+    calculate_dripline_flushing_requirement,
+    design_drip_irrigation_system,
+)
 
 
 def _load_payload(source):
@@ -65,6 +69,12 @@ def _run_design(payload):
     )
 
 
+def _run_flush(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Flushing input JSON must contain an object.")
+    return calculate_dripline_flushing_requirement(**payload)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="python -m irrigation",
@@ -75,6 +85,19 @@ def main(argv=None):
         "design",
         help="Analyze a sector, system curve, pump operating point, and power.",
     )
+    flush_parser = subparsers.add_parser(
+        "flush",
+        help="Estimate dripline flushing flow, water volume, and runtime.",
+    )
+    flush_parser.add_argument(
+        "input",
+        help="Path to a JSON input file, or '-' to read JSON from standard input.",
+    )
+    flush_parser.add_argument(
+        "--output",
+        help="Write the JSON report to this path. Standard output is used by default.",
+    )
+
     design_parser.add_argument(
         "input",
         help="Path to a JSON input file, or '-' to read JSON from standard input.",
@@ -88,7 +111,10 @@ def main(argv=None):
 
     try:
         payload = _load_payload(args.input)
-        result = _run_design(payload)
+        if args.command == "design":
+            result = _run_design(payload)
+        else:
+            result = _run_flush(payload)
         rendered = json.dumps(
             result,
             ensure_ascii=False,
