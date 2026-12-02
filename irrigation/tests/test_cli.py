@@ -100,3 +100,34 @@ def test_filter_loss_cli_reports_series_pressure_loss(monkeypatch, capsys):
     output = capsys.readouterr().out
     assert '"total_head_loss_m": 1.5555555555555554' in output
     assert '"component_count": 2' in output
+
+
+
+def test_crop_plan_cli_builds_sector_water_and_runtime_report(monkeypatch, capsys):
+    captured = {}
+
+    def fake_plan(**kwargs):
+        captured.update(kwargs)
+        return {
+            "daily_irrigation_requirements_l": {"trees": 500.0},
+            "schedule": {"summary": {"fits_available_runtime": True}},
+        }
+
+    monkeypatch.setattr(irrigation_cli, "plan_daily_irrigation_from_crops", fake_plan)
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_load_payload",
+        lambda source: {
+            "sector_design": {"sectors": [{"name": "trees"}]},
+            "crops_by_sector": {"trees": [{"name": "orchard", "kc": 0.8, "area_m2": 100.0}]},
+            "et0_mm_day": 5.0,
+            "available_runtime_hours_per_day": 8.0,
+            "application_efficiency_percent": 80.0,
+        },
+    )
+
+    assert irrigation_cli.main(["crop-plan", "plan.json"]) == 0
+    assert captured["et0_mm_day"] == 5.0
+    output = capsys.readouterr().out
+    assert '"daily_irrigation_requirements_l"' in output
+    assert '"fits_available_runtime": true' in output
