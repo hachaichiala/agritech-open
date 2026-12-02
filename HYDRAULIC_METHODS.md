@@ -163,3 +163,16 @@ The filter-capacity helper estimates the count of identical filters installed in
 Where Qd is the design flow, Sf is a user-supplied safety factor of at least 1, and Qr is the manufacturer's rated flow per filter. The function reports the recommended count, flow per unit, aggregate rated capacity, spare rated capacity, and capacity utilization.
 
 The rated flow must correspond to the selected filtration grade and actual source-water quality. The safety factor is an explicit design input, not a universal standard. This estimate does not calculate clean or dirty filter head loss, backwash flow, media depth, or screen/disc mesh. Obtain those values from the selected manufacturer's technical data and include filter losses in the system curve.
+
+## 9. Component and filtration-train head loss
+
+For a component with a manufacturer reference point, the helper estimates:
+
+`h = h_ref × (Q / Q_ref)^n`
+
+Here h_ref is the reference head loss at reference flow Q_ref, Q is the operating flow, and n is the manufacturer's exponent. The default exponent of 2 is an approximation only. Prefer the manufacturer's pressure-loss curve or stated equation over this approximation.
+
+For components installed in series, the filtration-train helper calculates each component loss at the common flow and sums the losses. The result is reported in metres of water and bar.
+
+Use manufacturer data for the selected filter type, filtration grade, water quality, and operating condition. Clean and dirty filter losses differ. Include the appropriate operating loss in the system curve, and avoid counting the same equipment loss twice. The helper does not model backwash, clogging progression, valve settings, or transient effects.
+
