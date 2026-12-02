@@ -85,12 +85,14 @@ def test_daily_schedule_calculates_sequential_runtime_and_capacity():
                 "sector_design_flow_lph": 16.0,
                 "operating_flow_matches_sector_design": True,
                 "all_emitters_within_pressure_range": True,
-            }, "npsh_analysis": {"meets_npsh_requirement": True}}},
+            }, "npsh_analysis": {"meets_npsh_requirement": True},
+                "pump_system_analysis": {"pump_analysis": {"power": {"electrical_input_power_w": 800.0}}}}},
             {"name": "vegetables", "analysis": {"design_duty": {
                 "sector_design_flow_lph": 24.0,
                 "operating_flow_matches_sector_design": False,
                 "all_emitters_within_pressure_range": False,
-            }, "npsh_analysis": {"meets_npsh_requirement": False}}},
+            }, "npsh_analysis": {"meets_npsh_requirement": False},
+                "pump_system_analysis": {"pump_analysis": {"power": {"electrical_input_power_w": 1200.0}}}}},
         ]
     }
     result = schedule_irrigation_sectors(
@@ -108,6 +110,9 @@ def test_daily_schedule_calculates_sequential_runtime_and_capacity():
     assert [item["hydraulic_status"] for item in result["sectors"]] == ["passed", "failed"]
     assert result["summary"]["hydraulically_passed_sectors"] == 1
     assert result["summary"]["hydraulically_failed_sectors"] == 1
+    assert [item["daily_electrical_energy_kwh"] for item in result["sectors"]] == pytest.approx([4.0, 6.0])
+    assert result["summary"]["daily_electrical_energy_kwh"] == pytest.approx(10.0)
+    assert result["summary"]["electrical_energy_assessment_complete"] is True
 
 
 def test_crop_water_planning_connects_sector_demand_to_daily_runtime():
