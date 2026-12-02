@@ -2,7 +2,8 @@
 Integrated hydraulic analysis for a sector of parallel drip laterals.
 
 Model assumptions:
-- Laterals have equal lengths, emitter counts, and emitter flow rates.
+- Laterals have equal emitter counts and nominal emitter flow rates.
+- Lateral lengths may differ when supplied individually.
 - Laterals are equally spaced along a straight manifold.
 - Each manifold segment ends at one lateral takeoff.
 - Optional takeoff and emitter elevation profiles account for static
@@ -37,6 +38,7 @@ def analyze_irrigation_sector(
     hazen_williams_c: float = 150,
     lateral_takeoff_elevations_m: list | None = None,
     emitter_elevations_m: list | None = None,
+    lateral_lengths_m: list | None = None,
 ) -> dict:
     """
     Analyze manifold pressure and every emitter in a parallel-lateral sector.
@@ -44,10 +46,44 @@ def analyze_irrigation_sector(
     Returns total sector flow, manifold head loss, pressure at each lateral
     inlet, emitter pressures, and sector-wide pressure compliance. Optional
     elevation profiles are relative to the manifold inlet and each lateral
-    inlet respectively. Positive elevations are uphill.
+    inlet respectively. Positive elevations are uphill. If lateral_lengths_m
+    is supplied, each lateral is analyzed with its own length while retaining
+    the common emitter count, emitter flow, diameter, and equal manifold
+    takeoff spacing.
     """
     if not isinstance(pressure_range, EmitterPressureRange):
         raise ValueError("Invalid emitter pressure range.")
+
+    if lateral_lengths_m is None:
+        effective_lateral_lengths = [lateral_length_m] * number_of_laterals
+    else:
+        if (
+            not isinstance(lateral_lengths_m, (list, tuple))
+            or len(lateral_lengths_m) != number_of_laterals
+        ):
+            raise ValueError(
+                "Lateral lengths must contain one value per lateral."
+            )
+        effective_lateral_lengths = []
+        for length in lateral_lengths_m:
+            if (
+                not isinstance(length, (int, float))
+                or isinstance(length, bool)
+            ):
+                raise ValueError(
+                    "Every lateral length must be a positive finite number."
+                )
+            try:
+                length = float(length)
+            except (TypeError, ValueError, OverflowError):
+                raise ValueError(
+                    "Every lateral length must be a positive finite number."
+                ) from None
+            if not math.isfinite(length) or length <= 0:
+                raise ValueError(
+                    "Every lateral length must be a positive finite number."
+                )
+            effective_lateral_lengths.append(length)
 
     lateral_flow_lph = calculate_total_flow(
         number_of_drippers=emitters_per_lateral,
@@ -80,13 +116,13 @@ def analyze_irrigation_sector(
     laterals = []
     all_emitter_pressures_bar = []
 
-    for index, lateral_inlet_pressure_bar in enumerate(
-        lateral_inlet_pressures_bar,
+    for index, (lateral_inlet_pressure_bar, lateral_length) in enumerate(
+        zip(lateral_inlet_pressures_bar, effective_lateral_lengths),
         start=1,
     ):
         lateral_result = analyze_dripline_emitter_pressures(
             inlet_pressure_bar=lateral_inlet_pressure_bar,
-            length_m=lateral_length_m,
+            length_m=lateral_length,
             number_of_emitters=emitters_per_lateral,
             emitter_flow_lph=emitter_flow_lph,
             diameter_m=lateral_diameter_m,
@@ -99,6 +135,7 @@ def analyze_irrigation_sector(
         )
         laterals.append({
             "lateral_number": index,
+            "length_m": lateral_length,
             **lateral_result,
         })
 
