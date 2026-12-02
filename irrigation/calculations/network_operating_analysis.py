@@ -254,6 +254,86 @@ def analyze_branched_network_pump_operation(
     )
     interpolated_system_head = analysis["operating_point"]["system_head_m"]
     pump_head = analysis["operating_point"]["pump_head_m"]
+    operating_criteria = operating_network["hydraulic_criteria"]
+    sector_criteria = operating_network["sector_supply_assessment"]
+    motor_criteria = analysis.get("motor_power_check")
+    assessment_checks = {
+        "pump_system_intersection": {
+            "status": "passed",
+            "value": "single_intersection_within_supplied_curve_ranges",
+        },
+        "minimum_node_pressure": {
+            "status": (
+                "not_assessed"
+                if operating_criteria["pressure_compliant"] is None
+                else "passed" if operating_criteria["pressure_compliant"] else "failed"
+            ),
+            "limit_bar": operating_criteria["minimum_node_pressure_bar"],
+            "actual_minimum_bar": operating_network["minimum_node_pressure_bar"],
+        },
+        "maximum_pipe_velocity": {
+            "status": (
+                "not_assessed"
+                if operating_criteria["velocity_compliant"] is None
+                else "passed" if operating_criteria["velocity_compliant"] else "failed"
+            ),
+            "limit_m_s": operating_criteria["maximum_pipe_velocity_m_s"],
+            "actual_maximum_m_s": operating_network["maximum_pipe_velocity_m_s"],
+        },
+        "sector_inlet_pressures": {
+            "status": (
+                "not_assessed"
+                if sector_criteria["all_sectors_compliant"] is None
+                else "passed" if sector_criteria["all_sectors_compliant"] else "failed"
+            ),
+            "assessed_sector_count": sector_criteria["assessed_sector_count"],
+            "non_compliant_sector_names": sector_criteria["non_compliant_sector_names"],
+        },
+        "motor_rated_power": {
+            "status": (
+                "not_assessed"
+                if motor_criteria is None
+                else "passed" if motor_criteria["within_rated_power"] else "failed"
+            ),
+            "rated_power_kw": (
+                motor_criteria["rated_motor_power_kw"] if motor_criteria else None
+            ),
+            "required_shaft_power_kw": (
+                motor_criteria["required_shaft_power_kw"] if motor_criteria else None
+            ),
+            "margin_kw": (
+                motor_criteria["available_margin_kw"] if motor_criteria else None
+            ),
+        },
+    }
+    assessed_statuses = [
+        item["status"] for item in assessment_checks.values()
+        if item["status"] != "not_assessed"
+    ]
+    unassessed_checks = [
+        name for name, item in assessment_checks.items()
+        if item["status"] == "not_assessed"
+    ]
+    failed_checks = [
+        name for name, item in assessment_checks.items()
+        if item["status"] == "failed"
+    ]
+    overall_status = (
+        "failed" if failed_checks
+        else "partially_assessed" if unassessed_checks
+        else "passed"
+    )
+    operating_point_assessment = {
+        "status": overall_status,
+        "checks": assessment_checks,
+        "failed_checks": failed_checks,
+        "not_assessed_checks": unassessed_checks,
+        "note": (
+            "A passed status covers only the checks with supplied limits and manufacturer ratings. "
+            "It does not certify field performance or NPSH adequacy."
+        ),
+    }
+
     operating_point_hydraulics = {
         "flow_m3_s": operating_flow,
         "flow_lph": operating_flow_lph,
@@ -279,6 +359,7 @@ def analyze_branched_network_pump_operation(
         "system_curve": curve,
         "flow_details": details,
         "operating_point_hydraulics": operating_point_hydraulics,
+        "operating_point_assessment": operating_point_assessment,
         "pump_analysis": analysis,
         "method": "scaled_tree_network_recalculation_plus_upstream_losses",
         "demand_scaling": "all_node_demands_scaled_proportionally_to_total_flow",
