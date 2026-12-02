@@ -332,6 +332,7 @@ def _run_network_pump(payload):
         "upstream_hazen_williams_c", "upstream_local_loss_coefficient",
         "filtration_components", "pump_efficiency_percent",
         "motor_efficiency_percent", "reference_root_pressure_bar",
+        "suction_parameters",
     }
     unknown = set(payload) - allowed
     if unknown:
