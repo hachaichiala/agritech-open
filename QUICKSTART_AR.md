@@ -628,3 +628,53 @@ python -m irrigation pipe-report pipe-decision-report.json --output pipe-technic
 - نتائج تحليل الحساسية والبيانات التي تحتاج إلى تحقق.
 
 يُحفظ نص التقرير Markdown داخل الحقل `markdown`، والبيانات المنظمة داخل الحقلين `json` وحقول التقرير الأخرى.
+## أوامر إضافية عبر سطر الأوامر
+
+أصبحت حسابات مخزون ماء التربة والغسيل والمرشحات متاحة مباشرة عبر CLI. يقبل كل أمر ملف JSON أو الإدخال القياسي، ويصدر النتيجة بصيغة JSON.
+
+### فاصل الري ومخزون ماء التربة
+
+```bash
+python -m irrigation soil-water soil-water.json --output soil-water-result.json
+```
+
+حقول الإدخال المطلوبة:
+
+```json
+{
+  "field_capacity_vwc": 0.30,
+  "wilting_point_vwc": 0.15,
+  "root_depth_m": 0.60,
+  "depletion_fraction": 0.50,
+  "crop_et_mm_day": 5.0,
+  "irrigated_area_m2": 100.0,
+  "application_efficiency_percent": 90.0,
+  "sector_flow_lph": 1000.0
+}
+```
+
+### احتياجات غسل الأملاح
+
+```bash
+python -m irrigation leaching leaching.json --output leaching-result.json
+```
+
+الحقول المطلوبة: `irrigation_water_ec_ds_m`، `crop_max_soil_ec_ds_m`، `net_irrigation_depth_mm`، `irrigated_area_m2`، `application_efficiency_percent`، `sector_flow_lph`.
+
+### عدد وحدات الترشيح المتوازية
+
+```bash
+python -m irrigation filter-capacity filters.json --output filter-capacity-result.json
+```
+
+مثال ملف الإدخال:
+
+```json
+{
+  "design_flow_lph": 3000,
+  "rated_filter_flow_lph": 2000,
+  "safety_factor": 1.2
+}
+```
+
+تعرض النتيجة عدد المرشحات المقترح، والتدفق على كل مرشح، والسعة الاحتياطية. يجب أن تطابق السعة الاسمية درجة الترشيح وجودة الماء وشروط الشركة المصنعة.
