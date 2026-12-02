@@ -28,6 +28,7 @@ def calculate_crop_water_requirements(
     crops,
     et0_mm_day,
     application_efficiency_percent=90.0,
+    effective_rainfall_mm_day=0.0,
 ):
     """
     Calculate daily net and gross irrigation volumes for a group of crops.
@@ -45,6 +46,11 @@ def calculate_crop_water_requirements(
     outside this calculation.
     """
     et0 = _finite_number(et0_mm_day, "ET0", minimum=0.0)
+    effective_rainfall = _finite_number(
+        effective_rainfall_mm_day,
+        "Effective rainfall",
+        minimum=0.0,
+    )
     efficiency = _finite_number(
         application_efficiency_percent,
         "Application efficiency",
@@ -78,11 +84,16 @@ def calculate_crop_water_requirements(
             minimum=0.0,
             minimum_inclusive=False,
         )
-        net = et0 * kc * area
+        crop_et = et0 * kc
+        net_depth = max(crop_et - effective_rainfall, 0.0)
+        net = net_depth * area
         gross = net / (efficiency / 100.0)
         crop_results.append({
             "name": name,
             "kc": kc,
+            "crop_et_mm_day": crop_et,
+            "effective_rainfall_mm_day": effective_rainfall,
+            "net_irrigation_depth_mm_day": net_depth,
             "area_m2": area,
             "net_water_l_day": net,
             "gross_irrigation_l_day": gross,
@@ -96,6 +107,7 @@ def calculate_crop_water_requirements(
         "method": "ET0_times_Kc_times_area_adjusted_for_application_efficiency",
         "et0_mm_day": et0,
         "application_efficiency_percent": efficiency,
+        "effective_rainfall_mm_day": effective_rainfall,
         "crops": crop_results,
         "summary": {
             "total_area_m2": total_area_m2,
@@ -106,7 +118,8 @@ def calculate_crop_water_requirements(
         "limitations": [
             "ET0 is supplied by the user and is not calculated from weather data.",
             "Kc must represent the crop, growth stage, and local growing conditions.",
-            "Rainfall, leaching, salinity, and changes in soil-water storage are not included.",
+            "Effective rainfall is user-supplied as the portion entering the crop root zone. Raw rainfall is not converted to effective rainfall by this function.",
+            "Leaching, salinity, and changes in soil-water storage are not included.",
             "Application efficiency is a user-supplied estimate and should reflect the installed irrigation system.",
         ],
     }
