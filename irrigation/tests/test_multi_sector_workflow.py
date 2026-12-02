@@ -41,6 +41,13 @@ def test_multiple_sectors_receive_independent_sequential_pump_analysis():
         },
         pressure_range=EmitterPressureRange(0.5, 3.0),
         motor_efficiency_percent=80.0,
+        suction_parameters={
+            "atmospheric_pressure_bar": 1.0,
+            "vapor_pressure_bar": 0.03,
+            "static_suction_head_m": -7.0,
+            "suction_losses_m": 2.0,
+            "required_npsh_m": 3.0,
+        },
     )
 
     assert result["operation_mode"] == "sequential_independent_sector_analysis"
@@ -57,6 +64,14 @@ def test_multiple_sectors_receive_independent_sequential_pump_analysis():
     assert result["summary"]["maximum_sector_design_flow_lph"] == pytest.approx(24.0)
     assert all(
         item["analysis"]["pump_system_analysis"]["pump_analysis"]["operating_point"]
+        for item in result["sectors"]
+    )
+    assert all(
+        item["analysis"]["npsh_analysis"]["meets_npsh_requirement"] is False
+        for item in result["sectors"]
+    )
+    assert all(
+        item["analysis"]["npsh_analysis"]["npsh_margin_m"] < 0
         for item in result["sectors"]
     )
 
