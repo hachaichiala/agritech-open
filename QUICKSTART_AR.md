@@ -322,3 +322,4 @@ print(flushing["source_capacity_assessment"])
 ```
 
 تعرض النتيجة عدد الخطوط التي يمكن غسلها بالتزامن وعدد الدفعات والزمن التقديري. هذا فحص للتدفق فقط. تحقق ميدانياً من الضغط عند الخطوط النشطة ومن تعليمات الشركة المصنعة.
+\n\n## تقدير عدد وحدات الترشيح\n\n```python\nfrom irrigation.calculations import calculate_filter_capacity_requirement\n\nfilters = calculate_filter_capacity_requirement(\n    design_flow_lph=2500.0,\n    rated_filter_flow_lph=1000.0,\n    safety_factor=1.2,\n)\n\nprint(filters[\"recommended_number_of_filters\"])\nprint(filters[\"flow_per_filter_lph\"])\nprint(filters[\"total_rated_capacity_lph\"])\n```\n\nفي المثال، السعة التصميمية المطلوبة 3000 لتر/ساعة. لذلك يقترح الحساب ثلاث وحدات متطابقة بالتوازي، بسعة اسمية إجمالية 3000 لتر/ساعة. يجب أن تكون سعة 1000 لتر/ساعة مأخوذة من ورقة الشركة المصنعة عند درجة الترشيح المطلوبة ونوعية المياه المعنية. معامل الأمان 1.2 مثال إدخال وليس توصية عامة. لا يحسب هذا التقدير فقد الضغط أو متطلبات الغسيل العكسي.\n
