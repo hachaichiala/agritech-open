@@ -22,12 +22,14 @@ def test_npsh_available_identifies_insufficient_suction_head():
     result = calculate_npsh_available(
         atmospheric_pressure_bar=1.0,
         vapor_pressure_bar=0.03,
-        static_suction_head_m=-4.0,
+        static_suction_head_m=-7.0,
         suction_losses_m=2.0,
         required_npsh_m=3.0,
     )
 
-    assert result["available_npsh_m"] < 0
+    assert result["available_npsh_m"] > 0
+    assert result["available_npsh_m"] < result["required_npsh_m"]
+    assert result["npsh_margin_m"] < 0
     assert result["meets_npsh_requirement"] is False
 
 
