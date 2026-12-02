@@ -1,0 +1,76 @@
+import pytest
+
+from irrigation.calculations import analyze_branched_network_pump_operation
+
+
+def test_integrates_scaled_branched_network_with_pump_curve():
+    result = analyze_branched_network_pump_operation(
+        network_parameters={
+            "nodes": [
+                {"id": "root", "elevation_m": 0.0},
+                {"id": "manifold", "elevation_m": 0.5},
+                {"id": "sector_a", "elevation_m": 1.0, "demand_lph": 2400.0},
+                {"id": "sector_b", "elevation_m": 0.0, "demand_lph": 1200.0},
+            ],
+            "pipes": [
+                {
+                    "id": "main", "from_node": "root", "to_node": "manifold",
+                    "length_m": 30.0, "diameter_m": 0.04,
+                },
+                {
+                    "id": "branch_a", "from_node": "manifold", "to_node": "sector_a",
+                    "length_m": 20.0, "diameter_m": 0.025,
+                },
+                {
+                    "id": "branch_b", "from_node": "manifold", "to_node": "sector_b",
+                    "length_m": 25.0, "diameter_m": 0.032,
+                },
+            ],
+            "root_node_id": "root",
+            "sector_pressure_requirements": [
+                {"name": "A", "node_id": "sector_a", "minimum_pressure_bar": 1.0},
+                {"name": "B", "node_id": "sector_b", "minimum_pressure_bar": 1.0},
+            ],
+        },
+        flow_rates_m3_s=[0.0005, 0.001, 0.0015],
+        pump_data={
+            "pump_curve": [(0.0005, 30.0), (0.0015, 10.0)],
+            "efficiency_curve": [(0.0005, 45.0), (0.0015, 60.0)],
+        },
+        static_elevation_difference_m=2.0,
+        upstream_pipe_length_m=15.0,
+        upstream_pipe_diameter_m=0.05,
+        upstream_local_loss_coefficient=2.0,
+        motor_efficiency_percent=80.0,
+    )
+
+    assert len(result["system_curve"]) == 3
+    assert result["system_curve"][0][1] < result["system_curve"][1][1]
+    assert result["system_curve"][1][1] < result["system_curve"][2][1]
+    assert result["flow_details"][1]["flow_lph"] == pytest.approx(3600.0)
+    assert result["flow_details"][1]["network_analysis"]["total_network_demand_lph"] == pytest.approx(3600.0)
+    assert result["pump_analysis"]["operating_point"]["flow_m3_s"] == pytest.approx(
+        result["pump_analysis"]["operating_point"]["flow_m3_s"]
+    )
+    assert 0.0005 <= result["pump_analysis"]["operating_point"]["flow_m3_s"] <= 0.0015
+    assert result["pump_analysis"]["pump_efficiency_source"] == "interpolated_efficiency_curve"
+    assert result["method"] == "scaled_tree_network_recalculation_plus_upstream_losses"
+
+
+def test_rejects_zero_flow_in_network_system_curve():
+    with pytest.raises(ValueError, match="must be positive"):
+        analyze_branched_network_pump_operation(
+            network_parameters={
+                "nodes": [{"id": "root", "demand_lph": 100.0}],
+                "pipes": [],
+                "root_node_id": "root",
+                "sector_pressure_requirements": [
+                    {"name": "root_sector", "node_id": "root", "minimum_pressure_bar": 1.0}
+                ],
+            },
+            flow_rates_m3_s=[0.0, 0.001],
+            pump_data={"pump_curve": [(0.0, 20.0), (0.001, 10.0)]},
+            static_elevation_difference_m=1.0,
+            upstream_pipe_length_m=0.0,
+            upstream_pipe_diameter_m=0.05,
+        )
