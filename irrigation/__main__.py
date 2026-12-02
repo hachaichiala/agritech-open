@@ -20,6 +20,8 @@ from .calculations import (
     plan_daily_irrigation_from_weather,
     design_irrigation_sectors,
     schedule_irrigation_sectors,
+    plan_irrigation_from_soil_water,
+    build_irrigation_calendar,
     analyze_pipe_diameter_decision,
     build_pipe_diameter_report,
 )
@@ -205,6 +207,37 @@ def _run_weather_plan(payload):
     return plan_daily_irrigation_from_weather(**payload)
 
 
+
+def _run_soil_water_plan(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Soil-water-plan input JSON must contain an object.")
+    required = {
+        "sector_design",
+        "soil_water_by_sector",
+        "available_runtime_hours_per_day",
+        "planning_horizon_days",
+    }
+    missing = sorted(required - set(payload))
+    if missing:
+        raise ValueError("Missing required soil-water-plan fields: " + ", ".join(missing))
+    unknown = set(payload) - required
+    if unknown:
+        raise ValueError("Unknown soil-water-plan fields: " + ", ".join(sorted(unknown)))
+    plan = plan_irrigation_from_soil_water(
+        sector_design=payload["sector_design"],
+        soil_water_by_sector=payload["soil_water_by_sector"],
+        available_runtime_hours_per_day=payload["available_runtime_hours_per_day"],
+    )
+    calendar = build_irrigation_calendar(
+        soil_water_plan=plan,
+        planning_horizon_days=payload["planning_horizon_days"],
+        available_runtime_hours_per_day=payload["available_runtime_hours_per_day"],
+    )
+    return {
+        "soil_water_plan": plan,
+        "irrigation_calendar": calendar,
+    }
+
 def _run_pipe_decision(payload):
     if not isinstance(payload, dict):
         raise ValueError("Pipe-decision input JSON must contain an object.")
@@ -363,6 +396,13 @@ def main(argv=None):
         help="Write the JSON report to this path. Standard output is used by default.",
     )
 
+    soil_water_plan_parser = subparsers.add_parser(
+        "soil-water-plan",
+        help="Link designed sector flows to soil-water triggers and a day-by-day irrigation calendar.",
+    )
+    soil_water_plan_parser.add_argument("input", help="Path to soil-water plan JSON, or '-' for standard input.")
+    soil_water_plan_parser.add_argument("--output", help="Write the JSON report to this path.")
+
     pipe_decision_parser = subparsers.add_parser(
         "pipe-decision",
         help="Compare pipe diameters using hydraulic and life-cycle cost criteria.",
@@ -437,6 +477,8 @@ def main(argv=None):
             result = _run_crop_plan(payload)
         elif args.command == "weather-plan":
             result = _run_weather_plan(payload)
+        elif args.command == "soil-water-plan":
+            result = _run_soil_water_plan(payload)
         elif args.command == "pipe-decision":
             result = _run_pipe_decision(payload)
         elif args.command == "pipe-report":
