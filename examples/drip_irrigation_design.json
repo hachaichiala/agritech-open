@@ -67,8 +67,32 @@
         0.0015,
         25
       ]
+    ],
+    "npsh_curve": [
+      [
+        0.0001,
+        1
+      ],
+      [
+        0.0005,
+        1.8
+      ],
+      [
+        0.001,
+        3
+      ],
+      [
+        0.0015,
+        4.5
+      ]
     ]
   },
   "motor_efficiency_percent": 80,
-  "flow_match_tolerance_percent": 5
+  "flow_match_tolerance_percent": 5,
+  "suction_parameters": {
+    "atmospheric_pressure_bar": 1,
+    "vapor_pressure_bar": 0.03,
+    "static_suction_head_m": 2,
+    "suction_losses_m": 0.5
+  }
 }
