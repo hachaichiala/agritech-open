@@ -411,8 +411,6 @@ def schedule_irrigation_sectors(
             else "passed" if assessed
             else "not_assessed"
         )
-        total_volume_l += volume_l
-        total_runtime_hours += runtime_hours
         schedule.append({
             "name": name,
             "daily_water_requirement_l": volume_l,
