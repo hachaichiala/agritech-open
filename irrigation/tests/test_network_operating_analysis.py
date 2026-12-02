@@ -65,6 +65,14 @@ def test_integrates_scaled_branched_network_with_pump_curve():
         point["pump_head_m"] - operating["recalculated_system_head_m"]
     )
     assert result["pump_analysis"]["pump_efficiency_source"] == "interpolated_efficiency_curve"
+    assessment = result["operating_point_assessment"]
+    assert assessment["status"] == "partially_assessed"
+    assert assessment["checks"]["pump_system_intersection"]["status"] == "passed"
+    assert assessment["checks"]["minimum_node_pressure"]["status"] == "not_assessed"
+    assert assessment["checks"]["maximum_pipe_velocity"]["status"] == "not_assessed"
+    assert assessment["checks"]["sector_inlet_pressures"]["status"] == "passed"
+    assert assessment["checks"]["motor_rated_power"]["status"] == "not_assessed"
+    assert "minimum_node_pressure" in assessment["not_assessed_checks"]
     assert result["method"] == "scaled_tree_network_recalculation_plus_upstream_losses"
 
 
