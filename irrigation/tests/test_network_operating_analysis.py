@@ -36,12 +36,19 @@ def test_integrates_scaled_branched_network_with_pump_curve():
         pump_data={
             "pump_curve": [(0.0005, 30.0), (0.0015, 10.0)],
             "efficiency_curve": [(0.0005, 45.0), (0.0015, 60.0)],
+            "npsh_curve": [(0.0005, 3.0), (0.0015, 5.0)],
         },
         static_elevation_difference_m=2.0,
         upstream_pipe_length_m=15.0,
         upstream_pipe_diameter_m=0.05,
         upstream_local_loss_coefficient=2.0,
         motor_efficiency_percent=80.0,
+        suction_parameters={
+            "atmospheric_pressure_bar": 1.01325,
+            "vapor_pressure_bar": 0.02339,
+            "static_suction_head_m": 2.0,
+            "suction_losses_m": 0.5,
+        },
     )
 
     assert len(result["system_curve"]) == 3
@@ -65,6 +72,11 @@ def test_integrates_scaled_branched_network_with_pump_curve():
         point["pump_head_m"] - operating["recalculated_system_head_m"]
     )
     assert result["pump_analysis"]["pump_efficiency_source"] == "interpolated_efficiency_curve"
+    npsh = result["npsh_analysis"]
+    assert npsh["required_npsh_m"] == pytest.approx(
+        3.0 + (point["flow_m3_s"] - 0.0005) / 0.001 * 2.0
+    )
+    assert npsh["meets_npsh_requirement"] is True
     assessment = result["operating_point_assessment"]
     assert assessment["status"] == "partially_assessed"
     assert assessment["checks"]["pump_system_intersection"]["status"] == "passed"
@@ -72,6 +84,7 @@ def test_integrates_scaled_branched_network_with_pump_curve():
     assert assessment["checks"]["maximum_pipe_velocity"]["status"] == "not_assessed"
     assert assessment["checks"]["sector_inlet_pressures"]["status"] == "passed"
     assert assessment["checks"]["motor_rated_power"]["status"] == "not_assessed"
+    assert assessment["checks"]["npsh_adequacy"]["status"] == "passed"
     assert "minimum_node_pressure" in assessment["not_assessed_checks"]
     assert result["method"] == "scaled_tree_network_recalculation_plus_upstream_losses"
 
