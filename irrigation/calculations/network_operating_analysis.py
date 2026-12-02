@@ -1,0 +1,222 @@
+"""
+Integrated operating analysis for a branched irrigation network and pump.
+
+The network is recalculated at every flow point. Node demands retain their
+design proportions, while the common flow scale changes. The network's
+required root pressure is combined with upstream static elevation and losses
+to form a system curve before intersecting the manufacturer pump curve.
+"""
+
+import math
+
+from .component_losses import calculate_filtration_train_head_loss
+from .network import (
+    BAR_PER_M_WATER,
+    LITERS_PER_HOUR_PER_M3_S,
+    analyze_branched_pipe_network,
+)
+from .operating_analysis import analyze_pump_operation
+from .pressure_loss import (
+    calculate_hazen_williams_head_loss,
+    calculate_minor_head_loss,
+)
+
+
+def _finite(value, name):
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        raise ValueError(f"{name} must be a finite number.")
+    try:
+        result = float(value)
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError(f"{name} must be a finite number.") from None
+    if not math.isfinite(result):
+        raise ValueError(f"{name} must be a finite number.")
+    return result
+
+
+def analyze_branched_network_pump_operation(
+    network_parameters,
+    flow_rates_m3_s,
+    pump_data,
+    static_elevation_difference_m,
+    upstream_pipe_length_m,
+    upstream_pipe_diameter_m,
+    upstream_hazen_williams_c=150.0,
+    upstream_local_loss_coefficient=0.0,
+    filtration_components=None,
+    pump_efficiency_percent=None,
+    motor_efficiency_percent=None,
+    reference_root_pressure_bar=100.0,
+):
+    """
+    Recalculate a demand-driven tree network across a flow range and find
+    its pump operating point.
+
+    network_parameters contains nodes, pipes, root_node_id, and
+    sector_pressure_requirements. Design node demands are scaled in the same
+    proportion at every curve point. The reference root pressure is a
+    numerical reference used to calculate the pressure offset required by
+    the sectors. It is not the pump discharge pressure.
+
+    Upstream pipe and filtration losses cover only the path from the pump
+    source reference level to the network root. Do not include network pipes
+    or filtration components a second time in these upstream inputs.
+    """
+    if not isinstance(network_parameters, dict):
+        raise ValueError("Network parameters must be a dictionary.")
+    if not isinstance(flow_rates_m3_s, (list, tuple)) or len(flow_rates_m3_s) < 2:
+        raise ValueError("At least two flow-rate points are required.")
+
+    flows = [_finite(value, "Flow rate") for value in flow_rates_m3_s]
+    if any(value <= 0 for value in flows):
+        raise ValueError("Flow-rate points must be positive.")
+    if any(right <= left for left, right in zip(flows, flows[1:])):
+        raise ValueError("Flow-rate points must be strictly increasing.")
+
+    elevation = _finite(static_elevation_difference_m, "Static elevation difference")
+    upstream_length = _finite(upstream_pipe_length_m, "Upstream pipe length")
+    upstream_diameter = _finite(upstream_pipe_diameter_m, "Upstream pipe diameter")
+    upstream_c = _finite(upstream_hazen_williams_c, "Upstream Hazen-Williams coefficient")
+    local_k = _finite(upstream_local_loss_coefficient, "Upstream local-loss coefficient")
+    reference_pressure = _finite(reference_root_pressure_bar, "Reference root pressure")
+    if upstream_length < 0:
+        raise ValueError("Upstream pipe length cannot be negative.")
+    if upstream_diameter <= 0 or upstream_c <= 0 or reference_pressure <= 0:
+        raise ValueError("Upstream diameter, coefficient, and reference pressure must be positive.")
+    if local_k < 0:
+        raise ValueError("Upstream local-loss coefficient cannot be negative.")
+    if filtration_components is not None and (
+        not isinstance(filtration_components, list) or not filtration_components
+    ):
+        raise ValueError("Filtration components must be a non-empty list when supplied.")
+
+    required_network_fields = {
+        "nodes", "pipes", "root_node_id", "sector_pressure_requirements"
+    }
+    missing = required_network_fields - set(network_parameters)
+    if missing:
+        raise ValueError(
+            "Missing network parameters: " + ", ".join(sorted(missing))
+        )
+    allowed_network_fields = required_network_fields | {
+        "hazen_williams_c", "minimum_node_pressure_bar",
+        "maximum_pipe_velocity_m_s",
+    }
+    unknown = set(network_parameters) - allowed_network_fields
+    if unknown:
+        raise ValueError(
+            "Unknown network parameters: " + ", ".join(sorted(unknown))
+        )
+
+    nodes = network_parameters["nodes"]
+    if not isinstance(nodes, (list, tuple)) or not nodes:
+        raise ValueError("Network nodes must be a non-empty list.")
+    design_demands = []
+    for node in nodes:
+        if not isinstance(node, dict):
+            raise ValueError("Every network node must be a dictionary.")
+        demand = _finite(node.get("demand_lph", 0.0), "Node demand")
+        if demand < 0:
+            raise ValueError("Node demand cannot be negative.")
+        design_demands.append(demand)
+    design_total_lph = sum(design_demands)
+    if not math.isfinite(design_total_lph) or design_total_lph <= 0:
+        raise ValueError("Total design network demand must be positive and finite.")
+
+    if not isinstance(network_parameters["sector_pressure_requirements"], (list, tuple)) or not network_parameters["sector_pressure_requirements"]:
+        raise ValueError("At least one sector pressure requirement is required.")
+
+    curve = []
+    details = []
+    for flow in flows:
+        flow_lph = flow * LITERS_PER_HOUR_PER_M3_S
+        scale = flow_lph / design_total_lph
+        scaled_nodes = []
+        for node, demand in zip(nodes, design_demands):
+            scaled = dict(node)
+            scaled["demand_lph"] = demand * scale
+            scaled_nodes.append(scaled)
+
+        network_result = analyze_branched_pipe_network(
+            nodes=scaled_nodes,
+            pipes=network_parameters["pipes"],
+            root_node_id=network_parameters["root_node_id"],
+            root_pressure_bar=reference_pressure,
+            hazen_williams_c=network_parameters.get("hazen_williams_c", 150.0),
+            minimum_node_pressure_bar=network_parameters.get("minimum_node_pressure_bar"),
+            maximum_pipe_velocity_m_s=network_parameters.get("maximum_pipe_velocity_m_s"),
+            sector_pressure_requirements=network_parameters["sector_pressure_requirements"],
+        )
+        required_root_pressure = network_result["root_pressure_requirement"]["required_root_pressure_bar"]
+        if required_root_pressure is None or not math.isfinite(required_root_pressure) or required_root_pressure <= 0:
+            raise ValueError("Calculated required network root pressure must be positive and finite.")
+
+        friction = calculate_hazen_williams_head_loss(
+            length_m=upstream_length,
+            flow_m3_s=flow,
+            diameter_m=upstream_diameter,
+            hazen_williams_c=upstream_c,
+        )
+        local = calculate_minor_head_loss(
+            flow_m3_s=flow,
+            diameter_m=upstream_diameter,
+            loss_coefficient=local_k,
+        )
+        filtration = 0.0
+        if filtration_components is not None:
+            filtration = calculate_filtration_train_head_loss(
+                flow_lph=flow_lph,
+                components=filtration_components,
+            )["total_head_loss_m"]
+
+        root_pressure_head = required_root_pressure / BAR_PER_M_WATER
+        total_head = elevation + root_pressure_head + friction + local + filtration
+        if not math.isfinite(total_head) or total_head <= 0:
+            raise ValueError("Calculated system head must be positive and finite.")
+
+        curve.append((flow, total_head))
+        details.append({
+            "flow_m3_s": flow,
+            "flow_lph": flow_lph,
+            "demand_scale_factor": scale,
+            "required_root_pressure_bar": required_root_pressure,
+            "root_pressure_head_m": root_pressure_head,
+            "upstream_friction_loss_m": friction,
+            "upstream_local_loss_m": local,
+            "filtration_loss_m": filtration,
+            "static_elevation_difference_m": elevation,
+            "total_system_head_m": total_head,
+            "governing_sector": network_result["root_pressure_requirement"]["governing_sector"],
+            "network_analysis": network_result,
+        })
+
+    for previous, current in zip(curve, curve[1:]):
+        if current[1] < previous[1] and not math.isclose(
+            current[1], previous[1], rel_tol=1e-10, abs_tol=1e-10
+        ):
+            raise ValueError(
+                "Calculated system curve decreases with flow. Review network demands and hydraulic inputs."
+            )
+
+    analysis = analyze_pump_operation(
+        pump_data=pump_data,
+        system_curve=curve,
+        pump_efficiency_percent=pump_efficiency_percent,
+        motor_efficiency_percent=motor_efficiency_percent,
+    )
+    return {
+        "system_curve": curve,
+        "flow_details": details,
+        "pump_analysis": analysis,
+        "method": "scaled_tree_network_recalculation_plus_upstream_losses",
+        "demand_scaling": "all_node_demands_scaled_proportionally_to_total_flow",
+        "assumptions": [
+            "The network is a connected tree with fixed pipe diameters and known design demand proportions.",
+            "Each curve point recalculates network pipe flows and pressure losses at the scaled demand.",
+            "Sector minimum inlet pressures remain fixed across the flow range.",
+            "Only upstream pipe and filtration losses supplied separately are added outside the network.",
+            "Pump and system curves use piecewise-linear interpolation without extrapolation.",
+            "The reference root pressure is a calculation reference, not pump head or a measured operating pressure.",
+            "Pressure-dependent emitter discharge, closed loops, valve regulation, and simultaneous independently controlled sectors are not solved.",
+        ],
+    }
