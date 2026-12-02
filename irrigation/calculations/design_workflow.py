@@ -599,3 +599,115 @@ def plan_daily_irrigation_from_weather(
             "Sector operation is sequential and assumes each sector operates at its design flow.",
         ],
     }
+
+
+
+def plan_irrigation_from_soil_water(
+    sector_design,
+    soil_water_by_sector,
+    available_runtime_hours_per_day,
+):
+    """
+    Link FAO-56 soil-water irrigation triggers to designed sector flows.
+
+    soil_water_by_sector maps each designed sector name to the soil, crop,
+    area, and application-efficiency inputs accepted by
+    calculate_irrigation_trigger, excluding sector_flow_lph.
+    The function estimates each sector's irrigation interval and refill
+    runtime, then checks the combined sequential runtime against daily capacity.
+    """
+    from .soil_water import calculate_irrigation_trigger
+
+    if not isinstance(sector_design, dict):
+        raise ValueError("Sector design must be a dictionary.")
+    sectors = sector_design.get("sectors")
+    if not isinstance(sectors, list) or not sectors:
+        raise ValueError("Sector design must contain a non-empty sectors list.")
+    if not isinstance(soil_water_by_sector, dict):
+        raise ValueError("Soil-water inputs must be a dictionary.")
+    if (
+        not isinstance(available_runtime_hours_per_day, (int, float))
+        or isinstance(available_runtime_hours_per_day, bool)
+        or not math.isfinite(available_runtime_hours_per_day)
+        or available_runtime_hours_per_day <= 0
+    ):
+        raise ValueError("Available daily runtime must be positive and finite.")
+
+    names = []
+    for index, item in enumerate(sectors, start=1):
+        if not isinstance(item, dict):
+            raise ValueError(f"Sector {index} must be a dictionary.")
+        name = item.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError(f"Sector {index} must have a non-empty name.")
+        names.append(name)
+    if len(set(names)) != len(names):
+        raise ValueError("Designed sector names must be unique.")
+    if set(soil_water_by_sector) != set(names):
+        raise ValueError(
+            "Soil-water inputs must match the designed sector names exactly."
+        )
+
+    planned_sectors = []
+    total_runtime_hours = 0.0
+    total_gross_refill_volume_l = 0.0
+    for item in sectors:
+        name = item["name"]
+        parameters = soil_water_by_sector[name]
+        if not isinstance(parameters, dict):
+            raise ValueError(f"Soil-water inputs for sector '{name}' must be a dictionary.")
+        if "sector_flow_lph" in parameters:
+            raise ValueError(
+                f"Do not supply sector_flow_lph for '{name}'. It comes from the sector design."
+            )
+        try:
+            flow_lph = float(item["analysis"]["design_duty"]["sector_design_flow_lph"])
+        except (KeyError, TypeError, ValueError, OverflowError):
+            raise ValueError(f"Sector '{name}' is missing a valid design flow.") from None
+        if not math.isfinite(flow_lph) or flow_lph <= 0:
+            raise ValueError(f"Sector '{name}' design flow must be positive and finite.")
+
+        trigger = calculate_irrigation_trigger(
+            **parameters,
+            sector_flow_lph=flow_lph,
+        )
+        irrigation = trigger["irrigation"]
+        runtime = irrigation["estimated_runtime_hours"]
+        volume = irrigation["gross_application_volume_l"]
+        total_runtime_hours += runtime
+        total_gross_refill_volume_l += volume
+        planned_sectors.append({
+            "name": name,
+            "design_flow_lph": flow_lph,
+            "soil_water_trigger": trigger,
+            "estimated_runtime_hours": runtime,
+            "estimated_runtime_minutes": runtime * 60.0,
+        })
+
+    available_hours = float(available_runtime_hours_per_day)
+    intervals = [
+        item["soil_water_trigger"]["irrigation"]["estimated_interval_days"]
+        for item in planned_sectors
+    ]
+    return {
+        "method": "soil_water_trigger_linked_to_designed_sector_runtime",
+        "operation_mode": "sequential_independent_sector_refill_estimates",
+        "sectors": planned_sectors,
+        "summary": {
+            "sector_count": len(planned_sectors),
+            "total_gross_refill_volume_l": total_gross_refill_volume_l,
+            "total_sequential_runtime_hours": total_runtime_hours,
+            "total_sequential_runtime_minutes": total_runtime_hours * 60.0,
+            "available_runtime_hours_per_day": available_hours,
+            "fits_available_runtime": total_runtime_hours <= available_hours,
+            "shortest_estimated_irrigation_interval_days": min(intervals),
+            "longest_estimated_irrigation_interval_days": max(intervals),
+        },
+        "limitations": [
+            "The shortest interval is a planning indicator, not a common irrigation interval for all sectors.",
+            "Each sector's soil and crop parameters must reflect its effective root zone and growth stage.",
+            "The soil-water model assumes uniform root-zone storage and does not correct for the wetted fraction under drip irrigation.",
+            "The runtime check assumes sequential operation at each sector's design flow and does not model source recovery or storage limits.",
+            "Verify soil moisture in the field and adjust trigger intervals using measurements.",
+        ],
+    }
