@@ -579,6 +579,7 @@ python -m irrigation crop-plan crop-plan.json --output daily-plan.json
   },
   "system_curve_parameters": {
     "static_elevation_difference_m": 3.0,
+    "required_sector_inlet_pressure_bar": 1.5,
     "upstream_pipe_length_m": 100.0,
     "hazen_williams_c": 150,
     "local_loss_coefficient": 2.0,
