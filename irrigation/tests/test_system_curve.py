@@ -136,3 +136,21 @@ def test_zero_length_pipe_removes_friction_but_preserves_local_losses():
         else:
             assert item["local_loss_m"] == 0.0
 
+
+
+def test_filtration_train_losses_are_included_in_system_curve():
+    baseline = _build(flow_rates_m3_s=[0.0, 0.001])
+    filtered = _build(
+        flow_rates_m3_s=[0.0, 0.001],
+        filtration_components=[{
+            "name": "disc_filter",
+            "rated_flow_lph": 3600.0,
+            "reference_head_loss_m": 1.0,
+            "exponent": 2.0,
+        }],
+    )
+
+    assert filtered["flow_details"][0]["filtration_loss_m"] == 0.0
+    assert filtered["flow_details"][1]["filtration_loss_m"] == pytest.approx(1.0)
+    assert filtered["system_curve"][1][1] - baseline["system_curve"][1][1] == pytest.approx(1.0)
+    assert filtered["method"] == "hazen_williams_friction_plus_local_and_filtration_losses"
