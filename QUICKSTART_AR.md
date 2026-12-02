@@ -561,3 +561,50 @@ python -m irrigation crop-plan crop-plan.json --output daily-plan.json
 ```
 
 يحسب الأمر الاحتياج المائي الإجمالي لكل قطاع، ثم يحوله إلى مدة تشغيل وفق تدفق التصميم. يعرض التقرير مجموع المياه، وأزمنة القطاعات، وما إذا كان البرنامج يتناسب مع ساعات التشغيل اليومية المتاحة. يجب أن تطابق أسماء القطاعات في `crops_by_sector` أسماء القطاعات في تقرير التصميم. استخدم تقريراً كاملاً ناتجاً عن `design_irrigation_sectors` عند التشغيل الفعلي. المثال أعلاه يوضح بنية البيانات فقط.
+
+
+## مقارنة أقطار الأنبوب الرئيسي واتخاذ القرار
+
+يوفر الأمر `pipe-decision` تحليلاً متكاملاً لبدائل قطر الأنبوب. يجمع بين نقطة تشغيل المضخة، سرعة الماء، كلفة الشراء والطاقة، كلفة دورة الحياة، وفحص ضغط الأنبوب عند توفير مواصفات الشركة المصنعة.
+
+أنشئ ملف `pipe-decision.json` وفق الهيكل التالي، مع إدخال بيانات المضخة ومنحنياتها الفعلية:
+
+```json
+{
+  "pump_data": {
+    "manufacturer": "Example",
+    "model": "Pump model",
+    "pump_curve": [[0.0001, 25.0], [0.0005, 19.0], [0.001, 12.0]],
+    "efficiency_curve": [[0.0001, 30.0], [0.0005, 45.0], [0.001, 40.0]]
+  },
+  "system_curve_parameters": {
+    "static_elevation_difference_m": 3.0,
+    "upstream_pipe_length_m": 100.0,
+    "hazen_williams_c": 150,
+    "local_loss_coefficient": 2.0,
+    "flow_rates_m3_s": [0.0001, 0.0005, 0.001]
+  },
+  "pipe_diameters_m": [0.032, 0.04, 0.05],
+  "pipe_costs_tnd_per_m": [
+    {"diameter_m": 0.032, "cost_tnd_per_m": 2.0},
+    {"diameter_m": 0.04, "cost_tnd_per_m": 3.0},
+    {"diameter_m": 0.05, "cost_tnd_per_m": 4.5}
+  ],
+  "electricity_cost_tnd_per_kwh": 0.2,
+  "operating_hours_per_day": 4.0,
+  "operating_days_per_year": 300,
+  "analysis_period_years": 10,
+  "motor_efficiency_percent": 80.0,
+  "discount_rate_percent": 5.0
+}
+```
+
+شغّل التحليل:
+
+```bash
+python -m irrigation pipe-decision pipe-decision.json --output pipe-decision-report.json
+```
+
+يمكن إضافة تكاليف التركيب والصيانة، تصاعد سعر الكهرباء، الاستبدال، والقيمة المتبقية. كما يدعم الأمر `sensitivity_cases` لتحليل أثر تغير الافتراضات. عند توفير `pipe_specifications`، يجب أن تشمل كل قطر مرشح بيانات القطر الخارجي وسماكة الجدار ومادة الأنبوب وضغطه الاسمي وضغط التصميم. دون مواصفات الشركة المصنعة، لا يصدر التحليل توصية نهائية إلا عند تفعيل `allow_unverified_pipe_specifications` صراحةً.
+
+تعتمد التوصية على أقل كلفة حالية لدورة الحياة بين الأقطار التي تجتاز حدود السرعة وفحوص الضغط المطلوبة. أدخل أسعار الأنابيب والتعرفة الكهربائية وساعات التشغيل وبيانات المضخة الفعلية. المثال توضيحي وليس توصية شراء.
