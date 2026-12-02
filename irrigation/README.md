@@ -37,7 +37,7 @@ Daily crop-water volumes can be estimated with `calculate_crop_water_requirement
 
 Daily operation times can be calculated with `schedule_irrigation_sectors`, using the multi-sector design result, a daily water volume for each sector in litres, and available pump runtime in hours per day. The function reports each sector runtime and whether the total fits the daily time window. Water demand must be supplied by the user. Crop evapotranspiration and application efficiency are not estimated.
 
-Multiple sectors can be analyzed through `design_irrigation_sectors`. Each sector receives an independent pump/system analysis using the shared upstream and pump data. Simultaneous operation of several sectors and shared-header hydraulics are not modeled by this function.
+Multiple sectors can be analyzed through `design_irrigation_sectors`. Each sector receives an independent pump/system analysis using the shared upstream and pump data. Simultaneous operation of several sectors and shared-header hydraulics are not modeled by this function. Both design workflow functions also accept optional `suction_parameters` to include NPSHa and NPSH-margin assessment in each result. Supply absolute atmospheric and vapor pressures, static suction head, suction losses, and manufacturer NPSHr at the operating flow. Suction losses are treated as user-supplied values and are not recalculated as flow changes.
 
 ## Engineering limitations
 
