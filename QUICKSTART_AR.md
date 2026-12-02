@@ -678,3 +678,64 @@ python -m irrigation filter-capacity filters.json --output filter-capacity-resul
 ```
 
 تعرض النتيجة عدد المرشحات المقترح، والتدفق على كل مرشح، والسعة الاحتياطية. يجب أن تطابق السعة الاسمية درجة الترشيح وجودة الماء وشروط الشركة المصنعة.
+
+## حساب ET0 وتصميم القطاعات والجدولة اليومية
+
+### حساب البخر المرجعي ET0
+
+يحسب الأمر `et0` قيمة ET0 اليومية بطريقة FAO-56 Penman-Monteith. أدخل قياسات الطقس الفعلية، ولا تستخدم سرعة الرياح قبل تعديلها إلى ارتفاع مترين.
+
+```bash
+python -m irrigation et0 weather.json --output et0-result.json
+```
+
+مثال للمدخلات:
+
+```json
+{
+  "tmin_c": 18,
+  "tmax_c": 32,
+  "wind_speed_2m_m_s": 2.0,
+  "solar_radiation_mj_m2_day": 22.0,
+  "elevation_m": 10,
+  "latitude_degrees": 33.78,
+  "day_of_year": 180,
+  "relative_humidity_min_percent": 35,
+  "relative_humidity_max_percent": 75
+}
+```
+
+### تصميم عدة قطاعات
+
+يحلل الأمر `sector-design` القطاعات بصورة مستقلة ومتتابعة، مع استعمال بيانات المضخة وخط التغذية نفسها. يحتوي كل عنصر في `sectors` على `name` و`sector_parameters`. أضف كذلك `upstream_system_parameters` و`pump_data` و`pressure_range`.
+
+```bash
+python -m irrigation sector-design sectors.json --output sector-design-result.json
+```
+
+يدعم الملف أيضاً الحقول الاختيارية `pump_efficiency_percent` و`motor_efficiency_percent` و`flow_match_tolerance_percent` و`suction_parameters`. لا يمثل التحليل تشغيل القطاعات بالتزامن.
+
+### إعداد برنامج التشغيل اليومي
+
+بعد حفظ نتيجة تصميم القطاعات، مررها ضمن حقل `sector_design` في ملف الجدولة، ثم أضف حجم الماء اليومي المطلوب لكل قطاع باللتر.
+
+```bash
+python -m irrigation schedule schedule.json --output schedule-result.json
+```
+
+مثال:
+
+```json
+{
+  "sector_design": {
+    "sectors": [
+      {"name": "trees", "analysis": {"design_duty": {"sector_design_flow_lph": 1200}}},
+      {"name": "vegetables", "analysis": {"design_duty": {"sector_design_flow_lph": 800}}}
+    ]
+  },
+  "daily_water_requirements_l": {"trees": 2400, "vegetables": 1200},
+  "available_runtime_hours_per_day": 6
+}
+```
+
+يعرض التقرير زمن تشغيل كل قطاع، وإجمالي زمن الري، والحجم اليومي، والوقت المتبقي. يعتمد الجدول على أحجام الماء التي تدخلها، ولا يحسب الاحتياجات الزراعية أو كفاءة التطبيق تلقائياً. لحساب احتياجات المحاصيل استعمل `crop-plan`.
