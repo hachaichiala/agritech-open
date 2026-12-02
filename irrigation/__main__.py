@@ -315,6 +315,7 @@ def _run_complete_plan(payload):
         "soil_water_plan": soil_water_plan,
         "irrigation_calendar": irrigation_calendar,
         "decision_summary": decision_summary,
+        "network_pump_analysis": network_pump_analysis,
     }
 
 def _run_network(payload):
