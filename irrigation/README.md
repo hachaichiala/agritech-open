@@ -19,6 +19,7 @@ The irrigation package provides engineering calculations and an integrated workf
 - Daily FAO-56 Penman-Monteith reference evapotranspiration (ET₀) from weather observations.
 - Daily crop-water requirement calculation from ET₀, crop coefficient (Kc), planted area, and application efficiency.
 - Daily sequential irrigation scheduling from user-supplied water volumes, with runtime and available-hours checks.
+- Filter differential-pressure monitoring against manufacturer maintenance thresholds.
 - JSON command-line interface.
 
 ## Run a design
@@ -34,6 +35,8 @@ See [QUICKSTART_AR.md](../QUICKSTART_AR.md) for input structure, units, examples
 Daily reference evapotranspiration can be calculated with `calculate_fao56_et0` from daily minimum and maximum temperature, wind speed at 2 m, solar radiation, elevation, latitude, day of year, and either actual vapour pressure or minimum and maximum relative humidity. The function implements the daily FAO-56 Penman-Monteith method and assumes daily soil heat flux is zero.
 
 Daily crop-water volumes can be estimated with `calculate_crop_water_requirements`. Supply ET₀ in mm/day, a crop name, Kc for its current growth stage, planted area in m², and application efficiency as a percentage. The optional `effective_rainfall_mm_day` input represents rainfall already estimated to enter the crop root zone. The function subtracts this amount from crop ET before calculating gross irrigation demand. It does not estimate effective rainfall from measured precipitation. The result reports net crop water use and gross irrigation volume in litres/day and m³/day.
+
+Filter maintenance status can be assessed with `assess_filter_pressure_drop`, using simultaneous inlet and outlet pressure readings plus the cleaning threshold specified by the filter manufacturer. The optional maximum differential-pressure limit triggers a stop-and-inspect status. Run the calculation through `python -m irrigation filter-pressure input.json`. This assessment does not replace inspection or manufacturer instructions.
 
 Daily operation times can be calculated with `schedule_irrigation_sectors`, using the multi-sector design result, a daily water volume for each sector in litres, and available pump runtime in hours per day. The function reports each sector runtime and whether the total fits the daily time window. Water demand must be supplied by the user. Crop evapotranspiration and application efficiency are not estimated.
 
