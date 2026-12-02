@@ -818,3 +818,156 @@ def build_irrigation_calendar(
             "The calendar does not model rainfall forecasts, measured soil moisture, source recovery, or split irrigation events.",
         ],
     }
+
+
+
+def build_irrigation_decision_summary(sector_design, soil_water_plan, irrigation_calendar):
+    """Build a concise decision summary from completed hydraulic and water plans.
+
+    This function only reorganizes existing calculation results. It does not
+    add hydraulic or agronomic calculations.
+    """
+    if not all(isinstance(value, dict) for value in (
+        sector_design, soil_water_plan, irrigation_calendar
+    )):
+        raise ValueError("Design, soil-water plan, and calendar must be dictionaries.")
+
+    designed = sector_design.get("sectors")
+    planned = soil_water_plan.get("sectors")
+    calendar_days = irrigation_calendar.get("calendar")
+    if not isinstance(designed, list) or not designed:
+        raise ValueError("Sector design must contain a non-empty sectors list.")
+    if not isinstance(planned, list) or not planned:
+        raise ValueError("Soil-water plan must contain a non-empty sectors list.")
+    if not isinstance(calendar_days, list):
+        raise ValueError("Irrigation calendar must contain a calendar list.")
+
+    planned_by_name = {}
+    for item in planned:
+        if not isinstance(item, dict) or not isinstance(item.get("name"), str):
+            raise ValueError("Every planned sector must have a valid name.")
+        if item["name"] in planned_by_name:
+            raise ValueError("Soil-water plan sector names must be unique.")
+        planned_by_name[item["name"]] = item
+
+    events_by_sector = {}
+    for day in calendar_days:
+        if not isinstance(day, dict):
+            raise ValueError("Every calendar day must be an object.")
+        day_number = day.get("day")
+        for event in day.get("sectors", []):
+            if not isinstance(event, dict) or not isinstance(event.get("name"), str):
+                raise ValueError("Every calendar event must identify a sector.")
+            events_by_sector.setdefault(event["name"], []).append(day_number)
+
+    rows = []
+    seen = set()
+    warnings = []
+    for item in designed:
+        if not isinstance(item, dict) or not isinstance(item.get("name"), str):
+            raise ValueError("Every designed sector must have a valid name.")
+        name = item["name"]
+        if name in seen:
+            raise ValueError("Designed sector names must be unique.")
+        seen.add(name)
+        if name not in planned_by_name:
+            raise ValueError(f"Missing soil-water plan for sector '{name}'.")
+        analysis = item.get("analysis")
+        if not isinstance(analysis, dict):
+            raise ValueError(f"Sector '{name}' is missing its hydraulic analysis.")
+        duty = analysis.get("design_duty", {})
+        npsh = analysis.get("npsh_analysis")
+        planned_item = planned_by_name[name]
+        trigger = planned_item.get("soil_water_trigger", {}).get("irrigation", {})
+        checks = {
+            "pump_flow_matches_design": duty.get("operating_flow_matches_sector_design"),
+            "emitters_within_pressure_range": duty.get("all_emitters_within_pressure_range"),
+            "npsh_requirement_met": (
+                npsh.get("meets_npsh_requirement") if isinstance(npsh, dict) else None
+            ),
+        }
+        known_checks = [value for value in checks.values() if value is not None]
+        hydraulic_status = (
+            "failed" if any(value is False for value in known_checks)
+            else "passed" if known_checks and len(known_checks) == len(checks)
+            else "partially_assessed" if known_checks
+            else "not_assessed"
+        )
+        if checks["pump_flow_matches_design"] is False:
+            warnings.append(f"{name}: pump operating flow differs from sector design flow.")
+        if checks["emitters_within_pressure_range"] is False:
+            warnings.append(f"{name}: one or more emitters fall outside the specified pressure range.")
+        if checks["npsh_requirement_met"] is False:
+            warnings.append(f"{name}: available NPSH does not meet the pump requirement.")
+        elif checks["npsh_requirement_met"] is None:
+            warnings.append(f"{name}: NPSH suitability was not assessed.")
+
+        rows.append({
+            "name": name,
+            "design_flow_lph": duty.get("sector_design_flow_lph"),
+            "operating_flow_m3_s": duty.get("operating_flow_m3_s"),
+            "flow_difference_percent": duty.get("flow_difference_percent"),
+            "hydraulic_checks": checks,
+            "hydraulic_status": hydraulic_status,
+            "estimated_refill_volume_l": trigger.get("gross_application_volume_l"),
+            "estimated_runtime_hours": planned_item.get("estimated_runtime_hours"),
+            "estimated_interval_days": trigger.get("estimated_interval_days"),
+            "scheduled_irrigation_days": events_by_sector.get(name, []),
+        })
+
+    missing_plans = set(planned_by_name) - seen
+    if missing_plans:
+        raise ValueError("Soil-water plan contains unknown sectors: " + ", ".join(sorted(missing_plans)))
+
+    soil_summary = soil_water_plan.get("summary", {})
+    calendar_summary = irrigation_calendar.get("summary", {})
+    design_summary = sector_design.get("summary", {})
+    failed = sum(row["hydraulic_status"] == "failed" for row in rows)
+    passed = sum(row["hydraulic_status"] == "passed" for row in rows)
+    partial = sum(row["hydraulic_status"] == "partially_assessed" for row in rows)
+    not_assessed = sum(row["hydraulic_status"] == "not_assessed" for row in rows)
+    if failed:
+        overall_status = "failed"
+    elif partial or not_assessed:
+        overall_status = "partially_assessed"
+    else:
+        overall_status = "passed"
+
+    if soil_summary.get("fits_available_runtime") is False:
+        warnings.append("Combined sequential refill runtime exceeds the daily runtime capacity.")
+    overloaded_days = calendar_summary.get("overloaded_days", [])
+    if overloaded_days:
+        warnings.append("Calendar overload on day(s): " + ", ".join(map(str, overloaded_days)) + ".")
+    if not calendar_summary.get("all_days_fit_available_runtime", True):
+        warnings.append("One or more calendar days exceed the available runtime.")
+
+    return {
+        "overall_hydraulic_status": overall_status,
+        "sector_count": len(rows),
+        "hydraulic_status_counts": {
+            "passed": passed,
+            "failed": failed,
+            "partially_assessed": partial,
+            "not_assessed": not_assessed,
+        },
+        "all_sectors_meet_flow_match": (
+            design_summary.get("sectors_meeting_flow_match") == len(rows)
+        ),
+        "all_sectors_meet_emitter_pressure_range": (
+            design_summary.get("sectors_with_all_emitters_in_pressure_range") == len(rows)
+        ),
+        "soil_water_plan_fits_daily_runtime": soil_summary.get("fits_available_runtime"),
+        "calendar_fits_daily_runtime": calendar_summary.get("all_days_fit_available_runtime"),
+        "total_sequential_runtime_hours": soil_summary.get("total_sequential_runtime_hours"),
+        "shortest_irrigation_interval_days": soil_summary.get("shortest_estimated_irrigation_interval_days"),
+        "longest_irrigation_interval_days": soil_summary.get("longest_estimated_irrigation_interval_days"),
+        "total_calendar_events": calendar_summary.get("total_irrigation_events"),
+        "overloaded_days": overloaded_days,
+        "sectors": rows,
+        "warnings": warnings,
+        "interpretation": [
+            "Partially assessed means one or more required checks, such as NPSH, were not supplied.",
+            "A passed status covers the checks represented in the input data and does not replace field commissioning.",
+            "Calendar overloads are reported on their due days and are not automatically rescheduled.",
+        ],
+    }
