@@ -266,14 +266,46 @@ def analyze_branched_pipe_network(
         if required_pressure <= 0:
             raise ValueError(f"Minimum pressure for sector '{name}' must be positive.")
         available_pressure = node_results[node_id]["pressure_bar"]
+        required_root_pressure = root_pressure + required_pressure - available_pressure
+        if not math.isfinite(required_root_pressure):
+            raise ValueError(
+                f"Calculated source pressure for sector '{name}' must be finite."
+            )
         sector_assessments.append({
             "name": name,
             "node_id": node_id,
             "available_pressure_bar": available_pressure,
             "minimum_required_pressure_bar": required_pressure,
             "pressure_margin_bar": available_pressure - required_pressure,
+            "required_root_pressure_bar": required_root_pressure,
             "pressure_compliant": available_pressure >= required_pressure,
         })
+    governing_sector = (
+        max(
+            sector_assessments,
+            key=lambda item: item["required_root_pressure_bar"],
+        )
+        if sector_assessments else None
+    )
+    root_pressure_requirement = {
+        "current_root_pressure_bar": root_pressure,
+        "required_root_pressure_bar": (
+            governing_sector["required_root_pressure_bar"]
+            if governing_sector else None
+        ),
+        "pressure_margin_bar": (
+            root_pressure - governing_sector["required_root_pressure_bar"]
+            if governing_sector else None
+        ),
+        "governing_sector": (
+            governing_sector["name"] if governing_sector else None
+        ),
+        "all_sector_requirements_met": (
+            root_pressure >= governing_sector["required_root_pressure_bar"]
+            if governing_sector else None
+        ),
+        "method": "fixed_demand_pressure_offset_at_design_flow",
+    }
     sector_supply_assessment = {
         "sectors": sector_assessments,
         "assessed_sector_count": len(sector_assessments),
@@ -297,6 +329,7 @@ def analyze_branched_pipe_network(
         "minimum_node_pressure_bar": minimum_actual_pressure,
         "maximum_pipe_velocity_m_s": maximum_actual_velocity,
         "sector_supply_assessment": sector_supply_assessment,
+        "root_pressure_requirement": root_pressure_requirement,
         "hydraulic_criteria": {
             "minimum_node_pressure_bar": minimum_pressure,
             "maximum_pipe_velocity_m_s": maximum_velocity,
