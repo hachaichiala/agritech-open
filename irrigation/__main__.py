@@ -61,6 +61,7 @@ def _run_design(payload):
         flow_match_tolerance_percent=payload.get(
             "flow_match_tolerance_percent", 5.0
         ),
+        suction_parameters=payload.get("suction_parameters"),
     )
 
 
