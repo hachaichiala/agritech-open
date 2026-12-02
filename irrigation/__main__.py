@@ -22,6 +22,7 @@ from .calculations import (
     schedule_irrigation_sectors,
     plan_irrigation_from_soil_water,
     build_irrigation_calendar,
+    build_irrigation_decision_summary,
     analyze_pipe_diameter_decision,
     build_pipe_diameter_report,
 )
@@ -284,10 +285,16 @@ def _run_complete_plan(payload):
         planning_horizon_days=payload["planning_horizon_days"],
         available_runtime_hours_per_day=payload["available_runtime_hours_per_day"],
     )
+    decision_summary = build_irrigation_decision_summary(
+        sector_design=sector_design,
+        soil_water_plan=soil_water_plan,
+        irrigation_calendar=irrigation_calendar,
+    )
     return {
         "sector_design": sector_design,
         "soil_water_plan": soil_water_plan,
         "irrigation_calendar": irrigation_calendar,
+        "decision_summary": decision_summary,
     }
 
 def _run_pipe_decision(payload):
