@@ -136,6 +136,7 @@ from .design_workflow import (
     design_irrigation_sectors,
     schedule_irrigation_sectors,
     plan_daily_irrigation_from_crops,
+    plan_daily_irrigation_from_weather,
 )
 
 
