@@ -44,6 +44,9 @@ def design_drip_irrigation_system(
     The function reports whether all emitters meet the configured pressure
     range and whether the pump operating flow is close to the sector design
     flow. A successful intersection alone does not establish field suitability.
+    Optional suction_parameters adds an NPSHa assessment. Supply local absolute
+    pressures, static suction head, suction losses, and manufacturer NPSHr at
+    the calculated operating flow.
     """
     if not isinstance(sector_parameters, dict):
         raise ValueError("Sector parameters must be a dictionary.")
@@ -199,8 +202,10 @@ def design_irrigation_sectors(
     Each item in sectors is a dictionary with a unique non-empty "name"
     and a "sector_parameters" dictionary accepted by
     analyze_irrigation_sector. Shared upstream and pump data are evaluated
-    separately for every sector. This function does not model simultaneous
-    sector operation or shared-header flow between active sectors.
+    separately for every sector. Optional suction_parameters applies the same
+    suction-side NPSH assessment to each sector's pump analysis. This function
+    does not model simultaneous sector operation or shared-header flow between
+    active sectors.
     """
     if not isinstance(sectors, (list, tuple)) or not sectors:
         raise ValueError("Sectors must be a non-empty list or tuple.")
