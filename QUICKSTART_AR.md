@@ -297,8 +297,8 @@ flushing = calculate_dripline_flushing_requirement(
     pipe_volume_exchanges=2.0,
 )
 
-print(flushing[\"per_lateral\"])
-print(flushing[\"all_laterals\"])
+print(flushing["per_lateral"])
+print(flushing["all_laterals"])
 ```
 
 أدخل القطر الداخلي الفعلي للخط، وطوله، وسرعة الغسل التي تحددها وفق تعليمات الشركة المصنعة. يحدد `pipe_volume_exchanges` عدد مرات تبديل حجم الماء الداخلي للأنبوب. تعرض النتيجة التدفق والحجم والزمن لكل خط، والحجم والتدفق اللازمين لغسل جميع الخطوط بالتزامن، أو زمن غسلها بالتتابع. القيم في المثال توضيحية وليست توصية تشغيلية. لا يشمل الحساب غسل المجمع أو المرشح أو الأنبوب الرئيسي، ولا يحسب ضغط المصدر أو قدرة الشبكة على توفير التدفق المطلوب.
@@ -335,9 +335,9 @@ filters = calculate_filter_capacity_requirement(
     safety_factor=1.2,
 )
 
-print(filters[\"recommended_number_of_filters\"])
-print(filters[\"flow_per_filter_lph\"])
-print(filters[\"total_rated_capacity_lph\"])
+print(filters["recommended_number_of_filters"])
+print(filters["flow_per_filter_lph"])
+print(filters["total_rated_capacity_lph"])
 ```
 
 في المثال، السعة التصميمية المطلوبة 3000 لتر/ساعة. لذلك يقترح الحساب ثلاث وحدات متطابقة بالتوازي، بسعة اسمية إجمالية 3000 لتر/ساعة. يجب أن تكون سعة 1000 لتر/ساعة مأخوذة من ورقة الشركة المصنعة عند درجة الترشيح المطلوبة ونوعية المياه المعنية. معامل الأمان 1.2 مثال إدخال وليس توصية عامة. لا يحسب هذا التقدير فقد الضغط أو متطلبات الغسيل العكسي.
