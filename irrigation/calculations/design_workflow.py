@@ -11,6 +11,7 @@ from .emitter_pressure import EmitterPressureRange
 from .irrigation_sector import analyze_irrigation_sector
 from .operating_analysis import analyze_pump_system
 from .crop_water import calculate_crop_water_requirements
+from .npsh import calculate_npsh_available
 
 
 def design_drip_irrigation_system(
@@ -21,6 +22,7 @@ def design_drip_irrigation_system(
     pump_efficiency_percent=None,
     motor_efficiency_percent=None,
     flow_match_tolerance_percent=5.0,
+    suction_parameters=None,
 ):
     """
     Run a complete sector, system-curve, pump operating-point workflow.
@@ -128,6 +130,25 @@ def design_drip_irrigation_system(
         motor_efficiency_percent=motor_efficiency_percent,
     )
 
+    npsh_result = None
+    if suction_parameters is not None:
+        if not isinstance(suction_parameters, dict):
+            raise ValueError("Suction parameters must be a dictionary.")
+        allowed_suction_fields = {
+            "atmospheric_pressure_bar",
+            "vapor_pressure_bar",
+            "static_suction_head_m",
+            "suction_losses_m",
+            "required_npsh_m",
+        }
+        unknown_suction_fields = set(suction_parameters) - allowed_suction_fields
+        if unknown_suction_fields:
+            raise ValueError(
+                "Unknown suction parameter fields: "
+                + ", ".join(sorted(unknown_suction_fields))
+            )
+        npsh_result = calculate_npsh_available(**suction_parameters)
+
     operating_flow_m3_s = pump_result["pump_analysis"]["operating_point"]["flow_m3_s"]
     flow_difference_percent = (
         abs(operating_flow_m3_s - design_flow_m3_s)
@@ -138,6 +159,7 @@ def design_drip_irrigation_system(
     return {
         "sector_analysis": sector,
         "pump_system_analysis": pump_result,
+        "npsh_analysis": npsh_result,
         "design_duty": {
             "sector_design_flow_lph": sector["total_flow_lph"],
             "sector_design_flow_m3_s": design_flow_m3_s,
@@ -169,6 +191,7 @@ def design_irrigation_sectors(
     pump_efficiency_percent=None,
     motor_efficiency_percent=None,
     flow_match_tolerance_percent=5.0,
+    suction_parameters=None,
 ):
     """
     Analyze multiple irrigation sectors as independent sequential operations.
@@ -207,6 +230,7 @@ def design_irrigation_sectors(
             pump_efficiency_percent=pump_efficiency_percent,
             motor_efficiency_percent=motor_efficiency_percent,
             flow_match_tolerance_percent=flow_match_tolerance_percent,
+            suction_parameters=suction_parameters,
         )
         results.append({
             "name": name,
