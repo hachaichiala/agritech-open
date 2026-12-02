@@ -11,6 +11,7 @@ from .calculations import (
     calculate_dripline_flushing_requirement,
     calculate_filtration_train_head_loss,
     design_drip_irrigation_system,
+    plan_daily_irrigation_from_crops,
 )
 
 
@@ -83,6 +84,25 @@ def _run_filter_loss(payload):
     return calculate_filtration_train_head_loss(**payload)
 
 
+def _run_crop_plan(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Crop-plan input JSON must contain an object.")
+    required = {
+        "sector_design",
+        "crops_by_sector",
+        "et0_mm_day",
+        "available_runtime_hours_per_day",
+    }
+    missing = sorted(required - set(payload))
+    if missing:
+        raise ValueError("Missing required input fields: " + ", ".join(missing))
+    allowed = required | {"application_efficiency_percent"}
+    unknown = set(payload) - allowed
+    if unknown:
+        raise ValueError("Unknown crop-plan fields: " + ", ".join(sorted(unknown)))
+    return plan_daily_irrigation_from_crops(**payload)
+
+
 def _run_flush(payload):
     if not isinstance(payload, dict):
         raise ValueError("Flushing input JSON must contain an object.")
@@ -123,6 +143,18 @@ def main(argv=None):
         "--output",
         help="Write the JSON report to this path. Standard output is used by default.",
     )
+    crop_plan_parser = subparsers.add_parser(
+        "crop-plan",
+        help="Calculate crop demand by sector and build a daily runtime schedule.",
+    )
+    crop_plan_parser.add_argument(
+        "input",
+        help="Path to a JSON input file, or '-' to read JSON from standard input.",
+    )
+    crop_plan_parser.add_argument(
+        "--output",
+        help="Write the JSON report to this path. Standard output is used by default.",
+    )
     flush_parser = subparsers.add_parser(
         "flush",
         help="Estimate dripline flushing flow, water volume, and runtime.",
@@ -155,6 +187,8 @@ def main(argv=None):
             result = _run_crop_water(payload)
         elif args.command == "filter-loss":
             result = _run_filter_loss(payload)
+        elif args.command == "crop-plan":
+            result = _run_crop_plan(payload)
         else:
             result = _run_flush(payload)
         rendered = json.dumps(
