@@ -521,3 +521,43 @@ python -m irrigation filter-loss filter-train.json --output filter-loss-report.j
 ```
 
 تحسب النتيجة فقد الضغط لكل مكوّن ومجموع الفواقد بوحدة متر عمود ماء وbar. يفترض الحساب مرور التدفق نفسه عبر جميع المكونات المتصلة على التوالي. أدخل التدفق المرجعي وفقد الضغط المرجعي والأس من منحنيات الشركات المصنعة. لا تجمع الفواقد مرة ثانية إذا كانت مدرجة مسبقاً ضمن فواقد خط التغذية.
+
+
+## إنشاء برنامج الري اليومي حسب المحاصيل والقطاعات من CLI
+
+يتطلب الأمر تقرير تصميم قطاعات ناتجاً عن `design_irrigation_sectors`، ثم يربط كل قطاع بمحاصيله ومساحاتها ومعاملات Kc.
+
+أنشئ ملف JSON باسم `crop-plan.json`:
+
+```json
+{
+  "sector_design": {
+    "sectors": [
+      {
+        "name": "trees",
+        "analysis": {
+          "design_duty": {
+            "sector_design_flow_lph": 1200
+          }
+        }
+      }
+    ]
+  },
+  "crops_by_sector": {
+    "trees": [
+      {"name": "fruit trees", "kc": 0.8, "area_m2": 100.0}
+    ]
+  },
+  "et0_mm_day": 5.0,
+  "application_efficiency_percent": 80.0,
+  "available_runtime_hours_per_day": 8.0
+}
+```
+
+شغّل الأمر:
+
+```bash
+python -m irrigation crop-plan crop-plan.json --output daily-plan.json
+```
+
+يحسب الأمر الاحتياج المائي الإجمالي لكل قطاع، ثم يحوله إلى مدة تشغيل وفق تدفق التصميم. يعرض التقرير مجموع المياه، وأزمنة القطاعات، وما إذا كان البرنامج يتناسب مع ساعات التشغيل اليومية المتاحة. يجب أن تطابق أسماء القطاعات في `crops_by_sector` أسماء القطاعات في تقرير التصميم. استخدم تقريراً كاملاً ناتجاً عن `design_irrigation_sectors` عند التشغيل الفعلي. المثال أعلاه يوضح بنية البيانات فقط.
