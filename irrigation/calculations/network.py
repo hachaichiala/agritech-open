@@ -1,0 +1,233 @@
+"""
+Hydraulic analysis for a branched, tree-shaped pipe network.
+
+Each pipe carries the sum of downstream node demands. Supports different pipe
+lengths, internal diameters, Hazen-Williams coefficients, local-loss
+coefficients, and node elevations.
+
+This is a steady-state, demand-driven tree model. It does not solve closed
+loops, pressure-dependent demand, control-valve behavior, or simultaneous
+pump/sector operating points.
+"""
+import math
+from collections import deque
+
+from .pressure_loss import calculate_hazen_williams_head_loss, calculate_minor_head_loss
+
+BAR_PER_M_WATER = 0.0980665
+LITERS_PER_HOUR_PER_M3_S = 3_600_000.0
+
+
+def _finite(value, name):
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        raise ValueError(f"{name} must be a finite number.")
+    try:
+        result = float(value)
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError(f"{name} must be a finite number.") from None
+    if not math.isfinite(result):
+        raise ValueError(f"{name} must be a finite number.")
+    return result
+
+
+def analyze_branched_pipe_network(
+    nodes, pipes, root_node_id, root_pressure_bar, hazen_williams_c=150.0
+):
+    """Analyze a connected tree network with known demand at each node.
+
+    Nodes require unique ids and accept elevation_m and demand_lph.
+    Pipes require id, from_node, to_node, length_m, and diameter_m. They
+    optionally accept hazen_williams_c and local_loss_coefficient.
+    Pipe direction follows flow from parent to child. Diameters are internal.
+    Root pressure is gauge pressure in bar.
+    """
+    if not isinstance(nodes, (list, tuple)) or not nodes:
+        raise ValueError("Nodes must be a non-empty list.")
+    if not isinstance(pipes, (list, tuple)):
+        raise ValueError("Pipes must be a list.")
+
+    root_pressure = _finite(root_pressure_bar, "Root pressure")
+    default_c = _finite(hazen_williams_c, "Hazen-Williams coefficient")
+    if root_pressure <= 0:
+        raise ValueError("Root pressure must be positive.")
+    if default_c <= 0:
+        raise ValueError("Hazen-Williams coefficient must be positive.")
+
+    node_map = {}
+    for node in nodes:
+        if not isinstance(node, dict) or "id" not in node:
+            raise ValueError("Every node must be a dictionary with an id.")
+        node_id = node["id"]
+        if not isinstance(node_id, (str, int)) or isinstance(node_id, bool):
+            raise ValueError("Node ids must be strings or integers.")
+        if node_id in node_map:
+            raise ValueError("Node ids must be unique.")
+        elevation = _finite(node.get("elevation_m", 0.0), "Node elevation")
+        demand = _finite(node.get("demand_lph", 0.0), "Node demand")
+        if demand < 0:
+            raise ValueError("Node demand cannot be negative.")
+        node_map[node_id] = {
+            "id": node_id, "elevation_m": elevation, "demand_lph": demand
+        }
+
+    if root_node_id not in node_map:
+        raise ValueError("Root node id does not exist.")
+
+    pipe_map = {}
+    children = {node_id: [] for node_id in node_map}
+    parent_count = {node_id: 0 for node_id in node_map}
+    for pipe in pipes:
+        required = ("id", "from_node", "to_node", "length_m", "diameter_m")
+        if not isinstance(pipe, dict) or any(key not in pipe for key in required):
+            raise ValueError(
+                "Every pipe must include id, from_node, to_node, length_m, and diameter_m."
+            )
+        pipe_id = pipe["id"]
+        if not isinstance(pipe_id, (str, int)) or isinstance(pipe_id, bool):
+            raise ValueError("Pipe ids must be strings or integers.")
+        if pipe_id in pipe_map:
+            raise ValueError("Pipe ids must be unique.")
+        start, end = pipe["from_node"], pipe["to_node"]
+        if start not in node_map or end not in node_map:
+            raise ValueError("Every pipe endpoint must reference an existing node.")
+        if start == end:
+            raise ValueError("A pipe cannot connect a node to itself.")
+        length = _finite(pipe["length_m"], "Pipe length")
+        diameter = _finite(pipe["diameter_m"], "Pipe diameter")
+        coefficient = _finite(
+            pipe.get("hazen_williams_c", default_c), "Pipe Hazen-Williams coefficient"
+        )
+        local_k = _finite(
+            pipe.get("local_loss_coefficient", 0.0), "Pipe local-loss coefficient"
+        )
+        if length < 0:
+            raise ValueError("Pipe length cannot be negative.")
+        if diameter <= 0 or coefficient <= 0:
+            raise ValueError("Pipe diameter and Hazen-Williams coefficient must be positive.")
+        if local_k < 0:
+            raise ValueError("Pipe local-loss coefficient cannot be negative.")
+        if parent_count[end] >= 1:
+            raise ValueError("Each non-root node must have exactly one upstream pipe.")
+        parent_count[end] += 1
+        children[start].append((end, pipe_id))
+        pipe_map[pipe_id] = {
+            "id": pipe_id, "from_node": start, "to_node": end,
+            "length_m": length, "diameter_m": diameter,
+            "hazen_williams_c": coefficient,
+            "local_loss_coefficient": local_k,
+        }
+
+    if parent_count[root_node_id] != 0:
+        raise ValueError("Root node cannot have an upstream pipe.")
+    for node_id, count in parent_count.items():
+        if node_id != root_node_id and count != 1:
+            raise ValueError("Every non-root node must have exactly one upstream pipe.")
+
+    order, queue = [], deque([root_node_id])
+    while queue:
+        current = queue.popleft()
+        order.append(current)
+        for child_id, _ in children[current]:
+            queue.append(child_id)
+    if len(order) != len(node_map):
+        raise ValueError("Network must be connected to the root and contain no cycles.")
+
+    downstream_demand = {}
+    for node_id in reversed(order):
+        total = node_map[node_id]["demand_lph"] + sum(
+            downstream_demand[child_id] for child_id, _ in children[node_id]
+        )
+        if not math.isfinite(total):
+            raise ValueError("Calculated downstream demand must be finite.")
+        downstream_demand[node_id] = total
+
+    root_elevation = node_map[root_node_id]["elevation_m"]
+    root_head = root_pressure / BAR_PER_M_WATER
+    node_results = {
+        root_node_id: {
+            "node_id": root_node_id,
+            "elevation_m": root_elevation,
+            "demand_lph": node_map[root_node_id]["demand_lph"],
+            "downstream_demand_lph": downstream_demand[root_node_id],
+            "pressure_bar": root_pressure,
+            "pressure_head_m": root_head,
+            "cumulative_friction_loss_m": 0.0,
+            "cumulative_local_loss_m": 0.0,
+        }
+    }
+    pipe_results = {}
+    queue = deque([root_node_id])
+    while queue:
+        current = queue.popleft()
+        current_result = node_results[current]
+        for child_id, pipe_id in children[current]:
+            pipe = pipe_map[pipe_id]
+            flow_lph = downstream_demand[child_id]
+            flow_m3_s = flow_lph / LITERS_PER_HOUR_PER_M3_S
+            friction = calculate_hazen_williams_head_loss(
+                length_m=pipe["length_m"],
+                flow_m3_s=flow_m3_s,
+                diameter_m=pipe["diameter_m"],
+                hazen_williams_c=pipe["hazen_williams_c"],
+            )
+            local = calculate_minor_head_loss(
+                flow_m3_s=flow_m3_s,
+                diameter_m=pipe["diameter_m"],
+                loss_coefficient=pipe["local_loss_coefficient"],
+            )
+            elevation_change = (
+                node_map[child_id]["elevation_m"] - node_map[current]["elevation_m"]
+            )
+            child_head = current_result["pressure_head_m"] - friction - local - elevation_change
+            child_pressure = child_head * BAR_PER_M_WATER
+            if not math.isfinite(child_pressure) or child_pressure <= 0:
+                raise ValueError(f"Pressure at node {child_id!r} reaches zero or below.")
+            area = math.pi * pipe["diameter_m"] ** 2 / 4.0
+            velocity = flow_m3_s / area
+            pipe_results[pipe_id] = {
+                **pipe,
+                "flow_lph": flow_lph,
+                "flow_m3_s": flow_m3_s,
+                "velocity_m_s": velocity,
+                "friction_loss_m": friction,
+                "local_loss_m": local,
+                "total_head_loss_m": friction + local,
+            }
+            node_results[child_id] = {
+                "node_id": child_id,
+                "elevation_m": node_map[child_id]["elevation_m"],
+                "demand_lph": node_map[child_id]["demand_lph"],
+                "downstream_demand_lph": downstream_demand[child_id],
+                "pressure_bar": child_pressure,
+                "pressure_head_m": child_head,
+                "cumulative_friction_loss_m": (
+                    current_result["cumulative_friction_loss_m"] + friction
+                ),
+                "cumulative_local_loss_m": (
+                    current_result["cumulative_local_loss_m"] + local
+                ),
+            }
+            queue.append(child_id)
+
+    return {
+        "method": "steady_state_tree_network_hazen_williams",
+        "root_node_id": root_node_id,
+        "root_pressure_bar": root_pressure,
+        "total_network_demand_lph": downstream_demand[root_node_id],
+        "nodes": list(node_results.values()),
+        "pipes": list(pipe_results.values()),
+        "minimum_node_pressure_bar": min(
+            item["pressure_bar"] for item in node_results.values()
+        ),
+        "maximum_pipe_velocity_m_s": max(
+            (item["velocity_m_s"] for item in pipe_results.values()), default=0.0
+        ),
+        "assumptions": [
+            "Steady-state flow with user-specified demand at each node.",
+            "The pipe layout is a connected, directed tree with one upstream pipe per non-root node.",
+            "Each pipe flow equals the sum of all downstream node demands.",
+            "Hazen-Williams friction and K-factor local losses are calculated for each pipe.",
+            "Node pressure accounts for cumulative pipe losses and elevation changes.",
+            "Closed loops, pressure-dependent emitter discharge, valves, and pump operating points are not solved.",
+        ],
+    }
