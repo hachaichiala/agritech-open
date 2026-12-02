@@ -145,3 +145,36 @@ def test_crop_water_planning_connects_sector_demand_to_daily_runtime():
     ] == pytest.approx([3.125, 3.125])
     assert result["schedule"]["summary"]["total_runtime_hours"] == pytest.approx(6.25)
     assert result["schedule"]["summary"]["fits_available_runtime"] is True
+
+
+def test_soil_water_planning_links_trigger_and_sector_runtime():
+    from irrigation.calculations import plan_irrigation_from_soil_water
+
+    design = {
+        "sectors": [
+            {"name": "trees", "analysis": {"design_duty": {"sector_design_flow_lph": 1000.0}}},
+            {"name": "vegetables", "analysis": {"design_duty": {"sector_design_flow_lph": 500.0}}},
+        ]
+    }
+    common = {
+        "field_capacity_vwc": 0.30,
+        "wilting_point_vwc": 0.15,
+        "root_depth_m": 0.40,
+        "depletion_fraction": 0.50,
+        "crop_et_mm_day": 4.0,
+        "irrigated_area_m2": 100.0,
+        "application_efficiency_percent": 80.0,
+    }
+    result = plan_irrigation_from_soil_water(
+        sector_design=design,
+        soil_water_by_sector={
+            "trees": common,
+            "vegetables": {**common, "root_depth_m": 0.30},
+        },
+        available_runtime_hours_per_day=8.0,
+    )
+
+    assert [item["estimated_runtime_hours"] for item in result["sectors"]] == pytest.approx([3.75, 5.625])
+    assert result["summary"]["total_sequential_runtime_hours"] == pytest.approx(9.375)
+    assert result["summary"]["fits_available_runtime"] is False
+    assert result["summary"]["shortest_estimated_irrigation_interval_days"] == pytest.approx(5.625)
