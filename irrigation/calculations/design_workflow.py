@@ -711,3 +711,110 @@ def plan_irrigation_from_soil_water(
             "Verify soil moisture in the field and adjust trigger intervals using measurements.",
         ],
     }
+
+
+
+def build_irrigation_calendar(
+    soil_water_plan,
+    planning_horizon_days,
+    available_runtime_hours_per_day,
+):
+    """
+    Expand soil-water trigger intervals into a day-by-day irrigation calendar.
+
+    Each sector is scheduled independently on the first whole day on or
+    after each multiple of its estimated interval. Irrigation events are not
+    split or shifted to hide daily runtime overloads.
+    """
+    if not isinstance(soil_water_plan, dict):
+        raise ValueError("Soil-water plan must be a dictionary.")
+    sectors = soil_water_plan.get("sectors")
+    if not isinstance(sectors, list) or not sectors:
+        raise ValueError("Soil-water plan must contain a non-empty sectors list.")
+    if (
+        not isinstance(planning_horizon_days, int)
+        or isinstance(planning_horizon_days, bool)
+        or planning_horizon_days <= 0
+    ):
+        raise ValueError("Planning horizon must be a positive integer number of days.")
+    if (
+        not isinstance(available_runtime_hours_per_day, (int, float))
+        or isinstance(available_runtime_hours_per_day, bool)
+        or not math.isfinite(available_runtime_hours_per_day)
+        or available_runtime_hours_per_day <= 0
+    ):
+        raise ValueError("Available daily runtime must be positive and finite.")
+
+    daily = {
+        day: {"day": day, "sectors": [], "total_runtime_hours": 0.0}
+        for day in range(1, planning_horizon_days + 1)
+    }
+    names = set()
+    total_events = 0
+    for index, sector in enumerate(sectors, start=1):
+        if not isinstance(sector, dict):
+            raise ValueError(f"Planned sector {index} must be a dictionary.")
+        name = sector.get("name")
+        if not isinstance(name, str) or not name.strip() or name in names:
+            raise ValueError("Planned sector names must be non-empty and unique.")
+        names.add(name)
+        try:
+            interval = float(
+                sector["soil_water_trigger"]["irrigation"]["estimated_interval_days"]
+            )
+            runtime = float(sector["estimated_runtime_hours"])
+        except (KeyError, TypeError, ValueError, OverflowError):
+            raise ValueError(
+                f"Sector '{name}' is missing a valid interval or runtime."
+            ) from None
+        if not math.isfinite(interval) or interval <= 0:
+            raise ValueError(f"Sector '{name}' interval must be positive and finite.")
+        if not math.isfinite(runtime) or runtime < 0:
+            raise ValueError(f"Sector '{name}' runtime must be finite and non-negative.")
+
+        occurrence = 1
+        while math.ceil(occurrence * interval - 1e-12) <= planning_horizon_days:
+            day = max(1, math.ceil(occurrence * interval - 1e-12))
+            event = {
+                "name": name,
+                "interval_days": interval,
+                "runtime_hours": runtime,
+                "occurrence": occurrence,
+            }
+            daily[day]["sectors"].append(event)
+            daily[day]["total_runtime_hours"] += runtime
+            total_events += 1
+            occurrence += 1
+
+    available = float(available_runtime_hours_per_day)
+    calendar = []
+    overloaded_days = []
+    for day in daily.values():
+        day["fits_available_runtime"] = (
+            day["total_runtime_hours"] <= available + 1e-12
+        )
+        if not day["fits_available_runtime"]:
+            overloaded_days.append(day["day"])
+        calendar.append(day)
+
+    return {
+        "method": "soil_water_interval_day_by_day_irrigation_calendar",
+        "planning_horizon_days": planning_horizon_days,
+        "available_runtime_hours_per_day": available,
+        "calendar": calendar,
+        "summary": {
+            "total_irrigation_events": total_events,
+            "days_with_irrigation": sum(bool(day["sectors"]) for day in calendar),
+            "overloaded_days": overloaded_days,
+            "all_days_fit_available_runtime": not overloaded_days,
+            "maximum_daily_runtime_hours": max(
+                (day["total_runtime_hours"] for day in calendar), default=0.0
+            ),
+        },
+        "limitations": [
+            "Fractional intervals are rounded up to the next whole planning day.",
+            "Events remain on their calculated due day. Overloaded days are flagged, not automatically rescheduled.",
+            "Each sector event uses the full refill runtime from the soil-water plan.",
+            "The calendar does not model rainfall forecasts, measured soil moisture, source recovery, or split irrigation events.",
+        ],
+    }
