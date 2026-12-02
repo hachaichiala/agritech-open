@@ -917,3 +917,27 @@ python -m irrigation network-pump examples/branched_network_pump.json --output n
 
 تشمل الفحوص ضغط العقدة الأدنى، وسرعة الأنابيب القصوى، وضغط مداخل القطاعات، وقدرة المحرك الاسمية. تعني `partially_assessed` أن بعض الفحوص لم تتوفر لها حدود أو بيانات. لا تعتبر `passed` شهادة أداء ميداني، ولا تغني عن فحص NPSH أو مطابقة المضخة لظروف التركيب.
 
+
+### فحص NPSH عند نقطة تشغيل المضخة
+
+يدعم الأمر `network-pump` الآن فحص NPSH عند تدفق التشغيل. أضف `suction_parameters` إلى ملف JSON، وأضف منحنى NPSHr إلى `pump_data.npsh_curve` وفق بيانات الشركة المصنعة:
+
+```json
+{
+  "pump_data": {
+    "pump_curve": [[0.0005, 30], [0.0015, 10]],
+    "efficiency_curve": [[0.0005, 45], [0.0015, 60]],
+    "npsh_curve": [[0.0005, 3.0], [0.0015, 5.0]]
+  },
+  "suction_parameters": {
+    "atmospheric_pressure_bar": 1.01325,
+    "vapor_pressure_bar": 0.02339,
+    "static_suction_head_m": 2.0,
+    "suction_losses_m": 0.5
+  }
+}
+```
+
+الضغطان الجوي والبخاري مطلقان. القيمة الموجبة لـ `static_suction_head_m` تعني أن سطح الماء أعلى من محور المضخة، والسالبة تعني سحباً منسوبياً. أدخل فواقد خط السحب حتى مدخل المضخة. يستوفي البرنامج NPSHr من منحنى المصنع عند تدفق التشغيل، ويرفض الاستقراء خارج مجال المنحنى.
+
+راجع `npsh_analysis` و`operating_point_assessment.checks.npsh_adequacy`. إذا غابت بيانات السحب أو منحنى NPSHr، يظهر الفحص `not_assessed`. لا يفرض البرنامج هامش أمان عاماً، ولا يغني الحساب عن شروط الشركة المصنعة أو التحقق من ظروف التركيب الفعلية.
