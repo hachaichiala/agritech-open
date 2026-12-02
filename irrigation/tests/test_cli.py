@@ -289,3 +289,80 @@ def test_complete_plan_cli_connects_hydraulic_design_soil_water_and_calendar(mon
     assert '"sector_design"' in output
     assert '"soil_water_plan"' in output
     assert '"irrigation_calendar"' in output
+
+
+
+def test_complete_plan_cli_includes_integrated_decision_summary(monkeypatch, capsys):
+    def fake_design(payload):
+        return {
+            "summary": {
+                "sectors_meeting_flow_match": 1,
+                "sectors_with_all_emitters_in_pressure_range": 1,
+            },
+            "sectors": [{
+                "name": "trees",
+                "analysis": {
+                    "design_duty": {
+                        "sector_design_flow_lph": 900.0,
+                        "operating_flow_m3_s": 0.00025,
+                        "flow_difference_percent": 1.2,
+                        "operating_flow_matches_sector_design": True,
+                        "all_emitters_within_pressure_range": True,
+                    },
+                    "npsh_analysis": None,
+                },
+            }],
+        }
+
+    monkeypatch.setattr(irrigation_cli, "_run_sector_design", fake_design)
+    monkeypatch.setattr(
+        irrigation_cli,
+        "plan_irrigation_from_soil_water",
+        lambda **kwargs: {
+            "summary": {
+                "fits_available_runtime": True,
+                "total_sequential_runtime_hours": 2.0,
+                "shortest_estimated_irrigation_interval_days": 3.0,
+                "longest_estimated_irrigation_interval_days": 3.0,
+            },
+            "sectors": [{
+                "name": "trees",
+                "estimated_runtime_hours": 2.0,
+                "soil_water_trigger": {"irrigation": {
+                    "gross_application_volume_l": 1800.0,
+                    "estimated_interval_days": 3.0,
+                }},
+            }],
+        },
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "build_irrigation_calendar",
+        lambda **kwargs: {
+            "calendar": [{"day": 3, "sectors": [{"name": "trees"}]}],
+            "summary": {
+                "total_irrigation_events": 1,
+                "overloaded_days": [],
+                "all_days_fit_available_runtime": True,
+            },
+        },
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_load_payload",
+        lambda source: {
+            "sectors": [{"name": "trees", "sector_parameters": {}}],
+            "upstream_system_parameters": {},
+            "pump_data": {},
+            "pressure_range": {"minimum_bar": 1.0, "maximum_bar": 3.0},
+            "soil_water_by_sector": {"trees": {}},
+            "available_runtime_hours_per_day": 6.0,
+            "planning_horizon_days": 14,
+        },
+    )
+
+    assert irrigation_cli.main(["complete-plan", "complete.json"]) == 0
+    output = capsys.readouterr().out
+    assert '"decision_summary"' in output
+    assert '"overall_hydraulic_status": "partially_assessed"' in output
+    assert '"scheduled_irrigation_days": [' in output
