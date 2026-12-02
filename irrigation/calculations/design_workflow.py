@@ -499,3 +499,47 @@ def plan_daily_irrigation_from_crops(
             "Sector operation is sequential and assumes each sector operates at its design flow.",
         ],
     }
+
+
+
+def plan_daily_irrigation_from_weather(
+    sector_design,
+    crops_by_sector,
+    weather_parameters,
+    available_runtime_hours_per_day,
+    application_efficiency_percent=90.0,
+):
+    """
+    Calculate ET0 from weather observations, then calculate crop demand
+    and sequential sector runtimes in one workflow.
+
+    weather_parameters contains the keyword arguments accepted by
+    calculate_fao56_et0. No weather observations are fetched or inferred.
+    """
+    if not isinstance(weather_parameters, dict):
+        raise ValueError("Weather parameters must be a dictionary.")
+
+    from .eto import calculate_fao56_et0
+
+    et0_analysis = calculate_fao56_et0(**weather_parameters)
+    crop_plan = plan_daily_irrigation_from_crops(
+        sector_design=sector_design,
+        crops_by_sector=crops_by_sector,
+        et0_mm_day=et0_analysis["et0_mm_day"],
+        available_runtime_hours_per_day=available_runtime_hours_per_day,
+        application_efficiency_percent=application_efficiency_percent,
+    )
+    return {
+        "method": "FAO56_ET0_to_crop_water_to_sequential_sector_schedule",
+        "et0_analysis": et0_analysis,
+        "crop_plan": crop_plan,
+        "daily_schedule_fits_available_runtime": (
+            crop_plan["schedule"]["summary"]["fits_available_runtime"]
+        ),
+        "limitations": [
+            "Weather observations must represent the irrigation site's daily conditions.",
+            "Crop coefficients and planted areas must match the crops and current growth stages.",
+            "Rainfall, leaching, salinity, and soil-water storage adjustments are not included.",
+            "Sector operation is sequential and assumes each sector operates at its design flow.",
+        ],
+    }
