@@ -131,3 +131,49 @@ def test_crop_plan_cli_builds_sector_water_and_runtime_report(monkeypatch, capsy
     output = capsys.readouterr().out
     assert '"daily_irrigation_requirements_l"' in output
     assert '"fits_available_runtime": true' in output
+
+
+def test_pipe_decision_cli_passes_integrated_inputs_and_reports_recommendation(monkeypatch, capsys):
+    captured = {}
+
+    def fake_decision(**kwargs):
+        captured.update(kwargs)
+        return {
+            "recommendation": {
+                "pipe_diameter_m": 0.04,
+                "status": "recommended",
+            },
+            "missing_or_unverified_inputs": [],
+        }
+
+    monkeypatch.setattr(
+        irrigation_cli,
+        "analyze_pipe_diameter_decision",
+        fake_decision,
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_load_payload",
+        lambda source: {
+            "pump_data": {"manufacturer": "Example"},
+            "system_curve_parameters": {"upstream_pipe_length_m": 100.0},
+            "pipe_diameters_m": [0.032, 0.04],
+            "pipe_costs_tnd_per_m": [
+                {"diameter_m": 0.032, "cost_tnd_per_m": 2.0},
+                {"diameter_m": 0.04, "cost_tnd_per_m": 3.0},
+            ],
+            "electricity_cost_tnd_per_kwh": 0.2,
+            "operating_hours_per_day": 4.0,
+            "operating_days_per_year": 300,
+            "analysis_period_years": 10,
+            "motor_efficiency_percent": 80.0,
+            "discount_rate_percent": 5.0,
+        },
+    )
+
+    assert irrigation_cli.main(["pipe-decision", "pipes.json"]) == 0
+    assert captured["pipe_diameters_m"] == [0.032, 0.04]
+    assert captured["analysis_period_years"] == 10
+    output = capsys.readouterr().out
+    assert '"status": "recommended"' in output
+    assert '"pipe_diameter_m": 0.04' in output
