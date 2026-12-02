@@ -153,3 +153,9 @@ from .dripline_flushing import (
 from .filtration import (
     calculate_filter_capacity_requirement,
 )
+
+
+from .component_losses import (
+    calculate_component_head_loss,
+    calculate_filtration_train_head_loss,
+)
