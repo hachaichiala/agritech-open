@@ -252,6 +252,16 @@ def analyze_branched_network_pump_operation(
                 "Unknown suction parameter fields: "
                 + ", ".join(sorted(unknown_suction_fields))
             )
+        required_suction_fields = {
+            "atmospheric_pressure_bar", "vapor_pressure_bar",
+            "static_suction_head_m", "suction_losses_m",
+        }
+        missing_suction_fields = required_suction_fields - set(suction_parameters)
+        if missing_suction_fields:
+            raise ValueError(
+                "Missing suction parameters: "
+                + ", ".join(sorted(missing_suction_fields))
+            )
         suction_inputs = dict(suction_parameters)
         npsh_curve = pump_data.get("npsh_curve")
         if npsh_curve is not None:
