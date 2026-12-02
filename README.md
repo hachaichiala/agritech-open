@@ -229,6 +229,8 @@ Active development of the irrigation calculation engine.
 - JSON command-line interface.
 - Daily crop-water demand and sequential sector runtime planning from ET₀, Kc, planted area, and application efficiency.
 - FAO-56 soil-water storage, irrigation trigger interval, refill volume, and sector runtime estimates.
+- Day-by-day irrigation calendar with daily runtime capacity checks.
+- Integrated JSON command for soil-water planning and calendar generation.
 - High-frequency drip leaching requirement estimates from irrigation-water EC and crop salinity tolerance.
 - Parallel filtration-unit count estimates from design flow and manufacturer-rated filter capacity.
 
