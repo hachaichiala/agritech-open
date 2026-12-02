@@ -172,7 +172,7 @@ def _run_crop_plan(payload):
     missing = sorted(required - set(payload))
     if missing:
         raise ValueError("Missing required input fields: " + ", ".join(missing))
-    allowed = required | {"application_efficiency_percent"}
+    allowed = required | {"application_efficiency_percent", "effective_rainfall_mm_day"}
     unknown = set(payload) - allowed
     if unknown:
         raise ValueError("Unknown crop-plan fields: " + ", ".join(sorted(unknown)))
@@ -191,7 +191,7 @@ def _run_weather_plan(payload):
     missing = sorted(required - set(payload))
     if missing:
         raise ValueError("Missing required input fields: " + ", ".join(missing))
-    allowed = required | {"application_efficiency_percent"}
+    allowed = required | {"application_efficiency_percent", "effective_rainfall_mm_day"}
     unknown = set(payload) - allowed
     if unknown:
         raise ValueError("Unknown weather-plan fields: " + ", ".join(sorted(unknown)))
