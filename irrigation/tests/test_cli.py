@@ -32,3 +32,22 @@ def test_cli_passes_optional_suction_parameters_to_design(monkeypatch):
 
     assert captured["suction_parameters"] == suction
     assert result["npsh_analysis"]["available_npsh_m"] == 10.0
+
+
+def test_flush_cli_returns_flushing_estimate(monkeypatch, capsys):
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_load_payload",
+        lambda source: {
+            "internal_diameter_m": 0.016,
+            "lateral_length_m": 50.0,
+            "flushing_velocity_m_s": 0.3,
+            "number_of_laterals": 2,
+            "pipe_volume_exchanges": 2.0,
+        },
+    )
+
+    assert irrigation_cli.main(["flush", "input.json"]) == 0
+    output = capsys.readouterr().out
+    assert '"total_flushing_water_volume_l"' in output
+    assert '"sequential_runtime_minutes"' in output
