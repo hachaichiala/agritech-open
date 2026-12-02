@@ -1,0 +1,63 @@
+{
+  "root_node_id": "source",
+  "root_pressure_bar": 2.5,
+  "hazen_williams_c": 150,
+  "minimum_node_pressure_bar": 1,
+  "maximum_pipe_velocity_m_s": 2,
+  "nodes": [
+    {
+      "id": "source",
+      "elevation_m": 0
+    },
+    {
+      "id": "junction",
+      "elevation_m": 1
+    },
+    {
+      "id": "north_sector",
+      "elevation_m": 2,
+      "demand_lph": 600
+    },
+    {
+      "id": "south_sector",
+      "elevation_m": 0,
+      "demand_lph": 400
+    }
+  ],
+  "pipes": [
+    {
+      "id": "main",
+      "from_node": "source",
+      "to_node": "junction",
+      "length_m": 40,
+      "diameter_m": 0.04,
+      "local_loss_coefficient": 1
+    },
+    {
+      "id": "north_branch",
+      "from_node": "junction",
+      "to_node": "north_sector",
+      "length_m": 25,
+      "diameter_m": 0.025
+    },
+    {
+      "id": "south_branch",
+      "from_node": "junction",
+      "to_node": "south_sector",
+      "length_m": 35,
+      "diameter_m": 0.032
+    }
+  ],
+  "sector_pressure_requirements": [
+    {
+      "name": "north",
+      "node_id": "north_sector",
+      "minimum_pressure_bar": 1
+    },
+    {
+      "name": "south",
+      "node_id": "south_sector",
+      "minimum_pressure_bar": 1
+    }
+  ]
+}
