@@ -6,6 +6,7 @@ calculates local losses from velocity head.
 """
 import math
 
+from .component_losses import calculate_filtration_train_head_loss
 from .pressure_loss import calculate_hazen_williams_head_loss
 from .pump_head import calculate_required_pump_head
 
@@ -30,8 +31,14 @@ def build_system_curve(
     upstream_pipe_diameter_m,
     hazen_williams_c=150,
     local_loss_coefficient=0.0,
+    filtration_components=None,
 ):
-    """Return system curve points and hydraulic loss details per flow."""
+    """Return system curve points and hydraulic loss details per flow.
+
+    Optional filtration_components describes equipment in series using
+    manufacturer reference-flow and reference-head-loss data. Its losses
+    are evaluated at every system-curve flow and added to required pump head.
+    """
     if not isinstance(flow_rates_m3_s, (list, tuple)) or len(flow_rates_m3_s) < 2:
         raise ValueError("At least two flow-rate points are required.")
 
@@ -67,6 +74,11 @@ def build_system_curve(
             "Calculated pipe cross-sectional area must be finite and positive."
         )
 
+    if filtration_components is not None and (
+        not isinstance(filtration_components, list) or not filtration_components
+    ):
+        raise ValueError("Filtration components must be a non-empty list when supplied.")
+
     curve = []
     details = []
 
@@ -87,11 +99,19 @@ def build_system_curve(
         if not math.isfinite(local):
             raise ValueError("Calculated local head loss must be finite.")
 
+        filtration = 0.0
+        if filtration_components is not None and flow > 0.0:
+            filtration_result = calculate_filtration_train_head_loss(
+                flow_lph=flow * 3_600_000.0,
+                components=filtration_components,
+            )
+            filtration = filtration_result["total_head_loss_m"]
+
         total = calculate_required_pump_head(
             static_elevation_difference_m=elevation,
             required_sector_inlet_pressure_bar=required_sector_inlet_pressure_bar,
             upstream_friction_losses_m=friction,
-            upstream_local_losses_m=local,
+            upstream_local_losses_m=local + filtration,
         )["total_dynamic_head_m"]
 
         curve.append((flow, total))
@@ -100,17 +120,24 @@ def build_system_curve(
             "velocity_m_s": velocity,
             "friction_loss_m": friction,
             "local_loss_m": local,
+            "filtration_loss_m": filtration,
             "total_head_m": total,
         })
 
     return {
         "system_curve": curve,
         "flow_details": details,
-        "method": "hazen_williams_friction_plus_k_factor_local_losses",
+        "method": (
+            "hazen_williams_friction_plus_local_and_filtration_losses"
+            if filtration_components is not None
+            else "hazen_williams_friction_plus_k_factor_local_losses"
+        ),
         "assumptions": [
             "Single upstream pipe with constant internal diameter.",
             "Combined local-loss coefficient K is constant.",
             "Sector inlet pressure is held at the specified design value.",
             "Sector internal losses are represented by the required inlet pressure.",
+            "Optional filtration components are in series and use manufacturer reference-loss power-law data.",
+            "Filtration losses must not also appear in the combined local-loss coefficient or another upstream loss input.",
         ],
     }
