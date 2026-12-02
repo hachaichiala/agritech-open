@@ -16,6 +16,7 @@ from .network import (
     analyze_branched_pipe_network,
 )
 from .operating_analysis import analyze_pump_operation
+from .npsh import calculate_npsh_available
 from .pressure_loss import (
     calculate_hazen_williams_head_loss,
     calculate_minor_head_loss,
@@ -34,6 +35,32 @@ def _finite(value, name):
     return result
 
 
+
+def _interpolate_required_npsh(curve, flow_m3_s):
+    """Interpolate manufacturer NPSHr at flow without extrapolation."""
+    if not isinstance(curve, (list, tuple)) or len(curve) < 2:
+        raise ValueError("NPSH curve must contain at least two points.")
+    points = []
+    for point in curve:
+        if not isinstance(point, (list, tuple)) or len(point) != 2:
+            raise ValueError("Each NPSH curve point must contain flow and required NPSH.")
+        flow, required = point
+        flow = _finite(flow, "NPSH curve flow")
+        required = _finite(required, "Required NPSH")
+        if flow < 0 or required <= 0:
+            raise ValueError("NPSH curve flows must be non-negative and NPSH values positive.")
+        points.append((flow, required))
+    if any(b[0] <= a[0] for a, b in zip(points, points[1:])):
+        raise ValueError("NPSH curve flow values must be strictly increasing.")
+    if flow_m3_s < points[0][0] or flow_m3_s > points[-1][0]:
+        raise ValueError("Operating flow is outside the manufacturer NPSH curve range.")
+    for (flow_a, npsh_a), (flow_b, npsh_b) in zip(points, points[1:]):
+        if flow_a <= flow_m3_s <= flow_b:
+            ratio = (flow_m3_s - flow_a) / (flow_b - flow_a)
+            return npsh_a + ratio * (npsh_b - npsh_a)
+    raise ValueError("Operating flow could not be interpolated on the NPSH curve.")
+
+
 def analyze_branched_network_pump_operation(
     network_parameters,
     flow_rates_m3_s,
@@ -47,6 +74,7 @@ def analyze_branched_network_pump_operation(
     pump_efficiency_percent=None,
     motor_efficiency_percent=None,
     reference_root_pressure_bar=100.0,
+    suction_parameters=None,
 ):
     """
     Recalculate a demand-driven tree network across a flow range and find
@@ -209,6 +237,33 @@ def analyze_branched_network_pump_operation(
     # intersection is still based on the supplied piecewise-linear curve,
     # so this exact-flow result is a hydraulic validation, not a second solve.
     operating_flow = analysis["operating_point"]["flow_m3_s"]
+
+    npsh_analysis = None
+    if suction_parameters is not None:
+        if not isinstance(suction_parameters, dict):
+            raise ValueError("Suction parameters must be a dictionary.")
+        allowed_suction_fields = {
+            "atmospheric_pressure_bar", "vapor_pressure_bar",
+            "static_suction_head_m", "suction_losses_m", "required_npsh_m",
+        }
+        unknown_suction_fields = set(suction_parameters) - allowed_suction_fields
+        if unknown_suction_fields:
+            raise ValueError(
+                "Unknown suction parameter fields: "
+                + ", ".join(sorted(unknown_suction_fields))
+            )
+        suction_inputs = dict(suction_parameters)
+        npsh_curve = pump_data.get("npsh_curve")
+        if npsh_curve is not None:
+            if "required_npsh_m" in suction_inputs:
+                raise ValueError(
+                    "Do not supply required_npsh_m when pump_data includes npsh_curve."
+                )
+            suction_inputs["required_npsh_m"] = _interpolate_required_npsh(
+                npsh_curve, operating_flow
+            )
+        npsh_analysis = calculate_npsh_available(**suction_inputs)
+
     operating_flow_lph = operating_flow * LITERS_PER_HOUR_PER_M3_S
     operating_scale = operating_flow_lph / design_total_lph
     operating_nodes = []
@@ -258,6 +313,16 @@ def analyze_branched_network_pump_operation(
     sector_criteria = operating_network["sector_supply_assessment"]
     motor_criteria = analysis.get("motor_power_check")
     assessment_checks = {
+        "npsh_adequacy": {
+            "status": (
+                "not_assessed" if npsh_analysis is None
+                or npsh_analysis["meets_npsh_requirement"] is None
+                else "passed" if npsh_analysis["meets_npsh_requirement"] else "failed"
+            ),
+            "available_npsh_m": npsh_analysis["available_npsh_m"] if npsh_analysis else None,
+            "required_npsh_m": npsh_analysis["required_npsh_m"] if npsh_analysis else None,
+            "margin_m": npsh_analysis["npsh_margin_m"] if npsh_analysis else None,
+        },
         "pump_system_intersection": {
             "status": "passed",
             "value": "single_intersection_within_supplied_curve_ranges",
@@ -330,7 +395,7 @@ def analyze_branched_network_pump_operation(
         "not_assessed_checks": unassessed_checks,
         "note": (
             "A passed status covers only the checks with supplied limits and manufacturer ratings. "
-            "It does not certify field performance or NPSH adequacy."
+            "It does not certify field performance, transient conditions, or a manufacturer-approved NPSH safety margin."
         ),
     }
 
@@ -360,6 +425,7 @@ def analyze_branched_network_pump_operation(
         "flow_details": details,
         "operating_point_hydraulics": operating_point_hydraulics,
         "operating_point_assessment": operating_point_assessment,
+        "npsh_analysis": npsh_analysis,
         "pump_analysis": analysis,
         "method": "scaled_tree_network_recalculation_plus_upstream_losses",
         "demand_scaling": "all_node_demands_scaled_proportionally_to_total_flow",
@@ -371,6 +437,7 @@ def analyze_branched_network_pump_operation(
             "Pump and system curves use piecewise-linear interpolation without extrapolation.",
             "The network is recalculated at the interpolated operating flow; the head residual reports the difference from the interpolated system curve and does not trigger a second operating-point solve.",
             "The reference root pressure is a calculation reference, not pump head or a measured operating pressure.",
+            "NPSH is assessed only when suction parameters are supplied; manufacturer NPSHr is interpolated at operating flow without extrapolation.",
             "Pressure-dependent emitter discharge, closed loops, valve regulation, and simultaneous independently controlled sectors are not solved.",
         ],
     }
