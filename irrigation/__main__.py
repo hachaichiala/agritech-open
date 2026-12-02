@@ -9,6 +9,7 @@ from .calculations import (
     EmitterPressureRange,
     calculate_crop_water_requirements,
     calculate_dripline_flushing_requirement,
+    calculate_filtration_train_head_loss,
     design_drip_irrigation_system,
 )
 
@@ -76,6 +77,12 @@ def _run_crop_water(payload):
     return calculate_crop_water_requirements(**payload)
 
 
+def _run_filter_loss(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Filter-loss input JSON must contain an object.")
+    return calculate_filtration_train_head_loss(**payload)
+
+
 def _run_flush(payload):
     if not isinstance(payload, dict):
         raise ValueError("Flushing input JSON must contain an object.")
@@ -101,6 +108,18 @@ def main(argv=None):
         help="Path to a JSON input file, or '-' to read JSON from standard input.",
     )
     crop_water_parser.add_argument(
+        "--output",
+        help="Write the JSON report to this path. Standard output is used by default.",
+    )
+    filter_loss_parser = subparsers.add_parser(
+        "filter-loss",
+        help="Estimate pressure losses across a series filtration train.",
+    )
+    filter_loss_parser.add_argument(
+        "input",
+        help="Path to a JSON input file, or '-' to read JSON from standard input.",
+    )
+    filter_loss_parser.add_argument(
         "--output",
         help="Write the JSON report to this path. Standard output is used by default.",
     )
@@ -134,6 +153,8 @@ def main(argv=None):
             result = _run_design(payload)
         elif args.command == "crop-water":
             result = _run_crop_water(payload)
+        elif args.command == "filter-loss":
+            result = _run_filter_loss(payload)
         else:
             result = _run_flush(payload)
         rendered = json.dumps(
