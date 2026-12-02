@@ -941,3 +941,39 @@ python -m irrigation network-pump examples/branched_network_pump.json --output n
 الضغطان الجوي والبخاري مطلقان. القيمة الموجبة لـ `static_suction_head_m` تعني أن سطح الماء أعلى من محور المضخة، والسالبة تعني سحباً منسوبياً. أدخل فواقد خط السحب حتى مدخل المضخة. يستوفي البرنامج NPSHr من منحنى المصنع عند تدفق التشغيل، ويرفض الاستقراء خارج مجال المنحنى.
 
 راجع `npsh_analysis` و`operating_point_assessment.checks.npsh_adequacy`. إذا غابت بيانات السحب أو منحنى NPSHr، يظهر الفحص `not_assessed`. لا يفرض البرنامج هامش أمان عاماً، ولا يغني الحساب عن شروط الشركة المصنعة أو التحقق من ظروف التركيب الفعلية.
+
+
+### ربط complete-plan بتحليل الشبكة المتفرعة والمضخة
+
+يدعم `complete-plan` قسماً اختيارياً باسم `network_pump_parameters`. أضف داخله مدخلات تحليل الشبكة والمضخة نفسها المستخدمة في أمر `network-pump`، بما فيها `network_parameters` و`flow_rates_m3_s` و`pump_data` وبيانات خط التغذية. مثال هيكلي:
+
+```json
+{
+  "network_pump_parameters": {
+    "network_parameters": {
+      "nodes": [],
+      "pipes": [],
+      "root_node_id": "source",
+      "sector_pressure_requirements": []
+    },
+    "flow_rates_m3_s": [0.0002, 0.0004, 0.0006],
+    "pump_data": {
+      "pump_curve": [[0.0002, 30], [0.0006, 18]],
+      "npsh_curve": [[0.0002, 2.5], [0.0006, 4.0]]
+    },
+    "static_elevation_difference_m": 3.0,
+    "upstream_pipe_length_m": 25.0,
+    "upstream_pipe_diameter_m": 0.04,
+    "suction_parameters": {
+      "atmospheric_pressure_bar": 1.01325,
+      "vapor_pressure_bar": 0.02339,
+      "static_suction_head_m": 2.0,
+      "suction_losses_m": 0.5
+    }
+  }
+}
+```
+
+املأ العقد والأنابيب ومتطلبات ضغط القطاعات ببيانات الشبكة الفعلية. لا تستخدم القيم الهيكلية الفارغة أعلاه كتصميم. يعرض التقرير `network_pump_analysis` كاملاً، ويضيف إلى `decision_summary.network_pump_assessment` حالة الفحوص ونقطة التشغيل ونتيجة NPSH. عند حذف القسم الاختياري، يستمر complete-plan في مساره السابق وتكون `network_pump_analysis` مساوية لـ `null`.
+
+يبقى تحليل قطاعات الري المستقلة وتحليل الشبكة المتفرعة مسارين هيدروليكيين مختلفين. لا يدمج البرنامج طلبات القطاعات تلقائياً في عقد الشبكة. يجب إدخال نموذج الشبكة وتوزيع الطلبات بصورة متسقة مع تصميم القطاعات.
