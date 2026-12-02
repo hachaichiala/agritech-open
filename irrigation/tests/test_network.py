@@ -28,6 +28,8 @@ def test_branched_network_balances_downstream_demands_and_node_pressures():
         ],
         root_node_id="source",
         root_pressure_bar=2.5,
+        minimum_node_pressure_bar=1.0,
+        maximum_pipe_velocity_m_s=2.0,
     )
 
     nodes = {item["node_id"]: item for item in result["nodes"]}
@@ -42,3 +44,8 @@ def test_branched_network_balances_downstream_demands_and_node_pressures():
     assert result["minimum_node_pressure_bar"] == pytest.approx(
         min(item["pressure_bar"] for item in nodes.values())
     )
+
+    assert result["hydraulic_criteria"]["pressure_compliant"] is True
+    assert result["hydraulic_criteria"]["velocity_compliant"] is True
+    assert result["hydraulic_criteria"]["overall_compliant"] is True
+    assert result["hydraulic_criteria"]["violations"] == []
