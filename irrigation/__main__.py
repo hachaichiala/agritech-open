@@ -16,6 +16,7 @@ from .calculations import (
     calculate_filtration_train_head_loss,
     design_drip_irrigation_system,
     plan_daily_irrigation_from_crops,
+    plan_daily_irrigation_from_weather,
     design_irrigation_sectors,
     schedule_irrigation_sectors,
     analyze_pipe_diameter_decision,
@@ -178,6 +179,25 @@ def _run_crop_plan(payload):
     return plan_daily_irrigation_from_crops(**payload)
 
 
+def _run_weather_plan(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Weather-plan input JSON must contain an object.")
+    required = {
+        "sector_design",
+        "crops_by_sector",
+        "weather_parameters",
+        "available_runtime_hours_per_day",
+    }
+    missing = sorted(required - set(payload))
+    if missing:
+        raise ValueError("Missing required input fields: " + ", ".join(missing))
+    allowed = required | {"application_efficiency_percent"}
+    unknown = set(payload) - allowed
+    if unknown:
+        raise ValueError("Unknown weather-plan fields: " + ", ".join(sorted(unknown)))
+    return plan_daily_irrigation_from_weather(**payload)
+
+
 def _run_pipe_decision(payload):
     if not isinstance(payload, dict):
         raise ValueError("Pipe-decision input JSON must contain an object.")
@@ -316,6 +336,19 @@ def main(argv=None):
         "--output",
         help="Write the JSON report to this path. Standard output is used by default.",
     )
+    weather_plan_parser = subparsers.add_parser(
+        "weather-plan",
+        help="Calculate ET0 from weather, crop water demand, and daily sector runtimes.",
+    )
+    weather_plan_parser.add_argument(
+        "input",
+        help="Path to a JSON input file, or '-' to read JSON from standard input.",
+    )
+    weather_plan_parser.add_argument(
+        "--output",
+        help="Write the JSON report to this path. Standard output is used by default.",
+    )
+
     pipe_decision_parser = subparsers.add_parser(
         "pipe-decision",
         help="Compare pipe diameters using hydraulic and life-cycle cost criteria.",
@@ -386,6 +419,8 @@ def main(argv=None):
             result = _run_filter_loss(payload)
         elif args.command == "crop-plan":
             result = _run_crop_plan(payload)
+        elif args.command == "weather-plan":
+            result = _run_weather_plan(payload)
         elif args.command == "pipe-decision":
             result = _run_pipe_decision(payload)
         elif args.command == "pipe-report":
