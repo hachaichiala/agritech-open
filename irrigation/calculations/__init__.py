@@ -142,6 +142,7 @@ from .design_workflow import (
     plan_daily_irrigation_from_crops,
     plan_daily_irrigation_from_weather,
     plan_irrigation_from_soil_water,
+    build_irrigation_calendar,
 )
 
 
