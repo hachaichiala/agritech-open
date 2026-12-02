@@ -62,3 +62,18 @@ def test_branched_network_balances_downstream_demands_and_node_pressures():
     assert supply["sectors"][0]["pressure_margin_bar"] == pytest.approx(
         nodes["north"]["pressure_bar"] - 1.0
     )
+
+    source_requirement = result["root_pressure_requirement"]
+    sector_requirements = supply["sectors"]
+    governing = max(
+        sector_requirements,
+        key=lambda item: item["required_root_pressure_bar"],
+    )
+    assert source_requirement["required_root_pressure_bar"] == pytest.approx(
+        governing["required_root_pressure_bar"]
+    )
+    assert source_requirement["governing_sector"] == governing["name"]
+    assert source_requirement["pressure_margin_bar"] == pytest.approx(
+        2.5 - governing["required_root_pressure_bar"]
+    )
+    assert source_requirement["all_sector_requirements_met"] is True
