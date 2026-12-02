@@ -51,3 +51,23 @@ def test_flush_cli_returns_flushing_estimate(monkeypatch, capsys):
     output = capsys.readouterr().out
     assert '"total_flushing_water_volume_l"' in output
     assert '"sequential_runtime_minutes"' in output
+
+
+
+def test_crop_water_cli_returns_daily_crop_demand(monkeypatch, capsys):
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_load_payload",
+        lambda source: {
+            "crops": [
+                {"name": "trees", "kc": 0.8, "area_m2": 100.0},
+            ],
+            "et0_mm_day": 5.0,
+            "application_efficiency_percent": 80.0,
+        },
+    )
+
+    assert irrigation_cli.main(["crop-water", "crops.json"]) == 0
+    output = capsys.readouterr().out
+    assert '"net_crop_water_requirement_l_day": 400.0' in output
+    assert '"gross_irrigation_requirement_l_day": 500.0' in output
