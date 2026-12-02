@@ -85,3 +85,67 @@ def calculate_filter_capacity_requirement(
             "Verify the filter manufacturer's flow limits and operating conditions.",
         ],
     }
+
+
+def assess_filter_pressure_drop(
+    inlet_pressure_bar: float,
+    outlet_pressure_bar: float,
+    cleaning_threshold_bar: float,
+    maximum_differential_pressure_bar: float | None = None,
+) -> dict:
+    """
+    Assess measured filter differential pressure against user-supplied
+    manufacturer or maintenance thresholds.
+    """
+    values = (
+        ("Inlet pressure", inlet_pressure_bar),
+        ("Outlet pressure", outlet_pressure_bar),
+        ("Cleaning threshold", cleaning_threshold_bar),
+    )
+    for name, value in values:
+        if not _is_finite_number(value):
+            raise ValueError(f"{name} must be a finite number.")
+        if value < 0:
+            raise ValueError(f"{name} must be non-negative.")
+
+    if outlet_pressure_bar > inlet_pressure_bar:
+        raise ValueError("Outlet pressure cannot exceed inlet pressure.")
+    if cleaning_threshold_bar <= 0:
+        raise ValueError("Cleaning threshold must be positive.")
+
+    if maximum_differential_pressure_bar is not None:
+        if not _is_finite_number(maximum_differential_pressure_bar):
+            raise ValueError("Maximum differential pressure must be finite.")
+        if maximum_differential_pressure_bar <= cleaning_threshold_bar:
+            raise ValueError(
+                "Maximum differential pressure must exceed cleaning threshold."
+            )
+
+    differential_pressure_bar = inlet_pressure_bar - outlet_pressure_bar
+    if (
+        maximum_differential_pressure_bar is not None
+        and differential_pressure_bar >= maximum_differential_pressure_bar
+    ):
+        status = "maximum_limit_reached"
+        action = "Stop and inspect the filtration unit before continued operation."
+    elif differential_pressure_bar >= cleaning_threshold_bar:
+        status = "cleaning_required"
+        action = "Clean or backwash the filter according to manufacturer instructions."
+    else:
+        status = "within_threshold"
+        action = "Continue operation and monitor differential pressure."
+
+    return {
+        "inlet_pressure_bar": inlet_pressure_bar,
+        "outlet_pressure_bar": outlet_pressure_bar,
+        "differential_pressure_bar": differential_pressure_bar,
+        "cleaning_threshold_bar": cleaning_threshold_bar,
+        "maximum_differential_pressure_bar": maximum_differential_pressure_bar,
+        "status": status,
+        "recommended_action": action,
+        "limitations": [
+            "Thresholds must come from the filter manufacturer or the approved maintenance procedure.",
+            "Pressure readings must be taken simultaneously under a stable operating flow.",
+            "This assessment does not identify the cause of pressure loss or replace filter inspection.",
+        ],
+    }
