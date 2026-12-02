@@ -70,8 +70,20 @@ result = design_drip_irrigation_system(
             (0.0010, 40.0),
             (0.0015, 25.0),
         ],
+        "npsh_curve": [
+            (0.0001, 1.0),
+            (0.0005, 1.8),
+            (0.0010, 3.0),
+            (0.0015, 4.5),
+        ],
     },
     motor_efficiency_percent=80.0,
+    suction_parameters={
+        "atmospheric_pressure_bar": 1.0,
+        "vapor_pressure_bar": 0.03,
+        "static_suction_head_m": 2.0,
+        "suction_losses_m": 0.5,
+    },
 )
 
 print(result["sector_analysis"]["total_flow_lph"])
@@ -225,6 +237,7 @@ print(trigger["irrigation"]["estimated_runtime_hours"])
 - `pump_system_analysis.system`: نقاط منحنى النظام وفواقد الأنبوب.
 - `pump_system_analysis.pump_analysis.operating_point`: التدفق والارتفاع عند نقطة تشغيل المضخة.
 - `pump_system_analysis.pump_analysis.power`: القدرة الهيدروليكية وقدرة عمود المضخة، والقدرة الكهربائية عند إدخال كفاءة المحرك.
+- `npsh_analysis`: تقييم NPSHa وهامش السحب عند تمرير `suction_parameters`. عند إدخال `npsh_curve` ضمن بيانات المضخة، يستوفي البرنامج NPSHr عند تدفق التشغيل.
 - `design_duty.operating_flow_matches_sector_design`: مقارنة تدفق نقطة التشغيل بتدفق القطاع التصميمي ضمن هامش تحدده أنت.
 
 ## حدود النموذج
