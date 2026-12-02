@@ -12,6 +12,7 @@ from .calculations import (
     calculate_filtration_train_head_loss,
     design_drip_irrigation_system,
     plan_daily_irrigation_from_crops,
+    analyze_pipe_diameter_decision,
 )
 
 
@@ -103,6 +104,44 @@ def _run_crop_plan(payload):
     return plan_daily_irrigation_from_crops(**payload)
 
 
+def _run_pipe_decision(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Pipe-decision input JSON must contain an object.")
+    required = {
+        "pump_data",
+        "system_curve_parameters",
+        "pipe_diameters_m",
+        "pipe_costs_tnd_per_m",
+        "electricity_cost_tnd_per_kwh",
+        "operating_hours_per_day",
+        "operating_days_per_year",
+        "analysis_period_years",
+        "motor_efficiency_percent",
+        "discount_rate_percent",
+    }
+    missing = sorted(required - set(payload))
+    if missing:
+        raise ValueError("Missing required input fields: " + ", ".join(missing))
+    allowed = required | {
+        "installation_cost_tnd_per_m",
+        "annual_maintenance_cost_tnd_per_m",
+        "electricity_price_escalation_percent",
+        "replacement_interval_years",
+        "replacement_cost_fraction",
+        "residual_value_fraction",
+        "pump_efficiency_percent",
+        "sensitivity_cases",
+        "minimum_velocity_m_s",
+        "maximum_velocity_m_s",
+        "pipe_specifications",
+        "allow_unverified_pipe_specifications",
+    }
+    unknown = set(payload) - allowed
+    if unknown:
+        raise ValueError("Unknown pipe-decision fields: " + ", ".join(sorted(unknown)))
+    return analyze_pipe_diameter_decision(**payload)
+
+
 def _run_flush(payload):
     if not isinstance(payload, dict):
         raise ValueError("Flushing input JSON must contain an object.")
@@ -155,6 +194,18 @@ def main(argv=None):
         "--output",
         help="Write the JSON report to this path. Standard output is used by default.",
     )
+    pipe_decision_parser = subparsers.add_parser(
+        "pipe-decision",
+        help="Compare pipe diameters using hydraulic and life-cycle cost criteria.",
+    )
+    pipe_decision_parser.add_argument(
+        "input",
+        help="Path to a JSON input file, or '-' to read JSON from standard input.",
+    )
+    pipe_decision_parser.add_argument(
+        "--output",
+        help="Write the JSON report to this path. Standard output is used by default.",
+    )
     flush_parser = subparsers.add_parser(
         "flush",
         help="Estimate dripline flushing flow, water volume, and runtime.",
@@ -189,6 +240,8 @@ def main(argv=None):
             result = _run_filter_loss(payload)
         elif args.command == "crop-plan":
             result = _run_crop_plan(payload)
+        elif args.command == "pipe-decision":
+            result = _run_pipe_decision(payload)
         else:
             result = _run_flush(payload)
         rendered = json.dumps(
