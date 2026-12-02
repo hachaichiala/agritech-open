@@ -242,3 +242,48 @@ sector_pressure_requirements=[
 ## بناء تقويم ري من فواصل رطوبة التربة
 
 تتوفر الدالة `build_irrigation_calendar` لتحويل فواصل الري وأزمنة إعادة الملء الناتجة عن `plan_irrigation_from_soil_water` إلى تقويم يومي لفترة محددة. تُقرب المواعيد الكسرية إلى اليوم الصحيح التالي، وتجمع أحداث القطاعات المستحقة في كل يوم. تُظهر الأيام التي يتجاوز فيها مجموع التشغيل الساعات اليومية المتاحة. لا تنقل الدالة الأحداث تلقائياً إلى أيام أخرى، حتى لا تخفي تعارضاً في القدرة التشغيلية. راجع الأيام المتجاوزة وأعد توزيع المواعيد وفق قياسات رطوبة التربة والقيود الفعلية للمصدر.
+
+
+## تشغيل خطة رطوبة التربة والتقويم من سطر الأوامر
+
+يوفر الأمر `soil-water-plan` مساراً واحداً يربط تدفق القطاعات المصممة بمدخلات التربة والمحصول، ثم ينشئ تقويماً يومياً لفترة التخطيط. يحتوي ملف JSON على `sector_design` الناتج من تصميم القطاعات، و`soil_water_by_sector` بمدخلات مستقلة لكل قطاع، و`available_runtime_hours_per_day`، و`planning_horizon_days`.
+
+مثال هيكل الإدخال:
+
+```json
+{
+  "sector_design": {
+    "sectors": [
+      {
+        "name": "trees",
+        "analysis": {
+          "design_duty": {
+            "sector_design_flow_lph": 1000
+          }
+        }
+      }
+    ]
+  },
+  "soil_water_by_sector": {
+    "trees": {
+      "field_capacity_vwc": 0.30,
+      "wilting_point_vwc": 0.15,
+      "root_depth_m": 0.40,
+      "depletion_fraction": 0.50,
+      "crop_et_mm_day": 4.0,
+      "irrigated_area_m2": 100,
+      "application_efficiency_percent": 80
+    }
+  },
+  "available_runtime_hours_per_day": 6,
+  "planning_horizon_days": 14
+}
+```
+
+التشغيل:
+
+```bash
+python -m irrigation soil-water-plan soil_plan.json --output soil_report.json
+```
+
+يحتوي التقرير على `soil_water_plan` و`irrigation_calendar`. يظل التقويم تقديراً دورياً مبنياً على فواصل ثابتة، ويكشف تجاوز ساعات التشغيل اليومية دون إعادة جدولة الأحداث تلقائياً. راجع مدخلات التربة والقياسات الحقلية قبل اعتماد المواعيد.
