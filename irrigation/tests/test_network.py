@@ -30,6 +30,10 @@ def test_branched_network_balances_downstream_demands_and_node_pressures():
         root_pressure_bar=2.5,
         minimum_node_pressure_bar=1.0,
         maximum_pipe_velocity_m_s=2.0,
+        sector_pressure_requirements=[
+            {"name": "north_sector", "node_id": "north", "minimum_pressure_bar": 1.0},
+            {"name": "south_sector", "node_id": "south", "minimum_pressure_bar": 1.0},
+        ],
     )
 
     nodes = {item["node_id"]: item for item in result["nodes"]}
@@ -49,3 +53,12 @@ def test_branched_network_balances_downstream_demands_and_node_pressures():
     assert result["hydraulic_criteria"]["velocity_compliant"] is True
     assert result["hydraulic_criteria"]["overall_compliant"] is True
     assert result["hydraulic_criteria"]["violations"] == []
+
+    supply = result["sector_supply_assessment"]
+    assert supply["assessed_sector_count"] == 2
+    assert supply["compliant_sector_count"] == 2
+    assert supply["all_sectors_compliant"] is True
+    assert supply["non_compliant_sector_names"] == []
+    assert supply["sectors"][0]["pressure_margin_bar"] == pytest.approx(
+        nodes["north"]["pressure_bar"] - 1.0
+    )
