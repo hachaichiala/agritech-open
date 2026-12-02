@@ -11,10 +11,7 @@ from .pump_curve import validate_pump_curve
 
 
 def _is_finite_number(value):
-    if (
-        not isinstance(value, (int, float))
-        or isinstance(value, bool)
-    ):
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
         return False
     try:
         return math.isfinite(value)
@@ -24,9 +21,7 @@ def _is_finite_number(value):
 
 def _validate_efficiency_curve(points):
     if not isinstance(points, (list, tuple)) or len(points) < 2:
-        raise ValueError(
-            "Efficiency curve must contain at least two points."
-        )
+        raise ValueError("Efficiency curve must contain at least two points.")
 
     validated = []
     for point in points:
@@ -54,12 +49,11 @@ def _validate_efficiency_curve(points):
             raise ValueError(
                 "Efficiency curve flow values must be strictly increasing."
             )
-
     return validated
 
 
 def _validate_npsh_curve(points):
-    """Validate (flow_m3_s, required_npsh_m) manufacturer curve points."""
+    """Validate manufacturer (flow_m3_s, required_npsh_m) data points."""
     if not isinstance(points, (list, tuple)) or len(points) < 2:
         raise ValueError("NPSH curve must contain at least two points.")
 
@@ -82,7 +76,9 @@ def _validate_npsh_curve(points):
 
     for previous, current in zip(validated, validated[1:]):
         if current[0] <= previous[0]:
-            raise ValueError("NPSH curve flow values must be strictly increasing.")
+            raise ValueError(
+                "NPSH curve flow values must be strictly increasing."
+            )
     return validated
 
 
@@ -97,7 +93,8 @@ def validate_pump_data(data):
       manufacturer: non-empty string.
       model: non-empty string.
       rated_motor_power_kw: positive motor rated power in kW.
-      efficiency_curve: (flow_m3_s, efficiency_percent) points.\n      npsh_curve: (flow_m3_s, required_npsh_m) manufacturer data points.
+      efficiency_curve: (flow_m3_s, efficiency_percent) points.
+      npsh_curve: (flow_m3_s, required_npsh_m) manufacturer data points.
 
     Unknown fields are rejected to avoid silently ignoring input mistakes.
     """
@@ -110,6 +107,7 @@ def validate_pump_data(data):
         "rated_motor_power_kw",
         "pump_curve",
         "efficiency_curve",
+        "npsh_curve",
     }
     unknown_fields = set(data) - allowed_fields
     if unknown_fields:
@@ -142,5 +140,8 @@ def validate_pump_data(data):
         normalized["efficiency_curve"] = _validate_efficiency_curve(
             data["efficiency_curve"]
         )
+
+    if "npsh_curve" in data:
+        normalized["npsh_curve"] = _validate_npsh_curve(data["npsh_curve"])
 
     return normalized
