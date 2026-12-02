@@ -84,6 +84,10 @@ from .network import (
     analyze_branched_pipe_network,
 )
 
+from .network_operating_analysis import (
+    analyze_branched_network_pump_operation,
+)
+
 from .system_curve import (
     build_system_curve,
 )
