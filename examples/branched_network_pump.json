@@ -1,0 +1,50 @@
+{
+  "network_parameters": {
+    "nodes": [
+      {"id": "root", "elevation_m": 0.0},
+      {"id": "manifold", "elevation_m": 0.5},
+      {"id": "sector_a", "elevation_m": 1.0, "demand_lph": 2400.0},
+      {"id": "sector_b", "elevation_m": 0.0, "demand_lph": 1200.0}
+    ],
+    "pipes": [
+      {
+        "id": "main",
+        "from_node": "root",
+        "to_node": "manifold",
+        "length_m": 30.0,
+        "diameter_m": 0.04
+      },
+      {
+        "id": "branch_a",
+        "from_node": "manifold",
+        "to_node": "sector_a",
+        "length_m": 20.0,
+        "diameter_m": 0.025
+      },
+      {
+        "id": "branch_b",
+        "from_node": "manifold",
+        "to_node": "sector_b",
+        "length_m": 25.0,
+        "diameter_m": 0.032
+      }
+    ],
+    "root_node_id": "root",
+    "sector_pressure_requirements": [
+      {"name": "A", "node_id": "sector_a", "minimum_pressure_bar": 1.0},
+      {"name": "B", "node_id": "sector_b", "minimum_pressure_bar": 1.0}
+    ]
+  },
+  "flow_rates_m3_s": [0.0005, 0.001, 0.0015],
+  "pump_data": {
+    "manufacturer": "Example",
+    "model": "Pump",
+    "pump_curve": [[0.0005, 30.0], [0.0015, 10.0]],
+    "efficiency_curve": [[0.0005, 45.0], [0.0015, 60.0]]
+  },
+  "static_elevation_difference_m": 2.0,
+  "upstream_pipe_length_m": 15.0,
+  "upstream_pipe_diameter_m": 0.05,
+  "upstream_local_loss_coefficient": 2.0,
+  "motor_efficiency_percent": 80.0
+}
