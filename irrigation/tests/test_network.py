@@ -1,0 +1,44 @@
+import pytest
+
+from irrigation.calculations import analyze_branched_pipe_network
+
+
+def test_branched_network_balances_downstream_demands_and_node_pressures():
+    result = analyze_branched_pipe_network(
+        nodes=[
+            {"id": "source", "elevation_m": 0.0},
+            {"id": "junction", "elevation_m": 1.0},
+            {"id": "north", "elevation_m": 2.0, "demand_lph": 600.0},
+            {"id": "south", "elevation_m": 0.0, "demand_lph": 400.0},
+        ],
+        pipes=[
+            {
+                "id": "main", "from_node": "source", "to_node": "junction",
+                "length_m": 40.0, "diameter_m": 0.040,
+                "local_loss_coefficient": 1.0,
+            },
+            {
+                "id": "branch_north", "from_node": "junction", "to_node": "north",
+                "length_m": 25.0, "diameter_m": 0.025,
+            },
+            {
+                "id": "branch_south", "from_node": "junction", "to_node": "south",
+                "length_m": 35.0, "diameter_m": 0.032,
+            },
+        ],
+        root_node_id="source",
+        root_pressure_bar=2.5,
+    )
+
+    nodes = {item["node_id"]: item for item in result["nodes"]}
+    pipes = {item["id"]: item for item in result["pipes"]}
+
+    assert result["total_network_demand_lph"] == pytest.approx(1000.0)
+    assert pipes["main"]["flow_lph"] == pytest.approx(1000.0)
+    assert pipes["branch_north"]["flow_lph"] == pytest.approx(600.0)
+    assert pipes["branch_south"]["flow_lph"] == pytest.approx(400.0)
+    assert nodes["north"]["pressure_bar"] < nodes["junction"]["pressure_bar"]
+    assert nodes["south"]["pressure_bar"] > nodes["junction"]["pressure_bar"]
+    assert result["minimum_node_pressure_bar"] == pytest.approx(
+        min(item["pressure_bar"] for item in nodes.values())
+    )
