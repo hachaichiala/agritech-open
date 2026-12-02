@@ -203,3 +203,43 @@ def test_pipe_report_cli_renders_technical_report(monkeypatch, capsys):
     output = capsys.readouterr().out
     assert '"markdown": "# Pipe decision"' in output
     assert '"json": "{\\"title\\": \\"Pipe decision\\"}"' in output
+
+
+
+def test_soil_water_plan_cli_returns_trigger_plan_and_calendar(monkeypatch, capsys):
+    captured = {}
+
+    def fake_plan(**kwargs):
+        captured["plan"] = kwargs
+        return {
+            "sectors": [{
+                "name": "trees",
+                "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.0}},
+                "estimated_runtime_hours": 1.5,
+            }]
+        }
+
+    def fake_calendar(**kwargs):
+        captured["calendar"] = kwargs
+        return {"summary": {"total_irrigation_events": 3}}
+
+    monkeypatch.setattr(irrigation_cli, "plan_irrigation_from_soil_water", fake_plan)
+    monkeypatch.setattr(irrigation_cli, "build_irrigation_calendar", fake_calendar)
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_load_payload",
+        lambda source: {
+            "sector_design": {"sectors": []},
+            "soil_water_by_sector": {"trees": {"root_depth_m": 0.4}},
+            "available_runtime_hours_per_day": 6.0,
+            "planning_horizon_days": 5,
+        },
+    )
+
+    assert irrigation_cli.main(["soil-water-plan", "soil_plan.json"]) == 0
+    assert captured["plan"]["available_runtime_hours_per_day"] == 6.0
+    assert captured["calendar"]["planning_horizon_days"] == 5
+    output = capsys.readouterr().out
+    assert '"soil_water_plan"' in output
+    assert '"irrigation_calendar"' in output
+    assert '"total_irrigation_events": 3' in output
