@@ -266,7 +266,7 @@ def _run_complete_plan(payload):
         "flow_match_tolerance_percent",
         "suction_parameters",
     }
-    allowed = required | design_optional
+    allowed = required | design_optional | {"network_pump_parameters"}
     unknown = set(payload) - allowed
     if unknown:
         raise ValueError("Unknown complete-plan fields: " + ", ".join(sorted(unknown)))
@@ -292,6 +292,24 @@ def _run_complete_plan(payload):
         soil_water_plan=soil_water_plan,
         irrigation_calendar=irrigation_calendar,
     )
+
+    network_pump_analysis = None
+    if "network_pump_parameters" in payload:
+        network_pump_parameters = payload["network_pump_parameters"]
+        if not isinstance(network_pump_parameters, dict):
+            raise ValueError("network_pump_parameters must be a JSON object.")
+        network_pump_analysis = analyze_branched_network_pump_operation(
+            **network_pump_parameters
+        )
+        decision_summary["network_pump_assessment"] = {
+            "status": network_pump_analysis["operating_point_assessment"]["status"],
+            "checks": network_pump_analysis["operating_point_assessment"]["checks"],
+            "failed_checks": network_pump_analysis["operating_point_assessment"]["failed_checks"],
+            "not_assessed_checks": network_pump_analysis["operating_point_assessment"]["not_assessed_checks"],
+            "operating_flow_m3_s": network_pump_analysis["operating_point_hydraulics"]["flow_m3_s"],
+            "operating_head_m": network_pump_analysis["operating_point_hydraulics"]["pump_head_m"],
+            "npsh_analysis": network_pump_analysis["npsh_analysis"],
+        }
     return {
         "sector_design": sector_design,
         "soil_water_plan": soil_water_plan,
