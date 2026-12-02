@@ -433,6 +433,7 @@ def plan_daily_irrigation_from_crops(
     et0_mm_day,
     available_runtime_hours_per_day,
     application_efficiency_percent=90.0,
+    effective_rainfall_mm_day=0.0,
 ):
     """
     Calculate crop water demand for each designed sector and schedule runtime.
@@ -473,6 +474,7 @@ def plan_daily_irrigation_from_crops(
             crops=crops_by_sector[name],
             et0_mm_day=et0_mm_day,
             application_efficiency_percent=application_efficiency_percent,
+            effective_rainfall_mm_day=effective_rainfall_mm_day,
         )
         crop_water_results[name] = result
         daily_requirements_l[name] = (
@@ -489,13 +491,15 @@ def plan_daily_irrigation_from_crops(
         "method": "crop_water_requirements_linked_to_sequential_sector_schedule",
         "et0_mm_day": float(et0_mm_day),
         "application_efficiency_percent": float(application_efficiency_percent),
+        "effective_rainfall_mm_day": float(effective_rainfall_mm_day),
         "crop_water_by_sector": crop_water_results,
         "daily_irrigation_requirements_l": daily_requirements_l,
         "schedule": schedule,
         "limitations": [
             "Crop coefficients and planted areas must represent the site and current growth stage.",
             "ET0 must represent the selected site's daily reference evapotranspiration.",
-            "Rainfall, leaching, salinity, and soil-water storage adjustments are not included.",
+            "Effective rainfall is user-supplied as water entering the crop root zone. Raw rainfall is not estimated or converted.",
+            "Leaching, salinity, and soil-water storage adjustments are not included.",
             "Sector operation is sequential and assumes each sector operates at its design flow.",
         ],
     }
@@ -508,6 +512,7 @@ def plan_daily_irrigation_from_weather(
     weather_parameters,
     available_runtime_hours_per_day,
     application_efficiency_percent=90.0,
+    effective_rainfall_mm_day=0.0,
 ):
     """
     Calculate ET0 from weather observations, then calculate crop demand
@@ -528,9 +533,10 @@ def plan_daily_irrigation_from_weather(
         et0_mm_day=et0_analysis["et0_mm_day"],
         available_runtime_hours_per_day=available_runtime_hours_per_day,
         application_efficiency_percent=application_efficiency_percent,
+        effective_rainfall_mm_day=effective_rainfall_mm_day,
     )
     return {
-        "method": "FAO56_ET0_to_crop_water_to_sequential_sector_schedule",
+        "method": "FAO56_ET0_effective_rainfall_to_crop_water_to_sequential_sector_schedule",
         "et0_analysis": et0_analysis,
         "crop_plan": crop_plan,
         "daily_schedule_fits_available_runtime": (
@@ -539,7 +545,8 @@ def plan_daily_irrigation_from_weather(
         "limitations": [
             "Weather observations must represent the irrigation site's daily conditions.",
             "Crop coefficients and planted areas must match the crops and current growth stages.",
-            "Rainfall, leaching, salinity, and soil-water storage adjustments are not included.",
+            "Effective rainfall is user-supplied as water entering the crop root zone. Raw rainfall is not estimated or converted.",
+            "Leaching, salinity, and soil-water storage adjustments are not included.",
             "Sector operation is sequential and assumes each sector operates at its design flow.",
         ],
     }
