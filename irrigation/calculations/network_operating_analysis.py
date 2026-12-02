@@ -204,9 +204,81 @@ def analyze_branched_network_pump_operation(
         pump_efficiency_percent=pump_efficiency_percent,
         motor_efficiency_percent=motor_efficiency_percent,
     )
+
+    # Recalculate the network at the interpolated operating flow. The
+    # intersection is still based on the supplied piecewise-linear curve,
+    # so this exact-flow result is a hydraulic validation, not a second solve.
+    operating_flow = analysis["operating_point"]["flow_m3_s"]
+    operating_flow_lph = operating_flow * LITERS_PER_HOUR_PER_M3_S
+    operating_scale = operating_flow_lph / design_total_lph
+    operating_nodes = []
+    for node, demand in zip(nodes, design_demands):
+        scaled_node = dict(node)
+        scaled_node["demand_lph"] = demand * operating_scale
+        operating_nodes.append(scaled_node)
+
+    operating_network = analyze_branched_pipe_network(
+        nodes=operating_nodes,
+        pipes=network_parameters["pipes"],
+        root_node_id=network_parameters["root_node_id"],
+        root_pressure_bar=reference_pressure,
+        hazen_williams_c=network_parameters.get("hazen_williams_c", 150.0),
+        minimum_node_pressure_bar=network_parameters.get("minimum_node_pressure_bar"),
+        maximum_pipe_velocity_m_s=network_parameters.get("maximum_pipe_velocity_m_s"),
+        sector_pressure_requirements=network_parameters["sector_pressure_requirements"],
+    )
+    operating_root_pressure = operating_network["root_pressure_requirement"]["required_root_pressure_bar"]
+    operating_friction = calculate_hazen_williams_head_loss(
+        length_m=upstream_length,
+        flow_m3_s=operating_flow,
+        diameter_m=upstream_diameter,
+        hazen_williams_c=upstream_c,
+    )
+    operating_local = calculate_minor_head_loss(
+        flow_m3_s=operating_flow,
+        diameter_m=upstream_diameter,
+        loss_coefficient=local_k,
+    )
+    operating_filtration = 0.0
+    if filtration_components is not None:
+        operating_filtration = calculate_filtration_train_head_loss(
+            flow_lph=operating_flow_lph,
+            components=filtration_components,
+        )["total_head_loss_m"]
+    recalculated_system_head = (
+        elevation
+        + operating_root_pressure / BAR_PER_M_WATER
+        + operating_friction
+        + operating_local
+        + operating_filtration
+    )
+    interpolated_system_head = analysis["operating_point"]["system_head_m"]
+    pump_head = analysis["operating_point"]["pump_head_m"]
+    operating_point_hydraulics = {
+        "flow_m3_s": operating_flow,
+        "flow_lph": operating_flow_lph,
+        "demand_scale_factor": operating_scale,
+        "network_analysis": operating_network,
+        "required_root_pressure_bar": operating_root_pressure,
+        "root_pressure_head_m": operating_root_pressure / BAR_PER_M_WATER,
+        "upstream_friction_loss_m": operating_friction,
+        "upstream_local_loss_m": operating_local,
+        "filtration_loss_m": operating_filtration,
+        "static_elevation_difference_m": elevation,
+        "recalculated_system_head_m": recalculated_system_head,
+        "interpolated_system_head_m": interpolated_system_head,
+        "curve_interpolation_residual_m": (
+            recalculated_system_head - interpolated_system_head
+        ),
+        "pump_head_m": pump_head,
+        "pump_to_recalculated_head_margin_m": pump_head - recalculated_system_head,
+        "method": "exact_network_recalculation_at_piecewise_linear_operating_flow",
+    }
+
     return {
         "system_curve": curve,
         "flow_details": details,
+        "operating_point_hydraulics": operating_point_hydraulics,
         "pump_analysis": analysis,
         "method": "scaled_tree_network_recalculation_plus_upstream_losses",
         "demand_scaling": "all_node_demands_scaled_proportionally_to_total_flow",
@@ -216,6 +288,7 @@ def analyze_branched_network_pump_operation(
             "Sector minimum inlet pressures remain fixed across the flow range.",
             "Only upstream pipe and filtration losses supplied separately are added outside the network.",
             "Pump and system curves use piecewise-linear interpolation without extrapolation.",
+            "The network is recalculated at the interpolated operating flow; the head residual reports the difference from the interpolated system curve and does not trigger a second operating-point solve.",
             "The reference root pressure is a calculation reference, not pump head or a measured operating pressure.",
             "Pressure-dependent emitter discharge, closed loops, valve regulation, and simultaneous independently controlled sectors are not solved.",
         ],
