@@ -177,7 +177,7 @@ def test_crop_specific_salinity_requires_documented_target_for_unknown_crop():
 
 
 def test_crop_specific_salinity_requires_positive_custom_target_for_unknown_crop():
-    with pytest.raises(ValueError, match="target_ece_ds_m"):
+    with pytest.raises(ValueError, match="greater than zero"):
         plan_daily_irrigation_from_salinity(
             sector_design=_sector_design(),
             crops_by_sector={

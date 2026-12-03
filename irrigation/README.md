@@ -67,6 +67,27 @@ The branched-network result reports the hydraulic grade line at each node as ele
 
 `plan_daily_irrigation_from_salinity` links daily crop demand, irrigation-water EC, crop salinity tolerance, drip leaching, application efficiency, and sequential sector runtime. Each sector receives one maximum tolerated soil salinity threshold (`crop_max_soil_ec_ds_m_by_sector`). For mixed crops, use the lowest crop threshold as a conservative screening input. The FAO high-frequency drip equation assumes adequate drainage. The workflow does not model soil texture, wetted fraction, groundwater contribution, or spatial salt distribution. Run it with `python -m irrigation salinity-plan input.json`.
 
+Crop-specific mode is available with `"crop_specific_thresholds": true`. The planner applies the FAO ECe target and leaching fraction to each crop separately, then sums the crop water volumes and calculates one sector runtime. Each crop uses its built-in FAO profile at the selected `target_yield_percent` (default 90%). For unsupported crops, add a documented positive `target_ece_ds_m` to the crop entry. The legacy sector-wide threshold input remains unchanged when crop-specific mode is off.
+
+Example salinity-plan input:
+
+```json
+{
+  "sector_design": {},
+  "crops_by_sector": {
+    "orchard": [
+      {"name": "orange", "kc": 0.8, "area_m2": 500},
+      {"name": "tomato", "kc": 1.0, "area_m2": 200}
+    ]
+  },
+  "et0_mm_day": 5.0,
+  "irrigation_water_ec_ds_m": 1.2,
+  "crop_specific_thresholds": true,
+  "target_yield_percent": 90,
+  "available_runtime_hours_per_day": 4
+}
+```
+
 ### Irrigation-water salinity sensitivity
 
 Use `analyze_salinity_sensitivity` to compare independent daily drip-irrigation plans across a list of measured or hypothetical irrigation-water EC values. The first EC value is the reference. Each scenario reports daily water volume, pump runtime, runtime-capacity fit, and the change from the reference. The summary identifies scenarios exceeding the available daily runtime. This is a sensitivity screen, not a seasonal salt-balance or salinity forecast. The underlying high-frequency drip leaching estimate assumes adequate drainage and does not resolve soil texture, wetted fraction, groundwater, or spatial salt distribution.
