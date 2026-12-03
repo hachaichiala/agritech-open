@@ -971,3 +971,108 @@ def build_irrigation_decision_summary(sector_design, soil_water_plan, irrigation
             "Calendar overloads are reported on their due days and are not automatically rescheduled.",
         ],
     }
+
+
+
+def plan_daily_irrigation_from_salinity(
+    sector_design,
+    crops_by_sector,
+    et0_mm_day,
+    irrigation_water_ec_ds_m,
+    crop_max_soil_ec_ds_m_by_sector,
+    available_runtime_hours_per_day,
+    application_efficiency_percent=90.0,
+    effective_rainfall_mm_day=0.0,
+):
+    """
+    Build a daily crop-water and sequential sector plan with drip leaching.
+
+    Each sector receives one crop ECe threshold. For mixed crops, supply the
+    lowest acceptable ECe threshold among crops in that sector as a
+    conservative screening input. Net crop demand is aggregated by sector,
+    then the FAO high-frequency drip leaching fraction is applied before
+    application-efficiency adjustment.
+    """
+    from .leaching import calculate_drip_leaching_requirement
+
+    if not isinstance(sector_design, dict):
+        raise ValueError("Sector design must be a dictionary.")
+    sectors = sector_design.get("sectors")
+    if not isinstance(sectors, list) or not sectors:
+        raise ValueError("Sector design must contain a non-empty sectors list.")
+    if not isinstance(crops_by_sector, dict):
+        raise ValueError("Crops by sector must be a dictionary.")
+    if not isinstance(crop_max_soil_ec_ds_m_by_sector, dict):
+        raise ValueError("Crop salinity thresholds must be a dictionary.")
+
+    names = []
+    for index, item in enumerate(sectors, start=1):
+        if not isinstance(item, dict):
+            raise ValueError(f"Sector {index} must be a dictionary.")
+        name = item.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError(f"Sector {index} must have a non-empty name.")
+        names.append(name)
+    if len(set(names)) != len(names):
+        raise ValueError("Designed sector names must be unique.")
+    if set(crops_by_sector) != set(names):
+        raise ValueError("Crop groups must match the designed sector names exactly.")
+    if set(crop_max_soil_ec_ds_m_by_sector) != set(names):
+        raise ValueError("Crop salinity thresholds must match designed sector names exactly.")
+
+    crop_results = {}
+    leaching_results = {}
+    daily_requirements_l = {}
+    for item in sectors:
+        name = item["name"]
+        crop_result = calculate_crop_water_requirements(
+            crops=crops_by_sector[name],
+            et0_mm_day=et0_mm_day,
+            application_efficiency_percent=100.0,
+            effective_rainfall_mm_day=effective_rainfall_mm_day,
+        )
+        area = crop_result["summary"]["total_area_m2"]
+        net_volume_l = crop_result["summary"]["net_crop_water_requirement_l_day"]
+        net_depth_mm = net_volume_l / area
+        try:
+            flow_lph = float(item["analysis"]["design_duty"]["sector_design_flow_lph"])
+        except (KeyError, TypeError, ValueError, OverflowError):
+            raise ValueError(f"Sector '{name}' is missing a valid design flow.") from None
+        if not math.isfinite(flow_lph) or flow_lph <= 0:
+            raise ValueError(f"Sector '{name}' design flow must be positive and finite.")
+
+        leaching = calculate_drip_leaching_requirement(
+            irrigation_water_ec_ds_m=irrigation_water_ec_ds_m,
+            crop_max_soil_ec_ds_m=crop_max_soil_ec_ds_m_by_sector[name],
+            net_irrigation_depth_mm=net_depth_mm,
+            irrigated_area_m2=area,
+            application_efficiency_percent=application_efficiency_percent,
+            sector_flow_lph=flow_lph,
+        )
+        crop_results[name] = crop_result
+        leaching_results[name] = leaching
+        daily_requirements_l[name] = leaching["application"]["gross_application_volume_l"]
+
+    schedule = schedule_irrigation_sectors(
+        sector_design=sector_design,
+        daily_water_requirements_l=daily_requirements_l,
+        available_runtime_hours_per_day=available_runtime_hours_per_day,
+    )
+    return {
+        "method": "crop_water_demand_with_fao_high_frequency_drip_leaching_and_sector_schedule",
+        "et0_mm_day": float(et0_mm_day),
+        "irrigation_water_ec_ds_m": float(irrigation_water_ec_ds_m),
+        "application_efficiency_percent": float(application_efficiency_percent),
+        "crop_water_by_sector": crop_results,
+        "leaching_by_sector": leaching_results,
+        "daily_irrigation_requirements_l": daily_requirements_l,
+        "schedule": schedule,
+        "limitations": [
+            "Each sector uses one crop ECe threshold. For mixed crops, use the lowest acceptable crop threshold as a conservative screening value.",
+            "The FAO high-frequency drip equation is a screening estimate and assumes adequate drainage and long-term salt balance.",
+            "ET0, crop coefficients, crop areas, irrigation-water EC, and crop ECe thresholds must represent the site and current conditions.",
+            "Effective rainfall is user-supplied as water entering the root zone.",
+            "The plan does not model soil texture, wetted fraction, groundwater contribution, or spatial salt distribution.",
+            "Sector operation is sequential at the design flow. Verify water and soil salinity and drainage before field use.",
+        ],
+    }
