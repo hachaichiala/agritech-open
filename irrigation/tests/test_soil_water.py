@@ -338,3 +338,34 @@ def test_below_wilting_point_sensor_reading_does_not_create_normal_irrigation_pl
     assert result["irrigation_plan"]["status"] == "requires_sensor_verification"
     assert result["irrigation_plan"]["gross_application_volume_l"] == 0.0
     assert result["irrigation_plan"]["estimated_runtime_hours"] == 0.0
+
+
+@pytest.mark.parametrize(
+    "condition, status, expected",
+    [
+        ("above_field_capacity", "monitor", "hold"),
+        ("below_wilting_point", "verify_sensor", "verify_sensor"),
+        ("irrigation_threshold_reached", "irrigate", "irrigate"),
+        ("within_available_water", "monitor", "monitor"),
+    ],
+)
+def test_sensor_assessments_map_to_safe_calendar_decisions(condition, status, expected):
+    from irrigation.calculations import map_soil_moisture_assessments_to_sector_decisions
+
+    result = map_soil_moisture_assessments_to_sector_decisions({
+        "orchard": {
+            "soil_condition": {"status": condition},
+            "decision": {"status": status},
+        },
+    })
+
+    assert result == {"orchard": expected}
+
+
+def test_sensor_assessment_mapper_rejects_incomplete_assessments():
+    from irrigation.calculations import map_soil_moisture_assessments_to_sector_decisions
+
+    with pytest.raises(ValueError, match="soil_condition and decision"):
+        map_soil_moisture_assessments_to_sector_decisions({
+            "orchard": {"decision": {"status": "monitor"}},
+        })
