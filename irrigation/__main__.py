@@ -9,6 +9,8 @@ from .calculations import (
     EmitterPressureRange,
     calculate_crop_water_requirements,
     calculate_irrigation_trigger,
+    assess_soil_moisture_trigger,
+    plan_irrigation_from_measured_soil_moisture,
     calculate_drip_leaching_requirement,
     calculate_filter_capacity_requirement,
     assess_filter_pressure_drop,
@@ -30,6 +32,7 @@ from .calculations import (
     analyze_branched_network_pump_operation,
     calculate_irrigation_water_quality,
     calculate_crop_specific_drip_leaching_plan,
+    map_soil_moisture_assessments_to_sector_decisions,
 )
 
 
@@ -149,6 +152,30 @@ def _run_soil_water(payload):
     if not isinstance(payload, dict):
         raise ValueError("Soil-water input JSON must contain an object.")
     return calculate_irrigation_trigger(**payload)
+
+
+def _run_soil_moisture_assessment(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Soil-moisture input JSON must contain an object.")
+    return assess_soil_moisture_trigger(**payload)
+
+
+def _run_soil_moisture_plan(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Soil-moisture-plan input JSON must contain an object.")
+    required = {
+        "measured_vwc", "field_capacity_vwc", "wilting_point_vwc",
+        "root_depth_m", "depletion_fraction", "irrigated_area_m2",
+        "application_efficiency_percent", "sector_flow_lph",
+    }
+    missing = sorted(required - set(payload))
+    if missing:
+        raise ValueError("Missing required soil-moisture-plan fields: " + ", ".join(missing))
+    allowed = required | {"leaching_fraction"}
+    unknown = set(payload) - allowed
+    if unknown:
+        raise ValueError("Unknown soil-moisture-plan fields: " + ", ".join(sorted(unknown)))
+    return plan_irrigation_from_measured_soil_moisture(**payload)
 
 
 def _run_leaching(payload):
@@ -277,6 +304,19 @@ def _run_weather_plan(payload):
 
 
 
+
+def _sensor_decisions_from_payload(payload):
+    explicit = payload.get("sensor_based_sector_decisions")
+    assessments = payload.get("soil_moisture_assessments_by_sector")
+    if explicit is not None and assessments is not None:
+        raise ValueError(
+            "Provide sensor_based_sector_decisions or soil_moisture_assessments_by_sector, not both."
+        )
+    if assessments is not None:
+        return map_soil_moisture_assessments_to_sector_decisions(assessments)
+    return explicit
+
+
 def _run_soil_water_plan(payload):
     if not isinstance(payload, dict):
         raise ValueError("Soil-water-plan input JSON must contain an object.")
@@ -289,7 +329,8 @@ def _run_soil_water_plan(payload):
     missing = sorted(required - set(payload))
     if missing:
         raise ValueError("Missing required soil-water-plan fields: " + ", ".join(missing))
-    unknown = set(payload) - required
+    optional = {"first_irrigation_day_by_sector", "sensor_based_sector_decisions", "soil_moisture_assessments_by_sector"}
+    unknown = set(payload) - required - optional
     if unknown:
         raise ValueError("Unknown soil-water-plan fields: " + ", ".join(sorted(unknown)))
     plan = plan_irrigation_from_soil_water(
@@ -301,6 +342,8 @@ def _run_soil_water_plan(payload):
         soil_water_plan=plan,
         planning_horizon_days=payload["planning_horizon_days"],
         available_runtime_hours_per_day=payload["available_runtime_hours_per_day"],
+        first_irrigation_day_by_sector=payload.get("first_irrigation_day_by_sector"),
+        sensor_based_sector_decisions=_sensor_decisions_from_payload(payload),
     )
     return {
         "soil_water_plan": plan,
@@ -332,7 +375,12 @@ def _run_complete_plan(payload):
         "flow_match_tolerance_percent",
         "suction_parameters",
     }
-    allowed = required | design_optional | {"network_pump_parameters"}
+    allowed = required | design_optional | {
+        "network_pump_parameters",
+        "first_irrigation_day_by_sector",
+        "sensor_based_sector_decisions",
+        "soil_moisture_assessments_by_sector",
+    }
     unknown = set(payload) - allowed
     if unknown:
         raise ValueError("Unknown complete-plan fields: " + ", ".join(sorted(unknown)))
@@ -352,6 +400,8 @@ def _run_complete_plan(payload):
         soil_water_plan=soil_water_plan,
         planning_horizon_days=payload["planning_horizon_days"],
         available_runtime_hours_per_day=payload["available_runtime_hours_per_day"],
+        first_irrigation_day_by_sector=payload.get("first_irrigation_day_by_sector"),
+        sensor_based_sector_decisions=_sensor_decisions_from_payload(payload),
     )
     decision_summary = build_irrigation_decision_summary(
         sector_design=sector_design,
@@ -598,6 +648,20 @@ def main(argv=None):
     soil_water_parser.add_argument("input", help="Path to a JSON input file, or '-' for standard input.")
     soil_water_parser.add_argument("--output", help="Write the JSON report to this path.")
 
+    soil_moisture_parser = subparsers.add_parser(
+        "soil-moisture",
+        help="Compare measured root-zone water content with the FAO-56 irrigation trigger.",
+    )
+    soil_moisture_parser.add_argument("input", help="Path to a JSON input file, or '-' for standard input.")
+    soil_moisture_parser.add_argument("--output", help="Write the JSON report to this path.")
+
+    soil_moisture_plan_parser = subparsers.add_parser(
+        "soil-moisture-plan",
+        help="Turn measured root-zone soil moisture into a refill, leaching, and runtime plan.",
+    )
+    soil_moisture_plan_parser.add_argument("input", help="Path to a JSON input file, or '-' for standard input.")
+    soil_moisture_plan_parser.add_argument("--output", help="Write the JSON report to this path.")
+
     leaching_parser = subparsers.add_parser(
         "leaching",
         help="Estimate high-frequency drip leaching water and runtime from EC values.",
@@ -767,6 +831,10 @@ def main(argv=None):
             result = _run_schedule(payload)
         elif args.command == "soil-water":
             result = _run_soil_water(payload)
+        elif args.command == "soil-moisture":
+            result = _run_soil_moisture_assessment(payload)
+        elif args.command == "soil-moisture-plan":
+            result = _run_soil_moisture_plan(payload)
         elif args.command == "leaching":
             result = _run_leaching(payload)
         elif args.command == "filter-capacity":

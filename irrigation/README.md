@@ -45,6 +45,22 @@ Daily operation times can be calculated with `schedule_irrigation_sectors`, usin
 
 Optional `filtration_components` inside `upstream_system_parameters` adds series filter and treatment-equipment losses to every system-curve flow point. Each component requires manufacturer reference flow and reference head loss, with an optional exponent. Do not include the same equipment losses again in `local_loss_coefficient` or another upstream loss input. Multiple sectors can be analyzed through `design_irrigation_sectors`. Each sector receives an independent pump/system analysis using the shared upstream and pump data. Simultaneous operation of several sectors and shared-header hydraulics are not modeled by this function. The current system curve represents one upstream pipe with a constant internal diameter and a combined local-loss coefficient. A general branched pipe network requires a separate node-and-link hydraulic model. Both design workflow functions also accept optional `suction_parameters` to include NPSHa and NPSH-margin assessment in each result. Supply absolute atmospheric and vapor pressures, static suction head, suction losses, and manufacturer NPSHr at the operating flow. Suction losses are treated as user-supplied values and are not recalculated as flow changes.
 
+### Measured soil-moisture trigger
+
+Use `assess_soil_moisture_trigger` or the `soil-moisture` CLI command to compare a measured root-zone average VWC with the FAO-56 readily available water (RAW) threshold. The function reports measured depletion in millimetres, the remaining depletion before the trigger, and whether the trigger has been reached. Supply VWC as a fraction in m³/m³, not as a percentage.
+
+A point sensor reading does not represent the full root zone by default. Calibrate readings for the soil and sensor, and sample representative positions and depths in the wetted root zone. The function reports a trigger decision only. It does not calculate refill volume, runtime, rainfall credit, or salinity leaching.
+
+### Irrigation-calendar phase staggering
+
+The `build_irrigation_calendar` function accepts an optional `first_irrigation_day_by_sector` mapping. Use this setting to advance a sector's first event and shift its recurring calendar phase, reducing overlap between sectors. Each selected first day must be an integer from day 1 through the sector's default first due day. The setting never delays irrigation beyond the original soil-water trigger schedule. The calendar still flags any day whose combined runtime exceeds the available daily hours. This is a user-directed schedule adjustment, not an automatic optimizer or a substitute for field soil-moisture checks.
+
+### FAO-56 soil-water trigger with optional salinity leaching
+
+Use `calculate_irrigation_trigger` to estimate the refill interval from total available water (TAW), readily available water (RAW), crop ET, and effective root depth. The optional `leaching_fraction` adds intentional drainage water to the refill volume using `root_zone_infiltration = RAW / (1 - leaching_fraction)`. The irrigation interval remains based on RAW depletion and crop ET. Supply a separately assessed fraction between 0 inclusive and 1 exclusive. The function does not infer leaching from irrigation-water EC or crop tolerance.
+
+Application efficiency must describe delivery efficiency before intentional leaching losses. Do not include the leaching fraction in application efficiency, or the leaching volume will be counted twice. The calculation assumes adequate drainage and does not model the wetted fraction of drip irrigation, rainfall, groundwater contribution, or salt redistribution.
+
 ## Engineering limitations
 
 Results depend on accurate site dimensions, internal pipe diameters, emitter specifications, and manufacturer pump curves. The current integrated sector model uses documented geometric assumptions. Include filters, valves, meters, suction losses, elevation changes, and other components where relevant. Review all model assumptions before field implementation.

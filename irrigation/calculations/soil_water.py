@@ -29,12 +29,19 @@ def calculate_irrigation_trigger(
     irrigated_area_m2,
     application_efficiency_percent,
     sector_flow_lph,
+    leaching_fraction=0.0,
 ):
     """
     Estimate irrigation trigger interval and refill runtime from root-zone water.
 
     Volumetric soil-water contents are fractions (m3/m3), not percentages.
     Irrigation is triggered when RAW is depleted and refills that depletion.
+
+    leaching_fraction is the intentional fraction of root-zone infiltrated
+    irrigation water that drains below the root zone. Application efficiency
+    must exclude this intentional leaching water to avoid double counting.
+    The interval is based on crop ET and soil-water depletion; leaching
+    increases the refill depth and runtime, not the depletion interval.
     """
     fc = _positive_finite(field_capacity_vwc, "Field capacity", allow_zero=True)
     wp = _positive_finite(wilting_point_vwc, "Wilting point", allow_zero=True)
@@ -56,17 +63,23 @@ def calculate_irrigation_trigger(
     if efficiency > 100:
         raise ValueError("Application efficiency must not exceed 100 percent.")
     flow = _positive_finite(sector_flow_lph, "Sector flow")
+    lr = _positive_finite(leaching_fraction, "Leaching fraction", allow_zero=True)
+    if lr >= 1:
+        raise ValueError("Leaching fraction must be less than 1.")
 
     taw_mm = 1000.0 * (fc - wp) * root_depth
     raw_mm = p * taw_mm
     interval_days = raw_mm / etc
-    gross_depth_mm = raw_mm / (efficiency / 100.0)
+    root_zone_infiltration_mm = raw_mm / (1.0 - lr)
+    leaching_depth_mm = root_zone_infiltration_mm - raw_mm
+    gross_depth_mm = root_zone_infiltration_mm / (efficiency / 100.0)
     net_volume_l = raw_mm * area
+    root_zone_infiltration_volume_l = root_zone_infiltration_mm * area
     gross_volume_l = gross_depth_mm * area
     runtime_hours = gross_volume_l / flow
 
     return {
-        "method": "FAO56_TAW_RAW_irrigation_trigger",
+        "method": "FAO56_TAW_RAW_irrigation_trigger_with_optional_leaching",
         "soil_water": {
             "field_capacity_vwc": fc,
             "wilting_point_vwc": wp,
@@ -80,9 +93,13 @@ def calculate_irrigation_trigger(
             "crop_et_mm_day": etc,
             "estimated_interval_days": interval_days,
             "net_refill_depth_mm": raw_mm,
+            "leaching_fraction": lr,
+            "intentional_leaching_depth_mm": leaching_depth_mm,
+            "root_zone_infiltration_depth_mm": root_zone_infiltration_mm,
             "gross_application_depth_mm": gross_depth_mm,
             "irrigated_area_m2": area,
             "net_refill_volume_l": net_volume_l,
+            "root_zone_infiltration_volume_l": root_zone_infiltration_volume_l,
             "gross_application_volume_l": gross_volume_l,
             "application_efficiency_percent": efficiency,
             "sector_flow_lph": flow,
@@ -93,7 +110,356 @@ def calculate_irrigation_trigger(
             "The estimate assumes irrigation starts at RAW depletion and refills the root-zone depletion to field capacity.",
             "Soil-water contents, effective root depth, depletion fraction, and crop ET must represent the crop and site.",
             "The calculation assumes uniform soil and root distribution across the entered irrigated area.",
-            "The wetted fraction of drip irrigation, rainfall, runoff, capillary rise, salinity leaching, and deep percolation are not modeled.",
+            "The wetted fraction of drip irrigation, rainfall, runoff, capillary rise, groundwater contribution, and spatial salt redistribution are not modeled.",
+            "The leaching fraction is an explicit user input. The function does not derive it from ECw or crop tolerance.",
+            "Application efficiency must exclude intentional leaching losses; otherwise leaching would be counted twice.",
             "The interval is a planning estimate. Check soil moisture and adjust for field conditions.",
         ],
     }
+
+
+def assess_soil_moisture_trigger(
+    measured_vwc,
+    field_capacity_vwc,
+    wilting_point_vwc,
+    root_depth_m,
+    depletion_fraction,
+):
+    """
+    Compare measured root-zone water content with the FAO-56 RAW trigger.
+
+    measured_vwc must represent a root-zone average (m3/m3). A point sensor
+    reading is not representative of the whole root zone unless the user
+    establishes that relationship through field calibration.
+    """
+    measured = _positive_finite(measured_vwc, "Measured soil-water content", allow_zero=True)
+    fc = _positive_finite(field_capacity_vwc, "Field capacity", allow_zero=True)
+    wp = _positive_finite(wilting_point_vwc, "Wilting point", allow_zero=True)
+    if measured > 1:
+        raise ValueError("Measured soil-water content must not exceed 1.")
+    if fc > 1 or wp > 1 or fc <= wp:
+        raise ValueError(
+            "Soil water contents must satisfy 0 <= wilting point < field capacity <= 1."
+        )
+
+    depth = _positive_finite(root_depth_m, "Root depth")
+    fraction = _positive_finite(depletion_fraction, "Depletion fraction")
+    if fraction > 1:
+        raise ValueError("Depletion fraction must not exceed 1.")
+
+    taw_mm = 1000.0 * (fc - wp) * depth
+    raw_mm = fraction * taw_mm
+    signed_depletion_mm = 1000.0 * (fc - measured) * depth
+    depletion_mm = max(0.0, signed_depletion_mm)
+    remaining_raw_mm = max(0.0, raw_mm - depletion_mm)
+    beyond_raw_mm = max(0.0, depletion_mm - raw_mm)
+    trigger_reached = depletion_mm >= raw_mm - 1e-9
+    if measured > fc:
+        moisture_condition = "above_field_capacity"
+        recommendation = "hold_irrigation_and_check_drainage"
+    elif measured <= wp:
+        moisture_condition = "below_wilting_point"
+        recommendation = "verify_sensor_and_assess_crop_stress_before_irrigation"
+    elif trigger_reached:
+        moisture_condition = "irrigation_threshold_reached"
+        recommendation = "irrigate"
+    else:
+        moisture_condition = "within_available_water"
+        recommendation = "continue_monitoring"
+
+    return {
+        "method": "FAO56_measured_root_zone_depletion_vs_RAW",
+        "soil_water": {
+            "measured_vwc": measured,
+            "field_capacity_vwc": fc,
+            "wilting_point_vwc": wp,
+            "root_depth_m": depth,
+            "total_available_water_mm": taw_mm,
+            "depletion_fraction": fraction,
+            "readily_available_water_mm": raw_mm,
+            "measured_depletion_mm": depletion_mm,
+            "measured_depletion_percent_of_TAW": (
+                100.0 * depletion_mm / taw_mm
+            ),
+            "remaining_depletion_before_trigger_mm": remaining_raw_mm,
+            "depletion_beyond_trigger_mm": beyond_raw_mm,
+            "water_above_field_capacity_mm": max(0.0, -signed_depletion_mm),
+        },
+        "soil_condition": {
+            "status": moisture_condition,
+            "water_above_field_capacity_mm": max(0.0, -signed_depletion_mm),
+            "below_wilting_point": measured < wp,
+            "at_or_below_wilting_point": measured <= wp,
+            "above_field_capacity": measured > fc,
+        },
+        "decision": {
+            "irrigation_trigger_reached": trigger_reached,
+            "status": (
+                "verify_sensor"
+                if moisture_condition == "below_wilting_point"
+                else "irrigate" if trigger_reached else "monitor"
+            ),
+            "recommendation": recommendation,
+            "reason": (
+                "Measured VWC is at or below the wilting point. Verify sensor calibration and assess crop stress."
+                if moisture_condition == "below_wilting_point"
+                else "Measured root-zone depletion has reached or exceeded RAW."
+                if trigger_reached
+                else "Measured root-zone depletion is still below RAW."
+            ),
+        },
+        "limitations": [
+            "Measured VWC must represent the effective root-zone average, not an uncalibrated point reading.",
+            "The calculation assumes uniform soil-water content and effective root depth.",
+            "Check multiple representative locations and depths in drip-irrigated soil before acting on a single sensor value.",
+            "The trigger does not calculate refill volume, irrigation runtime, rainfall contribution, or salinity leaching.",
+        ],
+    }
+
+
+
+def plan_irrigation_from_measured_soil_moisture(
+    measured_vwc,
+    field_capacity_vwc,
+    wilting_point_vwc,
+    root_depth_m,
+    depletion_fraction,
+    irrigated_area_m2,
+    application_efficiency_percent,
+    sector_flow_lph,
+    leaching_fraction=0.0,
+):
+    """
+    Assess a measured root-zone VWC and calculate refill only when RAW is reached.
+
+    Net refill restores the measured root-zone deficit to field capacity.
+    Intentional leaching is added as a fraction of infiltrated water. Application
+    efficiency must exclude this intentional drainage to avoid double counting.
+    """
+    assessment = assess_soil_moisture_trigger(
+        measured_vwc=measured_vwc,
+        field_capacity_vwc=field_capacity_vwc,
+        wilting_point_vwc=wilting_point_vwc,
+        root_depth_m=root_depth_m,
+        depletion_fraction=depletion_fraction,
+    )
+    area = _positive_finite(irrigated_area_m2, "Irrigated area")
+    efficiency = _positive_finite(
+        application_efficiency_percent, "Application efficiency"
+    )
+    if efficiency > 100:
+        raise ValueError("Application efficiency must not exceed 100 percent.")
+    flow = _positive_finite(sector_flow_lph, "Sector flow")
+    lr = _positive_finite(leaching_fraction, "Leaching fraction", allow_zero=True)
+    if lr >= 1:
+        raise ValueError("Leaching fraction must be less than 1.")
+
+    should_irrigate = assessment["decision"]["status"] == "irrigate"
+    net_refill_mm = (
+        assessment["soil_water"]["measured_depletion_mm"] if should_irrigate else 0.0
+    )
+    root_zone_infiltration_mm = net_refill_mm / (1.0 - lr)
+    leaching_depth_mm = root_zone_infiltration_mm - net_refill_mm
+    gross_depth_mm = root_zone_infiltration_mm / (efficiency / 100.0)
+    net_volume_l = net_refill_mm * area
+    infiltration_volume_l = root_zone_infiltration_mm * area
+    gross_volume_l = gross_depth_mm * area
+    runtime_hours = gross_volume_l / flow
+
+    assessment["irrigation_plan"] = {
+        "status": (
+            "scheduled"
+            if should_irrigate
+            else "requires_sensor_verification"
+            if assessment["decision"]["status"] == "verify_sensor"
+            else "not_due"
+        ),
+        "recommendation": assessment["decision"]["recommendation"],
+        "net_refill_depth_mm": net_refill_mm,
+        "leaching_fraction": lr,
+        "intentional_leaching_depth_mm": leaching_depth_mm,
+        "root_zone_infiltration_depth_mm": root_zone_infiltration_mm,
+        "gross_application_depth_mm": gross_depth_mm,
+        "irrigated_area_m2": area,
+        "net_refill_volume_l": net_volume_l,
+        "root_zone_infiltration_volume_l": infiltration_volume_l,
+        "gross_application_volume_l": gross_volume_l,
+        "application_efficiency_percent": efficiency,
+        "sector_flow_lph": flow,
+        "estimated_runtime_hours": runtime_hours,
+        "estimated_runtime_minutes": runtime_hours * 60.0,
+    }
+    assessment["limitations"].extend([
+        "The refill restores the measured root-zone deficit to field capacity; it does not add a separate refill of RAW.",
+        "Leaching fraction is an explicit input and is not inferred from irrigation-water or soil salinity.",
+        "Application efficiency must exclude intentional leaching losses.",
+    ])
+    return assessment
+
+
+
+def map_soil_moisture_assessments_to_sector_decisions(assessments_by_sector):
+    """
+    Convert completed root-zone moisture assessments into calendar decisions.
+
+    Above-field-capacity readings take precedence and map to "hold".
+    Below-wilting-point readings map to "verify_sensor". Other decisions
+    follow the assessment status: irrigate, monitor, or verify_sensor.
+    """
+    if not isinstance(assessments_by_sector, dict) or not assessments_by_sector:
+        raise ValueError(
+            "Soil-moisture assessments must be supplied as a non-empty sector mapping."
+        )
+
+    decisions = {}
+    for name, assessment in assessments_by_sector.items():
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Assessment sector names must be non-empty strings.")
+        if not isinstance(assessment, dict):
+            raise ValueError(f"Assessment for sector '{name}' must be a dictionary.")
+        soil_condition = assessment.get("soil_condition")
+        decision = assessment.get("decision")
+        if not isinstance(soil_condition, dict) or not isinstance(decision, dict):
+            raise ValueError(
+                f"Assessment for sector '{name}' must include soil_condition and decision objects."
+            )
+
+        condition = soil_condition.get("status")
+        status = decision.get("status")
+        expected_statuses = {
+            "above_field_capacity": "monitor",
+            "below_wilting_point": "verify_sensor",
+            "irrigation_threshold_reached": "irrigate",
+            "within_available_water": "monitor",
+        }
+        if condition not in expected_statuses:
+            raise ValueError(
+                f"Assessment for sector '{name}' has an unsupported soil-condition status."
+            )
+        if status != expected_statuses[condition]:
+            raise ValueError(
+                f"Assessment for sector '{name}' has a decision status inconsistent with its soil condition."
+            )
+        decisions[name] = (
+            "hold" if condition == "above_field_capacity"
+            else "verify_sensor" if condition == "below_wilting_point"
+            else status
+        )
+    return decisions
+
+
+def calculate_root_zone_average_vwc(sensor_readings, root_depth_m):
+    """
+    Calculate a thickness-weighted VWC average across the effective root zone.
+
+    sensor_readings is a non-empty sequence of mappings with measured_vwc
+    and layer_thickness_m keys. Each reading represents its stated soil layer.
+    Layer thicknesses must cover the supplied root depth exactly, within 1 mm.
+    """
+    depth = _positive_finite(root_depth_m, "Root depth")
+    if not isinstance(sensor_readings, (list, tuple)) or not sensor_readings:
+        raise ValueError("Sensor readings must be a non-empty list or tuple.")
+
+    weighted_water = 0.0
+    covered_depth = 0.0
+    normalized_readings = []
+    for index, reading in enumerate(sensor_readings):
+        if not isinstance(reading, dict):
+            raise ValueError(f"Sensor reading {index} must be a mapping.")
+        if "measured_vwc" not in reading or "layer_thickness_m" not in reading:
+            raise ValueError(
+                f"Sensor reading {index} must include measured_vwc and layer_thickness_m."
+            )
+        vwc = _positive_finite(
+            reading["measured_vwc"],
+            f"Sensor reading {index} VWC",
+            allow_zero=True,
+        )
+        if vwc > 1:
+            raise ValueError(f"Sensor reading {index} VWC must not exceed 1.")
+        thickness = _positive_finite(
+            reading["layer_thickness_m"],
+            f"Sensor reading {index} layer thickness",
+        )
+        weighted_water += vwc * thickness
+        covered_depth += thickness
+        normalized_readings.append({
+            "measured_vwc": vwc,
+            "layer_thickness_m": thickness,
+        })
+
+    if not math.isclose(covered_depth, depth, rel_tol=0.0, abs_tol=0.001):
+        raise ValueError(
+            "Sensor layer thicknesses must cover the root depth within 0.001 m."
+        )
+
+    return {
+        "method": "layer_thickness_weighted_root_zone_vwc",
+        "root_depth_m": depth,
+        "covered_depth_m": covered_depth,
+        "measured_root_zone_average_vwc": weighted_water / covered_depth,
+        "sensor_layers": normalized_readings,
+        "limitations": [
+            "Each sensor reading must represent the average VWC of its assigned layer.",
+            "Layer thicknesses are weighting depths, not sensor spacing unless each sensor represents the full intervening layer.",
+            "Representative locations across the wetted root zone must be selected and field calibrated.",
+        ],
+    }
+
+
+def plan_irrigation_from_sensor_layers(
+    sensor_readings,
+    field_capacity_vwc,
+    wilting_point_vwc,
+    root_depth_m,
+    depletion_fraction,
+    irrigated_area_m2,
+    application_efficiency_percent,
+    sector_flow_lph,
+    leaching_fraction=0.0,
+):
+    """
+    Average multi-depth sensor readings and create a measured-moisture plan.
+
+    Each reading must represent its assigned soil layer. This helper does not
+    infer layer boundaries or sensor representativeness from sensor spacing.
+    """
+    average = calculate_root_zone_average_vwc(sensor_readings, root_depth_m)
+    plan = plan_irrigation_from_measured_soil_moisture(
+        measured_vwc=average["measured_root_zone_average_vwc"],
+        field_capacity_vwc=field_capacity_vwc,
+        wilting_point_vwc=wilting_point_vwc,
+        root_depth_m=root_depth_m,
+        depletion_fraction=depletion_fraction,
+        irrigated_area_m2=irrigated_area_m2,
+        application_efficiency_percent=application_efficiency_percent,
+        sector_flow_lph=sector_flow_lph,
+        leaching_fraction=leaching_fraction,
+    )
+    layer_conditions = []
+    for index, reading in enumerate(average["sensor_layers"], start=1):
+        measured = reading["measured_vwc"]
+        if measured > field_capacity_vwc:
+            status = "above_field_capacity"
+        elif measured <= wilting_point_vwc:
+            status = "at_or_below_wilting_point"
+        else:
+            status = "within_available_water"
+        layer_conditions.append({
+            "layer_index": index,
+            "measured_vwc": measured,
+            "layer_thickness_m": reading["layer_thickness_m"],
+            "status": status,
+        })
+
+    average["layer_conditions"] = layer_conditions
+    average["spatial_review_required"] = any(
+        item["status"] != "within_available_water"
+        for item in layer_conditions
+    )
+    average["limitations"].append(
+        "The weighted average can conceal locally wet or dry layers; review layer-level conditions before applying a sector-wide decision."
+    )
+    plan["sensor_aggregation"] = average
+    plan["method"] = "layer_weighted_sensor_average_with_FAO56_irrigation_plan"
+    return plan

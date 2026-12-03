@@ -271,3 +271,85 @@ GitHub Actions installs the package and runs the test suite on pushes to `main` 
 The irrigation calculation package and command-line workflow are implemented for the documented scope. Further engineering validation and additional network configurations remain under active development. Review model assumptions and manufacturer data before field deployment.
 
 Version: 0.1.0
+
+
+## Measured Soil-Moisture Irrigation Planning
+
+The `soil-moisture` command assesses a root-zone VWC reading against the FAO-56 RAW trigger. The `soil-moisture-plan` command adds a refill and runtime estimate when the trigger is reached.
+
+Example input:
+
+```json
+{
+  "measured_vwc": 0.20,
+  "field_capacity_vwc": 0.30,
+  "wilting_point_vwc": 0.15,
+  "root_depth_m": 0.60,
+  "depletion_fraction": 0.50,
+  "irrigated_area_m2": 100.0,
+  "application_efficiency_percent": 90.0,
+  "sector_flow_lph": 1000.0,
+  "leaching_fraction": 0.0
+}
+```
+
+Run:
+
+```bash
+agritech-irrigation soil-moisture-plan soil_moisture_plan.json
+```
+
+The refill depth restores the measured root-zone deficit to field capacity. The leaching fraction is the intentional share of infiltrated water draining below the root zone. Application efficiency must exclude intentional leaching losses. The VWC reading must represent a calibrated root-zone average.
+
+
+## Multi-depth Soil-Moisture Readings
+
+The `calculate_root_zone_average_vwc` calculation combines layer-representative sensor readings using layer-thickness weighting. Supply each layer's measured VWC and represented thickness in metres. The layer thicknesses must cover the effective root depth within 1 mm.
+
+Example:
+
+```python
+from irrigation.calculations import calculate_root_zone_average_vwc
+
+result = calculate_root_zone_average_vwc(
+    sensor_readings=[
+        {"measured_vwc": 0.30, "layer_thickness_m": 0.20},
+        {"measured_vwc": 0.20, "layer_thickness_m": 0.40},
+    ],
+    root_depth_m=0.60,
+)
+```
+
+Use the returned `measured_root_zone_average_vwc` as the measured VWC input to the soil-moisture assessment or irrigation plan. Each reading must represent its assigned soil layer. Do not treat raw sensor spacing as layer thickness without a defensible layer assignment.
+
+
+### Integrated Sensor-to-Irrigation Plan
+
+Use `plan_irrigation_from_sensor_layers` to calculate a layer-thickness-weighted root-zone VWC average and pass it directly into the FAO-56 trigger and irrigation-volume calculation. The helper returns both the sensor aggregation details and the irrigation assessment. Sensor layer assignments still require field knowledge and calibration. The aggregation output also reports each layer's moisture condition and sets `spatial_review_required` when any layer is above field capacity or at/below wilting point. A normal root-zone average does not remove the need to inspect these local differences.
+
+
+## Sensor-informed Irrigation Calendar
+
+Pass `sensor_based_sector_decisions` to `build_irrigation_calendar` as a mapping from sector name to `"irrigate"`, `"monitor"`, `"verify_sensor"`, or `"hold"`. The `soil-water-plan` and `complete-plan` JSON commands accept the same optional mapping. Alternatively, provide `soil_moisture_assessments_by_sector` with the full assessment object for each sector. The CLI maps above-field-capacity readings to `hold`, below-wilting-point readings to `verify_sensor`, and uses the assessment decision status for other conditions. Supply one input format only. Use the status from the sector's current root-zone moisture assessment. A `"monitor"` decision skips the first pending event only. Later events keep the original interval phase, so one skipped irrigation does not restart or delay the sector cycle. A new sensor assessment is required before making the next real-time decision. The default remains unchanged when the mapping is omitted.
+
+Example JSON fragment for either command:
+
+```json
+{
+  "sensor_based_sector_decisions": {
+    "north_orchard": "irrigate",
+    "young_trees": "monitor",
+    "south_block": "verify_sensor",
+    "low_area": "hold"
+  }
+}
+```
+
+The mapping is optional and must use the exact sector names from the generated sector design. Accepted values are:
+
+- `irrigate`: schedule the sector according to its soil-water interval.
+- `monitor`: skip the first pending event, then retain the original interval phase.
+- `verify_sensor`: withhold the sector for the full planning horizon until a new assessment is available.
+- `hold`: withhold the sector for the full planning horizon, for example when measured VWC is above field capacity.
+
+These decisions are supplied explicitly by the operator. The CLI does not infer them from ECw, crop names, or incomplete sensor readings. The `complete-plan` decision summary also reports each sector's `sensor_decision`, whether irrigation is withheld, counts of sectors on hold or under monitoring, and the number of first events skipped. Its warnings identify sectors awaiting sensor verification, held for drainage review, or skipping a due event for monitoring.

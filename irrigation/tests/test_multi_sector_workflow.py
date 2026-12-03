@@ -209,3 +209,397 @@ def test_irrigation_calendar_expands_intervals_and_flags_daily_overload():
     assert result["summary"]["total_irrigation_events"] == 5
     assert result["summary"]["overloaded_days"] == []
     assert result["summary"]["all_days_fit_available_runtime"] is True
+
+
+def test_irrigation_calendar_advances_sector_phase_to_stagger_events():
+    from irrigation.calculations import build_irrigation_calendar
+
+    plan = {
+        "sectors": [
+            {
+                "name": "trees",
+                "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.5}},
+                "estimated_runtime_hours": 2.0,
+            },
+            {
+                "name": "vegetables",
+                "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.0}},
+                "estimated_runtime_hours": 2.0,
+            },
+        ]
+    }
+
+    result = build_irrigation_calendar(
+        soil_water_plan=plan,
+        planning_horizon_days=5,
+        available_runtime_hours_per_day=2.5,
+        first_irrigation_day_by_sector={"trees": 1},
+    )
+
+    scheduled = {
+        sector["name"]: [
+            day["day"]
+            for day in result["calendar"]
+            if any(event["name"] == sector["name"] for event in day["sectors"])
+        ]
+        for sector in plan["sectors"]
+    }
+    assert scheduled == {"trees": [1, 3], "vegetables": [2, 4]}
+    assert result["first_irrigation_day_by_sector"] == {
+        "trees": 1,
+        "vegetables": 2,
+    }
+    assert result["summary"]["all_days_fit_available_runtime"] is True
+
+
+def test_irrigation_calendar_rejects_late_or_unknown_phase_overrides():
+    from irrigation.calculations import build_irrigation_calendar
+
+    plan = {
+        "sectors": [{
+            "name": "trees",
+            "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.5}},
+            "estimated_runtime_hours": 1.0,
+        }]
+    }
+    arguments = {
+        "soil_water_plan": plan,
+        "planning_horizon_days": 5,
+        "available_runtime_hours_per_day": 4.0,
+    }
+
+    with pytest.raises(ValueError, match="later scheduling is not allowed"):
+        build_irrigation_calendar(
+            **arguments,
+            first_irrigation_day_by_sector={"trees": 4},
+        )
+    with pytest.raises(ValueError, match="unknown sectors"):
+        build_irrigation_calendar(
+            **arguments,
+            first_irrigation_day_by_sector={"unknown": 1},
+        )
+
+
+def test_irrigation_calendar_sensor_monitor_skips_only_first_event_without_resetting_cycle():
+    from irrigation.calculations import build_irrigation_calendar
+
+    plan = {
+        "sectors": [
+            {
+                "name": "trees",
+                "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.5}},
+                "estimated_runtime_hours": 1.5,
+            },
+            {
+                "name": "vegetables",
+                "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.0}},
+                "estimated_runtime_hours": 1.0,
+            },
+        ]
+    }
+
+    result = build_irrigation_calendar(
+        soil_water_plan=plan,
+        planning_horizon_days=7,
+        available_runtime_hours_per_day=4.0,
+        sensor_based_sector_decisions={"trees": "monitor", "vegetables": "irrigate"},
+    )
+
+    tree_days = [
+        day["day"]
+        for day in result["calendar"]
+        if any(event["name"] == "trees" for event in day["sectors"])
+    ]
+    assert tree_days == [5]
+    assert result["summary"]["total_irrigation_events"] == 4
+    assert result["summary"]["initial_events_skipped_by_sensor_decision"] == 1
+    assert result["sensor_based_sector_decisions"]["trees"] == "monitor"
+
+
+def test_irrigation_calendar_rejects_invalid_sensor_decisions_and_unknown_sectors():
+    from irrigation.calculations import build_irrigation_calendar
+
+    plan = {
+        "sectors": [{
+            "name": "trees",
+            "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.5}},
+            "estimated_runtime_hours": 1.0,
+        }]
+    }
+    arguments = {
+        "soil_water_plan": plan,
+        "planning_horizon_days": 5,
+        "available_runtime_hours_per_day": 4.0,
+    }
+
+    with pytest.raises(ValueError, match="must be 'irrigate'.*'verify_sensor'.*'hold'"):
+        build_irrigation_calendar(
+            **arguments,
+            sensor_based_sector_decisions={"trees": "pause"},
+        )
+    with pytest.raises(ValueError, match="unknown sectors"):
+        build_irrigation_calendar(
+            **arguments,
+            sensor_based_sector_decisions={"unknown": "monitor"},
+        )
+
+
+def test_irrigation_calendar_withholds_all_events_for_sensor_verification_or_drainage_hold():
+    from irrigation.calculations import build_irrigation_calendar
+
+    plan = {
+        "sectors": [
+            {
+                "name": "dry_trees",
+                "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.0}},
+                "estimated_runtime_hours": 1.0,
+            },
+            {
+                "name": "wet_trees",
+                "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.0}},
+                "estimated_runtime_hours": 1.0,
+            },
+            {
+                "name": "vegetables",
+                "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.0}},
+                "estimated_runtime_hours": 1.0,
+            },
+        ]
+    }
+
+    result = build_irrigation_calendar(
+        soil_water_plan=plan,
+        planning_horizon_days=6,
+        available_runtime_hours_per_day=4.0,
+        sensor_based_sector_decisions={
+            "dry_trees": "verify_sensor",
+            "wet_trees": "hold",
+            "vegetables": "irrigate",
+        },
+    )
+
+    scheduled_names = {
+        event["name"]
+        for day in result["calendar"]
+        for event in day["sectors"]
+    }
+    assert scheduled_names == {"vegetables"}
+    assert result["summary"]["sectors_withheld_by_sensor_decision"] == 2
+    assert result["sensor_based_sector_decisions"]["dry_trees"] == "verify_sensor"
+    assert result["sensor_based_sector_decisions"]["wet_trees"] == "hold"
+    assert any(
+        "fixed for the planning horizon" in limitation
+        for limitation in result["limitations"]
+    )
+
+
+
+@pytest.mark.parametrize("mapping", [{1: 1}, {"": 1}, {"   ": 1}])
+def test_irrigation_calendar_rejects_invalid_sector_names_in_phase_mapping(mapping):
+    from irrigation.calculations import build_irrigation_calendar
+
+    with pytest.raises(ValueError, match="First irrigation day mapping keys"):
+        build_irrigation_calendar(
+            soil_water_plan={
+                "sectors": [{
+                    "name": "trees",
+                    "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.0}},
+                    "estimated_runtime_hours": 1.0,
+                }]
+            },
+            planning_horizon_days=4,
+            available_runtime_hours_per_day=4.0,
+            first_irrigation_day_by_sector=mapping,
+        )
+
+
+@pytest.mark.parametrize("mapping", [{1: "monitor"}, {"": "monitor"}, {"   ": "monitor"}])
+def test_irrigation_calendar_rejects_invalid_sector_names_in_sensor_mapping(mapping):
+    from irrigation.calculations import build_irrigation_calendar
+
+    with pytest.raises(ValueError, match="Sensor-based decision mapping keys"):
+        build_irrigation_calendar(
+            soil_water_plan={
+                "sectors": [{
+                    "name": "trees",
+                    "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.0}},
+                    "estimated_runtime_hours": 1.0,
+                }]
+            },
+            planning_horizon_days=4,
+            available_runtime_hours_per_day=4.0,
+            sensor_based_sector_decisions=mapping,
+        )
+
+
+def test_integrated_decision_summary_reports_sensor_actions_per_sector():
+    from irrigation.calculations import build_irrigation_decision_summary
+
+    design = {
+        "summary": {
+            "sectors_meeting_flow_match": 2,
+            "sectors_with_all_emitters_in_pressure_range": 2,
+        },
+        "sectors": [
+            {
+                "name": "wet_orchard",
+                "analysis": {
+                    "design_duty": {
+                        "sector_design_flow_lph": 900.0,
+                        "operating_flow_m3_s": 0.00025,
+                        "flow_difference_percent": 0.0,
+                        "operating_flow_matches_sector_design": True,
+                        "all_emitters_within_pressure_range": True,
+                    },
+                    "npsh_analysis": {"meets_npsh_requirement": True},
+                },
+            },
+            {
+                "name": "young_trees",
+                "analysis": {
+                    "design_duty": {
+                        "sector_design_flow_lph": 600.0,
+                        "operating_flow_m3_s": 0.00016,
+                        "flow_difference_percent": 0.0,
+                        "operating_flow_matches_sector_design": True,
+                        "all_emitters_within_pressure_range": True,
+                    },
+                    "npsh_analysis": {"meets_npsh_requirement": True},
+                },
+            },
+        ],
+    }
+    plan = {
+        "summary": {"fits_available_runtime": True},
+        "sectors": [
+            {"name": "wet_orchard", "estimated_runtime_hours": 1.0,
+             "soil_water_trigger": {"irrigation": {
+                 "gross_application_volume_l": 900.0,
+                 "estimated_interval_days": 2.0,
+             }}},
+            {"name": "young_trees", "estimated_runtime_hours": 1.5,
+             "soil_water_trigger": {"irrigation": {
+                 "gross_application_volume_l": 600.0,
+                 "estimated_interval_days": 3.0,
+             }}},
+        ],
+    }
+    calendar = {
+        "calendar": [{"day": 3, "sectors": [{"name": "young_trees"}]}],
+        "sensor_based_sector_decisions": {
+            "wet_orchard": "hold",
+            "young_trees": "monitor",
+        },
+        "summary": {
+            "total_irrigation_events": 1,
+            "initial_events_skipped_by_sensor_decision": 1,
+            "overloaded_days": [],
+            "all_days_fit_available_runtime": True,
+        },
+    }
+
+    result = build_irrigation_decision_summary(design, plan, calendar)
+
+    assert result["initial_events_skipped_by_sensor_decision"] == 1
+    assert result["sectors_withheld_by_sensor_decision"] == 1
+    assert result["sectors_monitoring_by_sensor_decision"] == 1
+    assert result["sectors"][0]["sensor_decision"] == "hold"
+    assert result["sectors"][0]["irrigation_withheld_by_sensor"] is True
+    assert result["sectors"][0]["scheduled_irrigation_days"] == []
+    assert result["sectors"][1]["sensor_decision"] == "monitor"
+    assert result["sectors"][1]["irrigation_withheld_by_sensor"] is False
+    assert result["sectors"][1]["scheduled_irrigation_days"] == [3]
+    assert any("on hold" in warning for warning in result["warnings"])
+    assert any("monitoring" in warning for warning in result["warnings"])
+
+
+def test_integrated_decision_summary_rejects_invalid_sensor_decision_mapping():
+    from irrigation.calculations import build_irrigation_decision_summary
+
+    with pytest.raises(ValueError, match="sensor decisions must be a sector mapping"):
+        build_irrigation_decision_summary(
+            {"sectors": [{}]},
+            {"sectors": [{}]},
+            {"calendar": [], "sensor_based_sector_decisions": []},
+        )
+
+
+@pytest.mark.parametrize(
+    "mapping, message",
+    [
+        ({"trees": "pause"}, "must be 'irrigate'.*'verify_sensor'.*'hold'"),
+        ({"unknown": "hold"}, "contain unknown sectors"),
+        ({1: "hold"}, "keys must be non-empty sector names"),
+    ],
+)
+def test_integrated_decision_summary_validates_sensor_decision_mapping(mapping, message):
+    from irrigation.calculations import build_irrigation_decision_summary
+
+    design = {
+        "summary": {},
+        "sectors": [{
+            "name": "trees",
+            "analysis": {
+                "design_duty": {},
+                "npsh_analysis": None,
+            },
+        }],
+    }
+    plan = {
+        "summary": {},
+        "sectors": [{
+            "name": "trees",
+            "estimated_runtime_hours": 1.0,
+            "soil_water_trigger": {"irrigation": {}},
+        }],
+    }
+    calendar = {"calendar": [], "sensor_based_sector_decisions": mapping}
+
+    with pytest.raises(ValueError, match=message):
+        build_irrigation_decision_summary(design, plan, calendar)
+
+
+def test_irrigation_calendar_does_not_count_monitor_when_no_event_is_due_in_horizon():
+    from irrigation.calculations import build_irrigation_calendar
+
+    result = build_irrigation_calendar(
+        soil_water_plan={
+            "sectors": [{
+                "name": "trees",
+                "soil_water_trigger": {"irrigation": {"estimated_interval_days": 10.0}},
+                "estimated_runtime_hours": 1.0,
+            }]
+        },
+        planning_horizon_days=5,
+        available_runtime_hours_per_day=4.0,
+        sensor_based_sector_decisions={"trees": "monitor"},
+    )
+
+    assert result["summary"]["total_irrigation_events"] == 0
+    assert result["summary"]["initial_events_skipped_by_sensor_decision"] == 0
+
+
+def test_monitor_skip_preserves_advanced_calendar_phase():
+    from irrigation.calculations import build_irrigation_calendar
+
+    result = build_irrigation_calendar(
+        soil_water_plan={
+            "sectors": [{
+                "name": "trees",
+                "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.5}},
+                "estimated_runtime_hours": 1.0,
+            }]
+        },
+        planning_horizon_days=7,
+        available_runtime_hours_per_day=4.0,
+        first_irrigation_day_by_sector={"trees": 1},
+        sensor_based_sector_decisions={"trees": "monitor"},
+    )
+
+    tree_days = [
+        day["day"]
+        for day in result["calendar"]
+        if any(event["name"] == "trees" for event in day["sectors"])
+    ]
+    assert tree_days == [3, 6]
+    assert result["summary"]["initial_events_skipped_by_sensor_decision"] == 1

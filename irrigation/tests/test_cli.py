@@ -235,12 +235,14 @@ def test_soil_water_plan_cli_returns_trigger_plan_and_calendar(monkeypatch, caps
             "soil_water_by_sector": {"trees": {"root_depth_m": 0.4}},
             "available_runtime_hours_per_day": 6.0,
             "planning_horizon_days": 5,
+            "first_irrigation_day_by_sector": {"trees": 1},
         },
     )
 
     assert irrigation_cli.main(["soil-water-plan", "soil_plan.json"]) == 0
     assert captured["plan"]["available_runtime_hours_per_day"] == 6.0
     assert captured["calendar"]["planning_horizon_days"] == 5
+    assert captured["calendar"]["first_irrigation_day_by_sector"] == {"trees": 1}
     output = capsys.readouterr().out
     assert '"soil_water_plan"' in output
     assert '"irrigation_calendar"' in output
@@ -286,6 +288,7 @@ def test_complete_plan_cli_connects_hydraulic_design_soil_water_and_calendar(mon
             "soil_water_by_sector": {"trees": {"root_depth_m": 0.4}},
             "available_runtime_hours_per_day": 6.0,
             "planning_horizon_days": 14,
+            "first_irrigation_day_by_sector": {"trees": 1},
             "motor_efficiency_percent": 80.0,
         },
     )
@@ -294,6 +297,7 @@ def test_complete_plan_cli_connects_hydraulic_design_soil_water_and_calendar(mon
     assert captured["design_payload"]["motor_efficiency_percent"] == 80.0
     assert captured["soil_plan"]["sector_design"]["sectors"][0]["analysis"]["design_duty"]["sector_design_flow_lph"] == 900.0
     assert captured["calendar"]["planning_horizon_days"] == 14
+    assert captured["calendar"]["first_irrigation_day_by_sector"] == {"trees": 1}
     output = capsys.readouterr().out
     assert '"sector_design"' in output
     assert '"soil_water_plan"' in output
@@ -377,17 +381,21 @@ def test_complete_plan_cli_includes_integrated_decision_summary(monkeypatch, cap
             }],
         },
     )
-    monkeypatch.setattr(
-        irrigation_cli,
-        "build_irrigation_calendar",
-        lambda **kwargs: {
-            "calendar": [{"day": 3, "sectors": [{"name": "trees"}]}],
+    def fake_calendar(**kwargs):
+        return {
+            "calendar": [],
+            "sensor_based_sector_decisions": kwargs["sensor_based_sector_decisions"],
             "summary": {
-                "total_irrigation_events": 1,
+                "total_irrigation_events": 0,
                 "overloaded_days": [],
                 "all_days_fit_available_runtime": True,
             },
-        },
+        }
+
+    monkeypatch.setattr(
+        irrigation_cli,
+        "build_irrigation_calendar",
+        fake_calendar,
     )
     monkeypatch.setattr(
         irrigation_cli,
@@ -401,6 +409,7 @@ def test_complete_plan_cli_includes_integrated_decision_summary(monkeypatch, cap
             "soil_water_by_sector": {"trees": {}},
             "available_runtime_hours_per_day": 6.0,
             "planning_horizon_days": 14,
+            "sensor_based_sector_decisions": {"trees": "hold"},
             "network_pump_parameters": network_parameters,
         },
     )
@@ -410,7 +419,10 @@ def test_complete_plan_cli_includes_integrated_decision_summary(monkeypatch, cap
     assert '"decision_summary"' in output
     assert '"overall_hydraulic_status": "failed"' in output
     assert "Branched network or pump operating-point assessment failed." in output
-    assert '"scheduled_irrigation_days": [' in output
+    assert '"scheduled_irrigation_days": []' in output
+    assert '"sensor_decision": "hold"' in output
+    assert '"irrigation_withheld_by_sensor": true' in output
+    assert '"sectors_withheld_by_sensor_decision": 1' in output
     assert '"network_pump_analysis"' in output
     assert '"network_pump_assessment"' in output
     assert '"operating_flow_m3_s": 0.00025' in output
@@ -626,3 +638,161 @@ def test_salinity_plan_cli_accepts_crop_specific_threshold_mode(monkeypatch, cap
     assert captured["crop_specific_thresholds"] is True
     assert captured["crop_max_soil_ec_ds_m_by_sector"] is None
     assert '"crop_specific_thresholds": true' in capsys.readouterr().out
+
+
+def test_soil_moisture_cli_returns_fao56_trigger_assessment(monkeypatch, capsys):
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_load_payload",
+        lambda source: {
+            "measured_vwc": 0.225,
+            "field_capacity_vwc": 0.30,
+            "wilting_point_vwc": 0.15,
+            "root_depth_m": 0.60,
+            "depletion_fraction": 0.50,
+        },
+    )
+
+    assert irrigation_cli.main(["soil-moisture", "sensor.json"]) == 0
+    output = capsys.readouterr().out
+    assert '"irrigation_trigger_reached": true' in output
+    assert '"status": "irrigate"' in output
+
+
+def test_soil_water_plan_cli_passes_sensor_sector_decisions(monkeypatch, capsys):
+    captured = {}
+
+    def fake_calendar(**kwargs):
+        captured.update(kwargs)
+        return {"calendar": [], "summary": {}}
+
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_load_payload",
+        lambda source: {
+            "sector_design": {"sectors": [{"name": "orchard"}]},
+            "soil_water_by_sector": {"orchard": {}},
+            "available_runtime_hours_per_day": 4.0,
+            "planning_horizon_days": 7,
+            "sensor_based_sector_decisions": {"orchard": "verify_sensor"},
+        },
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "plan_irrigation_from_soil_water",
+        lambda **kwargs: {"sectors": [{"name": "orchard"}]},
+    )
+    monkeypatch.setattr(irrigation_cli, "build_irrigation_calendar", fake_calendar)
+
+    assert irrigation_cli.main(["soil-water-plan", "plan.json"]) == 0
+
+    assert captured["sensor_based_sector_decisions"] == {
+        "orchard": "verify_sensor",
+    }
+    assert '"calendar": []' in capsys.readouterr().out
+
+
+def test_soil_water_plan_cli_maps_sensor_assessments_to_sector_decisions(monkeypatch):
+    captured = {}
+
+    def fake_calendar(**kwargs):
+        captured.update(kwargs)
+        return {"calendar": [], "summary": {}}
+
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_load_payload",
+        lambda source: {
+            "sector_design": {"sectors": [{"name": "wet_block"}]},
+            "soil_water_by_sector": {"wet_block": {}},
+            "available_runtime_hours_per_day": 4.0,
+            "planning_horizon_days": 7,
+            "soil_moisture_assessments_by_sector": {
+                "wet_block": {
+                    "soil_condition": {"status": "above_field_capacity"},
+                    "decision": {"status": "monitor"},
+                },
+            },
+        },
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "plan_irrigation_from_soil_water",
+        lambda **kwargs: {"sectors": [{"name": "wet_block"}]},
+    )
+    monkeypatch.setattr(irrigation_cli, "build_irrigation_calendar", fake_calendar)
+
+    assert irrigation_cli.main(["soil-water-plan", "plan.json"]) == 0
+    assert captured["sensor_based_sector_decisions"] == {"wet_block": "hold"}
+
+
+def test_cli_rejects_both_sensor_decision_input_formats():
+    with pytest.raises(ValueError, match="not both"):
+        irrigation_cli._sensor_decisions_from_payload({
+            "sensor_based_sector_decisions": {"orchard": "irrigate"},
+            "soil_moisture_assessments_by_sector": {},
+        })
+
+
+
+def test_complete_plan_cli_maps_soil_moisture_assessments_to_sensor_decisions(monkeypatch, capsys):
+    captured = {}
+
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_run_sector_design",
+        lambda payload: {
+            "summary": {
+                "sectors_meeting_flow_match": 1,
+                "sectors_with_all_emitters_in_pressure_range": 1,
+            },
+            "sectors": [{
+                "name": "wet_block",
+                "analysis": {
+                    "design_duty": {
+                        "sector_design_flow_lph": 900.0,
+                        "sector_design_flow_m3_s": 0.00025,
+                        "operating_flow_m3_s": 0.00025,
+                        "flow_difference_percent": 0.0,
+                        "operating_flow_matches_sector_design": True,
+                        "all_emitters_within_pressure_range": True,
+                    },
+                    "npsh_analysis": None,
+                },
+            }],
+        },
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "plan_irrigation_from_soil_water",
+        lambda **kwargs: {"sectors": [{"name": "wet_block"}]},
+    )
+
+    def fake_calendar(**kwargs):
+        captured.update(kwargs)
+        return {"calendar": [], "summary": {}}
+
+    monkeypatch.setattr(irrigation_cli, "build_irrigation_calendar", fake_calendar)
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_load_payload",
+        lambda source: {
+            "sectors": [{"name": "wet_block", "sector_parameters": {}}],
+            "upstream_system_parameters": {},
+            "pump_data": {},
+            "pressure_range": {"minimum_bar": 1.0, "maximum_bar": 3.0},
+            "soil_water_by_sector": {"wet_block": {}},
+            "available_runtime_hours_per_day": 4.0,
+            "planning_horizon_days": 7,
+            "soil_moisture_assessments_by_sector": {
+                "wet_block": {
+                    "soil_condition": {"status": "above_field_capacity"},
+                    "decision": {"status": "monitor"},
+                },
+            },
+        },
+    )
+
+    assert irrigation_cli.main(["complete-plan", "complete.json"]) == 0
+    assert captured["sensor_based_sector_decisions"] == {"wet_block": "hold"}
+    assert '"irrigation_calendar"' in capsys.readouterr().out

@@ -718,13 +718,19 @@ def build_irrigation_calendar(
     soil_water_plan,
     planning_horizon_days,
     available_runtime_hours_per_day,
+    first_irrigation_day_by_sector=None,
+    sensor_based_sector_decisions=None,
 ):
     """
     Expand soil-water trigger intervals into a day-by-day irrigation calendar.
 
     Each sector is scheduled independently on the first whole day on or
-    after each multiple of its estimated interval. Irrigation events are not
-    split or shifted to hide daily runtime overloads.
+    after each multiple of its estimated interval. Optional first-day choices
+    advance a sector's schedule phase without delaying its default due day.
+    Sensor decisions accept "irrigate", "monitor", "verify_sensor", or "hold".
+    "monitor" skips only the first pending event. "verify_sensor" and "hold"
+    withhold all events for the planning horizon until a new assessment.
+    Irrigation events are not split or shifted to hide daily runtime overloads.
     """
     if not isinstance(soil_water_plan, dict):
         raise ValueError("Soil-water plan must be a dictionary.")
@@ -745,12 +751,42 @@ def build_irrigation_calendar(
     ):
         raise ValueError("Available daily runtime must be positive and finite.")
 
+    if first_irrigation_day_by_sector is None:
+        first_irrigation_day_by_sector = {}
+    if not isinstance(first_irrigation_day_by_sector, dict):
+        raise ValueError("First irrigation days must be supplied as a sector mapping.")
+    if any(
+        not isinstance(name, str) or not name.strip()
+        for name in first_irrigation_day_by_sector
+    ):
+        raise ValueError("First irrigation day mapping keys must be non-empty sector names.")
+    if sensor_based_sector_decisions is None:
+        sensor_based_sector_decisions = {}
+    if not isinstance(sensor_based_sector_decisions, dict):
+        raise ValueError("Sensor-based sector decisions must be supplied as a sector mapping.")
+    if any(
+        not isinstance(name, str) or not name.strip()
+        for name in sensor_based_sector_decisions
+    ):
+        raise ValueError("Sensor-based decision mapping keys must be non-empty sector names.")
+    invalid_decisions = {
+        name: decision
+        for name, decision in sensor_based_sector_decisions.items()
+        if decision not in ("irrigate", "monitor", "verify_sensor", "hold")
+    }
+    if invalid_decisions:
+        raise ValueError(
+            "Sensor-based sector decisions must be 'irrigate', 'monitor', 'verify_sensor', or 'hold'."
+        )
+
     daily = {
         day: {"day": day, "sectors": [], "total_runtime_hours": 0.0}
         for day in range(1, planning_horizon_days + 1)
     }
     names = set()
     total_events = 0
+    initial_events_skipped = 0
+    normalized_first_days = {}
     for index, sector in enumerate(sectors, start=1):
         if not isinstance(sector, dict):
             raise ValueError(f"Planned sector {index} must be a dictionary.")
@@ -772,19 +808,59 @@ def build_irrigation_calendar(
         if not math.isfinite(runtime) or runtime < 0:
             raise ValueError(f"Sector '{name}' runtime must be finite and non-negative.")
 
+        default_first_day = math.ceil(interval - 1e-12)
+        first_day = first_irrigation_day_by_sector.get(name, default_first_day)
+        if (
+            not isinstance(first_day, int)
+            or isinstance(first_day, bool)
+            or first_day < 1
+            or first_day > default_first_day
+        ):
+            raise ValueError(
+                f"First irrigation day for sector '{name}' must be an integer "
+                f"from 1 to {default_first_day}; later scheduling is not allowed."
+            )
+        phase_shift_days = first_day - default_first_day
+        normalized_first_days[name] = first_day
+
+        sensor_decision = sensor_based_sector_decisions.get(name, "irrigate")
+        if sensor_decision in ("verify_sensor", "hold"):
+            continue
         occurrence = 1
-        while math.ceil(occurrence * interval - 1e-12) <= planning_horizon_days:
-            day = max(1, math.ceil(occurrence * interval - 1e-12))
+        while math.ceil(occurrence * interval - 1e-12) + phase_shift_days <= planning_horizon_days:
+            if occurrence == 1 and sensor_decision == "monitor":
+                initial_events_skipped += 1
+                occurrence += 1
+                continue
+            day = max(
+                1,
+                math.ceil(occurrence * interval - 1e-12) + phase_shift_days,
+            )
             event = {
                 "name": name,
                 "interval_days": interval,
                 "runtime_hours": runtime,
                 "occurrence": occurrence,
+                "first_irrigation_day": first_day,
+                "schedule_advance_days": -phase_shift_days,
             }
             daily[day]["sectors"].append(event)
             daily[day]["total_runtime_hours"] += runtime
             total_events += 1
             occurrence += 1
+
+    unknown_schedule_names = set(first_irrigation_day_by_sector) - names
+    if unknown_schedule_names:
+        raise ValueError(
+            "First irrigation day mapping contains unknown sectors: "
+            + ", ".join(sorted(unknown_schedule_names))
+        )
+    unknown_decision_names = set(sensor_based_sector_decisions) - names
+    if unknown_decision_names:
+        raise ValueError(
+            "Sensor-based decision mapping contains unknown sectors: "
+            + ", ".join(sorted(unknown_decision_names))
+        )
 
     available = float(available_runtime_hours_per_day)
     calendar = []
@@ -801,9 +877,19 @@ def build_irrigation_calendar(
         "method": "soil_water_interval_day_by_day_irrigation_calendar",
         "planning_horizon_days": planning_horizon_days,
         "available_runtime_hours_per_day": available,
+        "first_irrigation_day_by_sector": normalized_first_days,
+        "sensor_based_sector_decisions": {
+            name: sensor_based_sector_decisions.get(name, "irrigate")
+            for name in sorted(names)
+        },
         "calendar": calendar,
         "summary": {
             "total_irrigation_events": total_events,
+            "initial_events_skipped_by_sensor_decision": initial_events_skipped,
+            "sectors_withheld_by_sensor_decision": sum(
+                decision in ("verify_sensor", "hold")
+                for decision in sensor_based_sector_decisions.values()
+            ),
             "days_with_irrigation": sum(bool(day["sectors"]) for day in calendar),
             "overloaded_days": overloaded_days,
             "all_days_fit_available_runtime": not overloaded_days,
@@ -816,6 +902,7 @@ def build_irrigation_calendar(
             "Events remain on their calculated due day. Overloaded days are flagged, not automatically rescheduled.",
             "Each sector event uses the full refill runtime from the soil-water plan.",
             "The calendar does not model rainfall forecasts, measured soil moisture, source recovery, or split irrigation events.",
+            "Sensor decisions remain fixed for the planning horizon and are not refreshed automatically.",
         ],
     }
 
@@ -835,12 +922,29 @@ def build_irrigation_decision_summary(sector_design, soil_water_plan, irrigation
     designed = sector_design.get("sectors")
     planned = soil_water_plan.get("sectors")
     calendar_days = irrigation_calendar.get("calendar")
+    sensor_decisions = irrigation_calendar.get("sensor_based_sector_decisions", {})
     if not isinstance(designed, list) or not designed:
         raise ValueError("Sector design must contain a non-empty sectors list.")
     if not isinstance(planned, list) or not planned:
         raise ValueError("Soil-water plan must contain a non-empty sectors list.")
     if not isinstance(calendar_days, list):
         raise ValueError("Irrigation calendar must contain a calendar list.")
+    if not isinstance(sensor_decisions, dict):
+        raise ValueError("Irrigation calendar sensor decisions must be a sector mapping.")
+    if any(
+        not isinstance(name, str) or not name.strip()
+        for name in sensor_decisions
+    ):
+        raise ValueError("Irrigation calendar sensor decision keys must be non-empty sector names.")
+    invalid_sensor_decisions = {
+        name: decision
+        for name, decision in sensor_decisions.items()
+        if decision not in ("irrigate", "monitor", "verify_sensor", "hold")
+    }
+    if invalid_sensor_decisions:
+        raise ValueError(
+            "Irrigation calendar sensor decisions must be 'irrigate', 'monitor', 'verify_sensor', or 'hold'."
+        )
 
     planned_by_name = {}
     for item in planned:
@@ -849,6 +953,13 @@ def build_irrigation_decision_summary(sector_design, soil_water_plan, irrigation
         if item["name"] in planned_by_name:
             raise ValueError("Soil-water plan sector names must be unique.")
         planned_by_name[item["name"]] = item
+
+    unknown_sensor_sectors = set(sensor_decisions) - set(planned_by_name)
+    if unknown_sensor_sectors:
+        raise ValueError(
+            "Irrigation calendar sensor decisions contain unknown sectors: "
+            + ", ".join(sorted(unknown_sensor_sectors))
+        )
 
     events_by_sector = {}
     for day in calendar_days:
@@ -912,6 +1023,10 @@ def build_irrigation_decision_summary(sector_design, soil_water_plan, irrigation
             "estimated_refill_volume_l": trigger.get("gross_application_volume_l"),
             "estimated_runtime_hours": planned_item.get("estimated_runtime_hours"),
             "estimated_interval_days": trigger.get("estimated_interval_days"),
+            "sensor_decision": sensor_decisions.get(name, "irrigate"),
+            "irrigation_withheld_by_sensor": sensor_decisions.get(name, "irrigate") in (
+                "verify_sensor", "hold"
+            ),
             "scheduled_irrigation_days": events_by_sector.get(name, []),
         })
 
@@ -940,6 +1055,12 @@ def build_irrigation_decision_summary(sector_design, soil_water_plan, irrigation
         warnings.append("Calendar overload on day(s): " + ", ".join(map(str, overloaded_days)) + ".")
     if not calendar_summary.get("all_days_fit_available_runtime", True):
         warnings.append("One or more calendar days exceed the available runtime.")
+    if any(decision == "verify_sensor" for decision in sensor_decisions.values()):
+        warnings.append("Sensor verification is required before irrigation in one or more sectors.")
+    if any(decision == "hold" for decision in sensor_decisions.values()):
+        warnings.append("Irrigation is on hold in one or more sectors pending drainage review.")
+    if any(decision == "monitor" for decision in sensor_decisions.values()):
+        warnings.append("One or more sectors are assigned a soil-moisture monitoring decision. A first due event inside the planning horizon is skipped.")
 
     return {
         "overall_hydraulic_status": overall_status,
@@ -962,6 +1083,16 @@ def build_irrigation_decision_summary(sector_design, soil_water_plan, irrigation
         "shortest_irrigation_interval_days": soil_summary.get("shortest_estimated_irrigation_interval_days"),
         "longest_irrigation_interval_days": soil_summary.get("longest_estimated_irrigation_interval_days"),
         "total_calendar_events": calendar_summary.get("total_irrigation_events"),
+        "initial_events_skipped_by_sensor_decision": calendar_summary.get(
+            "initial_events_skipped_by_sensor_decision", 0
+        ),
+        "sectors_withheld_by_sensor_decision": sum(
+            decision in ("verify_sensor", "hold")
+            for decision in sensor_decisions.values()
+        ),
+        "sectors_monitoring_by_sensor_decision": sum(
+            decision == "monitor" for decision in sensor_decisions.values()
+        ),
         "overloaded_days": overloaded_days,
         "sectors": rows,
         "warnings": warnings,
