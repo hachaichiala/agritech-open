@@ -26,6 +26,7 @@ def test_low_ec_water_has_severe_infiltration_restriction_even_at_low_sar():
         calcium_meq_l=2,
         magnesium_meq_l=2,
     )
+    # SAR = Na / sqrt((Ca + Mg) / 2), so 1 / sqrt(2) is the expected value.
     assert result["sar"] == pytest.approx(1 / math.sqrt(2))
     assert result["infiltration_restriction"] == "severe"
 
