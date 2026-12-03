@@ -226,7 +226,7 @@ def test_measured_moisture_below_wilting_point_flags_sensor_verification():
 
     assert result["soil_condition"]["status"] == "below_wilting_point"
     assert result["soil_condition"]["below_wilting_point"] is True
-    assert result["decision"]["recommendation"] == "irrigate_and_verify_sensor_reading"
+    assert result["decision"]["recommendation"] == "verify_sensor_and_assess_crop_stress_before_irrigation"
 
 
 def test_measured_moisture_within_available_water_recommends_monitoring():
