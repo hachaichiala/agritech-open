@@ -390,3 +390,27 @@ def test_sensor_assessment_mapper_rejects_incomplete_assessments():
         map_soil_moisture_assessments_to_sector_decisions({
             "orchard": {"decision": {"status": "monitor"}},
         })
+
+
+
+@pytest.mark.parametrize(
+    "condition, status, message",
+    [
+        ("unknown_condition", "monitor", "unsupported soil-condition status"),
+        ("within_available_water", "irrigate", "inconsistent with its soil condition"),
+        ("irrigation_threshold_reached", "monitor", "inconsistent with its soil condition"),
+        ("below_wilting_point", "monitor", "inconsistent with its soil condition"),
+    ],
+)
+def test_sensor_assessment_mapper_rejects_unknown_or_inconsistent_states(
+    condition, status, message
+):
+    from irrigation.calculations import map_soil_moisture_assessments_to_sector_decisions
+
+    with pytest.raises(ValueError, match=message):
+        map_soil_moisture_assessments_to_sector_decisions({
+            "orchard": {
+                "soil_condition": {"status": condition},
+                "decision": {"status": status},
+            },
+        })
