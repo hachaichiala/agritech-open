@@ -1076,3 +1076,97 @@ def plan_daily_irrigation_from_salinity(
             "Sector operation is sequential at the design flow. Verify water and soil salinity and drainage before field use.",
         ],
     }
+
+def analyze_salinity_sensitivity(
+    sector_design,
+    crops_by_sector,
+    et0_mm_day,
+    irrigation_water_ec_scenarios_ds_m,
+    crop_max_soil_ec_ds_m_by_sector,
+    available_runtime_hours_per_day,
+    application_efficiency_percent=90.0,
+    effective_rainfall_mm_day=0.0,
+):
+    """
+    Compare daily irrigation plans across user-defined irrigation-water EC
+    scenarios. Scenarios are independent steady daily screening calculations;
+    the first EC value is the reference for reported volume and runtime deltas.
+    """
+    if not isinstance(irrigation_water_ec_scenarios_ds_m, (list, tuple)):
+        raise ValueError("EC scenarios must be a list or tuple.")
+    if len(irrigation_water_ec_scenarios_ds_m) < 2:
+        raise ValueError("At least two EC scenarios are required.")
+
+    scenarios = []
+    seen = set()
+    for index, raw_ec in enumerate(irrigation_water_ec_scenarios_ds_m, start=1):
+        if (
+            not isinstance(raw_ec, (int, float))
+            or isinstance(raw_ec, bool)
+            or not math.isfinite(raw_ec)
+            or raw_ec < 0
+        ):
+            raise ValueError(f"EC scenario {index} must be finite and non-negative.")
+        ec = float(raw_ec)
+        if ec in seen:
+            raise ValueError("EC scenarios must contain unique values.")
+        seen.add(ec)
+        plan = plan_daily_irrigation_from_salinity(
+            sector_design=sector_design,
+            crops_by_sector=crops_by_sector,
+            et0_mm_day=et0_mm_day,
+            irrigation_water_ec_ds_m=ec,
+            crop_max_soil_ec_ds_m_by_sector=crop_max_soil_ec_ds_m_by_sector,
+            available_runtime_hours_per_day=available_runtime_hours_per_day,
+            application_efficiency_percent=application_efficiency_percent,
+            effective_rainfall_mm_day=effective_rainfall_mm_day,
+        )
+        summary = plan["schedule"]["summary"]
+        scenarios.append({
+            "irrigation_water_ec_ds_m": ec,
+            "daily_irrigation_volume_l": summary["total_daily_water_requirement_l"],
+            "daily_runtime_hours": summary["total_runtime_hours"],
+            "fits_available_runtime": summary["fits_available_runtime"],
+            "plan": plan,
+        })
+
+    reference = scenarios[0]
+    reference_volume = reference["daily_irrigation_volume_l"]
+    reference_runtime = reference["daily_runtime_hours"]
+    for scenario in scenarios:
+        scenario["additional_daily_volume_vs_reference_l"] = (
+            scenario["daily_irrigation_volume_l"] - reference_volume
+        )
+        scenario["additional_runtime_vs_reference_hours"] = (
+            scenario["daily_runtime_hours"] - reference_runtime
+        )
+
+    return {
+        "method": "independent_daily_drip_salinity_scenario_comparison",
+        "reference_ec_ds_m": reference["irrigation_water_ec_ds_m"],
+        "scenario_count": len(scenarios),
+        "scenarios": scenarios,
+        "summary": {
+            "minimum_daily_volume_l": min(
+                item["daily_irrigation_volume_l"] for item in scenarios
+            ),
+            "maximum_daily_volume_l": max(
+                item["daily_irrigation_volume_l"] for item in scenarios
+            ),
+            "maximum_daily_runtime_hours": max(
+                item["daily_runtime_hours"] for item in scenarios
+            ),
+            "scenarios_exceeding_runtime_capacity": [
+                item["irrigation_water_ec_ds_m"]
+                for item in scenarios
+                if not item["fits_available_runtime"]
+            ],
+        },
+        "limitations": [
+            "Each EC scenario is an independent steady daily screening calculation, not a seasonal salt-balance simulation.",
+            "The FAO high-frequency drip leaching estimate assumes adequate drainage and does not represent soil texture, wetted fraction, groundwater, or spatial salt distribution.",
+            "The first supplied EC value is the comparison reference. Scenario order does not imply likelihood or forecast probability.",
+            "Use measured irrigation-water EC and locally appropriate crop ECe thresholds. Validate drainage and soil salinity in the field.",
+        ],
+    }
+
