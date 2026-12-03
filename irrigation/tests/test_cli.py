@@ -733,7 +733,26 @@ def test_complete_plan_cli_maps_soil_moisture_assessments_to_sensor_decisions(mo
     monkeypatch.setattr(
         irrigation_cli,
         "_run_sector_design",
-        lambda payload: {"sectors": [{"name": "wet_block"}]},
+        lambda payload: {
+            "summary": {
+                "sectors_meeting_flow_match": 1,
+                "sectors_with_all_emitters_in_pressure_range": 1,
+            },
+            "sectors": [{
+                "name": "wet_block",
+                "analysis": {
+                    "design_duty": {
+                        "sector_design_flow_lph": 900.0,
+                        "sector_design_flow_m3_s": 0.00025,
+                        "operating_flow_m3_s": 0.00025,
+                        "flow_difference_percent": 0.0,
+                        "operating_flow_matches_sector_design": True,
+                        "all_emitters_within_pressure_range": True,
+                    },
+                    "npsh_analysis": None,
+                },
+            }],
+        },
     )
     monkeypatch.setattr(
         irrigation_cli,
