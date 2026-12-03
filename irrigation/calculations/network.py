@@ -221,6 +221,11 @@ def analyze_branched_pipe_network(
             elevation_change = (
                 node_map[child_id]["elevation_m"] - node_map[current]["elevation_m"]
             )
+            if not math.isfinite(elevation_change):
+                raise ValueError(
+                    f"Calculated elevation change for pipe {pipe_id!r} "
+                    "must be finite."
+                )
             total_head_loss = friction + local
             cumulative_friction = (
                 current_result["cumulative_friction_loss_m"] + friction
