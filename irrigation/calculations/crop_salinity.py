@@ -158,14 +158,16 @@ def calculate_crop_specific_drip_leaching_plan(
                 raise ValueError(f"Target ECe for crop '{name}' must be greater than zero.")
             source = "user_supplied_crop_specific_target"
 
-        lr = ecw / (2.0 * target_ece)
-        feasible = lr < 1.0
+        # Compare against the equation's valid range before division.
+        # This avoids overflow in 2 * target_ece and in an out-of-range LR.
+        feasible = ecw < 2.0 * target_ece
+        lr = (ecw / target_ece) / 2.0 if feasible else None
         results.append({
             "name": name,
             "normalized_crop_key": key,
             "target_yield_potential_percent": target_yield_percent,
             "target_root_zone_ece_ds_m": target_ece,
-            "required_leaching_fraction": lr if feasible else None,
+            "required_leaching_fraction": lr,
             "required_leaching_percent": lr * 100.0 if feasible else None,
             "screening_status": (
                 "within_equation_range" if feasible
