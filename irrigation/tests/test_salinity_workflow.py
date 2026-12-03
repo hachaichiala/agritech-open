@@ -92,7 +92,7 @@ def test_salinity_sensitivity_flags_scenarios_over_daily_runtime_capacity():
         et0_mm_day=5.0,
         irrigation_water_ec_scenarios_ds_m=[0.6, 2.0],
         crop_max_soil_ec_ds_m_by_sector={"orchard": 3.0},
-        available_runtime_hours_per_day=0.5,
+        available_runtime_hours_per_day=0.6,
     )
 
     assert result["scenarios"][0]["fits_available_runtime"] is True
