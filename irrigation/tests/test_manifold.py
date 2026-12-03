@@ -361,3 +361,30 @@ def test_manifold_segment_calculation_rejects_flow_multiplication_overflow():
             lateral_flow_lph=1e308,
             diameter_m=0.04,
         )
+
+
+
+def test_manifold_hydraulic_profile_reports_decreasing_flow_and_velocity():
+    from irrigation.calculations.manifold import (
+        calculate_manifold_hydraulic_profile,
+    )
+
+    profile = calculate_manifold_hydraulic_profile(
+        length_m=30,
+        number_of_laterals=4,
+        lateral_flow_lph=800,
+        diameter_m=0.04,
+        hazen_williams_c=150,
+    )
+
+    assert [segment["segment_number"] for segment in profile] == [1, 2, 3, 4]
+    assert [segment["flow_lph"] for segment in profile] == [3200, 2400, 1600, 800]
+    assert all(segment["velocity_m_s"] > 0 for segment in profile)
+    assert all(segment["friction_loss_m"] > 0 for segment in profile)
+    assert profile[-1]["cumulative_friction_loss_m"] == pytest.approx(
+        sum(segment["friction_loss_m"] for segment in profile)
+    )
+    assert all(
+        first["velocity_m_s"] > second["velocity_m_s"]
+        for first, second in zip(profile, profile[1:])
+    )
