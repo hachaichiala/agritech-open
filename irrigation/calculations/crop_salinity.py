@@ -103,7 +103,7 @@ def _normalize_crop_name(name):
     normalized = "".join(
         character
         for character in normalized
-        if not unicodedata.combining(character) and character != "ـ"
+        if unicodedata.category(character) not in ("Mn", "Me") and character != "ـ"
     )
     normalized = normalized.translate(str.maketrans({
         "أ": "ا",
