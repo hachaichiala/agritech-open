@@ -104,3 +104,24 @@ def test_branched_network_rejects_overflowed_root_pressure_head():
             root_node_id="source",
             root_pressure_bar=1e308,
         )
+
+
+@pytest.mark.parametrize("diameter", [1e-200, 1e200])
+def test_branched_network_rejects_pipe_area_outside_finite_range(diameter):
+    with pytest.raises(ValueError, match="cross-sectional area"):
+        analyze_branched_pipe_network(
+            nodes=[
+                {"id": "source"},
+                {"id": "outlet", "demand_lph": 100.0},
+            ],
+            pipes=[{
+                "id": "extreme_pipe",
+                "from_node": "source",
+                "to_node": "outlet",
+                "length_m": 0.0,
+                "diameter_m": diameter,
+                "local_loss_coefficient": 1.0,
+            }],
+            root_node_id="source",
+            root_pressure_bar=2.0,
+        )
