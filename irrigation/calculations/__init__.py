@@ -175,6 +175,11 @@ from .filtration import (
 )
 
 
+from .water_quality import (
+    calculate_irrigation_water_quality,
+)
+
+
 from .component_losses import (
     calculate_component_head_loss,
     calculate_filtration_train_head_loss,
