@@ -45,6 +45,7 @@ _CROP_ALIASES = {
     "نخيل التمر": "date_palm",
     "النخيل": "date_palm",
     "برتقال": "orange",
+    "البرتقال": "orange",
     "orange tree": "orange",
     "oranger": "orange",
     "جريب فروت": "grapefruit",
