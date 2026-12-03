@@ -414,3 +414,27 @@ def test_sensor_assessment_mapper_rejects_unknown_or_inconsistent_states(
                 "decision": {"status": status},
             },
         })
+
+
+def test_sensor_layer_plan_requires_verification_at_root_zone_wilting_point():
+    from irrigation.calculations import plan_irrigation_from_sensor_layers
+
+    result = plan_irrigation_from_sensor_layers(
+        sensor_readings=[
+            {"measured_vwc": 0.15, "layer_thickness_m": 0.20},
+            {"measured_vwc": 0.15, "layer_thickness_m": 0.40},
+        ],
+        field_capacity_vwc=0.30,
+        wilting_point_vwc=0.15,
+        root_depth_m=0.60,
+        depletion_fraction=0.50,
+        irrigated_area_m2=100.0,
+        application_efficiency_percent=90.0,
+        sector_flow_lph=1000.0,
+    )
+
+    assert result["sensor_aggregation"]["measured_root_zone_average_vwc"] == pytest.approx(0.15)
+    assert result["soil_condition"]["at_or_below_wilting_point"] is True
+    assert result["decision"]["status"] == "verify_sensor"
+    assert result["irrigation_plan"]["status"] == "requires_sensor_verification"
+    assert result["irrigation_plan"]["gross_application_volume_l"] == 0.0
