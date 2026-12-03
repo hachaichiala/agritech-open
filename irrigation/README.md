@@ -22,6 +22,7 @@ The irrigation package provides engineering calculations and an integrated workf
 - Daily crop-water requirement calculation from ET₀, crop coefficient (Kc), planted area, and application efficiency.
 - Daily sequential irrigation scheduling from user-supplied water volumes, with runtime and available-hours checks.
 - Filter differential-pressure monitoring against manufacturer maintenance thresholds.
+- Irrigation-water ECw salinity and FAO ECw-SAR infiltration-hazard screening.
 - JSON command-line interface.
 
 ## Run a design
@@ -52,29 +53,32 @@ Results depend on accurate site dimensions, internal pipe diameters, emitter spe
 
 The package is under active development. Existing functions and their assumptions are documented in the calculation modules and [HYDRAULIC_METHODS.md](../HYDRAULIC_METHODS.md).
 
-
 NPSH availability is estimated with `calculate_npsh_available`. Provide local atmospheric absolute pressure, water vapor absolute pressure at operating temperature, static suction head, and suction-side losses. Compare the result with the manufacturer's NPSHr at the operating flow. See the calculation documentation for assumptions and input conventions.
-
 
 ### Branched network pipe pressure profile
 
-Each pipe result reports pressure at its upstream and downstream nodes, the
-pressure change across the pipe, elevation change, individual friction and
-local losses, and cumulative friction, local, and total head losses from the
-network root. This supports pipe-by-pipe pressure diagnostics without
-reconstructing the path from node results.
-
+Each pipe result reports pressure at its upstream and downstream nodes, the pressure change across the pipe, elevation change, individual friction and local losses, and cumulative friction, local, and total head losses from the network root. This supports pipe-by-pipe pressure diagnostics without reconstructing the path from node results.
 
 ### Hydraulic and energy grade lines in branched networks
 
 The branched-network result reports the hydraulic grade line at each node as elevation plus pressure head. Each pipe reports hydraulic grade at both ends, velocity head, and energy grade at both ends. Energy grade equals hydraulic grade plus the pipe velocity head, using the same pipe velocity at both endpoints. These values support pressure and energy-profile diagnostics across branches. They describe steady-state conditions and do not model transient flow or add pump energy beyond the supplied root pressure.
 
-
 ### Salinity-aware daily crop irrigation
 
 `plan_daily_irrigation_from_salinity` links daily crop demand, irrigation-water EC, crop salinity tolerance, drip leaching, application efficiency, and sequential sector runtime. Each sector receives one maximum tolerated soil salinity threshold (`crop_max_soil_ec_ds_m_by_sector`). For mixed crops, use the lowest crop threshold as a conservative screening input. The FAO high-frequency drip equation assumes adequate drainage. The workflow does not model soil texture, wetted fraction, groundwater contribution, or spatial salt distribution. Run it with `python -m irrigation salinity-plan input.json`.
 
-
 ### Irrigation-water salinity sensitivity
 
 Use `analyze_salinity_sensitivity` to compare independent daily drip-irrigation plans across a list of measured or hypothetical irrigation-water EC values. The first EC value is the reference. Each scenario reports daily water volume, pump runtime, runtime-capacity fit, and the change from the reference. The summary identifies scenarios exceeding the available daily runtime. This is a sensitivity screen, not a seasonal salt-balance or salinity forecast. The underlying high-frequency drip leaching estimate assumes adequate drainage and does not resolve soil texture, wetted fraction, groundwater, or spatial salt distribution.
+
+### Irrigation-water quality: ECw and SAR
+
+Use `calculate_irrigation_water_quality` to screen irrigation-water salinity and soil-infiltration restriction with the FAO Ayers and Westcot (1985) matrix. Supply `ecw_ds_m` in dS/m at 25°C. To calculate SAR, supply sodium, calcium, and magnesium together in meq/L (equivalent to mmolc/L):
+
+`SAR = Na / sqrt((Ca + Mg) / 2)`
+
+The function evaluates infiltration restriction from ECw and SAR together. If all three ion concentrations are omitted, SAR and infiltration restriction are reported as unassessed. Partial ion data are rejected. SAR values above 40 are rejected because they exceed the published matrix range.
+
+The report separates salinity restriction from infiltration restriction. The function does not assess specific-ion toxicity from Na, Cl, or B, estimate ESP, or derive a leaching recommendation from SAR. The FAO matrix is a screening guideline, not a field-specific infiltration prediction. Interpret results locally, especially under frequent localized drip irrigation.
+
+Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 1. https://www.fao.org/4/T0234e/T0234E01.htm
