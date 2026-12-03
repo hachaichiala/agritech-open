@@ -682,3 +682,45 @@ def test_soil_water_plan_cli_passes_sensor_sector_decisions(monkeypatch, capsys)
         "orchard": "verify_sensor",
     }
     assert '"calendar": []' in capsys.readouterr().out
+
+
+def test_soil_water_plan_cli_maps_sensor_assessments_to_sector_decisions(monkeypatch):
+    captured = {}
+
+    def fake_calendar(**kwargs):
+        captured.update(kwargs)
+        return {"calendar": [], "summary": {}}
+
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_load_payload",
+        lambda source: {
+            "sector_design": {"sectors": [{"name": "wet_block"}]},
+            "soil_water_by_sector": {"wet_block": {}},
+            "available_runtime_hours_per_day": 4.0,
+            "planning_horizon_days": 7,
+            "soil_moisture_assessments_by_sector": {
+                "wet_block": {
+                    "soil_condition": {"status": "above_field_capacity"},
+                    "decision": {"status": "monitor"},
+                },
+            },
+        },
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "plan_irrigation_from_soil_water",
+        lambda **kwargs: {"sectors": [{"name": "wet_block"}]},
+    )
+    monkeypatch.setattr(irrigation_cli, "build_irrigation_calendar", fake_calendar)
+
+    assert irrigation_cli.main(["soil-water-plan", "plan.json"]) == 0
+    assert captured["sensor_based_sector_decisions"] == {"wet_block": "hold"}
+
+
+def test_cli_rejects_both_sensor_decision_input_formats():
+    with pytest.raises(ValueError, match="not both"):
+        irrigation_cli._sensor_decisions_from_payload({
+            "sensor_based_sector_decisions": {"orchard": "irrigate"},
+            "soil_moisture_assessments_by_sector": {},
+        })
