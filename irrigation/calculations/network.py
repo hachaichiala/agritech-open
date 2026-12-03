@@ -179,6 +179,7 @@ def analyze_branched_pipe_network(
             "pressure_head_m": root_head,
             "cumulative_friction_loss_m": 0.0,
             "cumulative_local_loss_m": 0.0,
+            "cumulative_elevation_change_m": 0.0,
         }
     }
     pipe_results = {}
@@ -233,8 +234,12 @@ def analyze_branched_pipe_network(
             cumulative_local = (
                 current_result["cumulative_local_loss_m"] + local
             )
+            cumulative_elevation = (
+                current_result["cumulative_elevation_change_m"] + elevation_change
+            )
             if not all(math.isfinite(value) for value in (
-                total_head_loss, cumulative_friction, cumulative_local
+                total_head_loss, cumulative_friction, cumulative_local,
+                cumulative_elevation,
             )):
                 raise ValueError(
                     f"Calculated cumulative head losses for pipe {pipe_id!r} "
@@ -264,6 +269,7 @@ def analyze_branched_pipe_network(
                 "total_head_loss_m": total_head_loss,
                 "cumulative_friction_loss_m": cumulative_friction,
                 "cumulative_local_loss_m": cumulative_local,
+                "cumulative_elevation_change_m": cumulative_elevation,
                 "cumulative_total_head_loss_m": cumulative_total_loss,
             }
             node_results[child_id] = {
@@ -275,6 +281,7 @@ def analyze_branched_pipe_network(
                 "pressure_head_m": child_head,
                 "cumulative_friction_loss_m": cumulative_friction,
                 "cumulative_local_loss_m": cumulative_local,
+                "cumulative_elevation_change_m": cumulative_elevation,
             }
             queue.append(child_id)
 
