@@ -651,7 +651,7 @@ def test_soil_moisture_cli_returns_fao56_trigger_assessment(monkeypatch, capsys)
     assert '"status": "irrigate"' in output
 
 
-def test_soil_water_plan_cli_passes_sensor_sector_decisions(monkeypatch):
+def test_soil_water_plan_cli_passes_sensor_sector_decisions(monkeypatch, capsys):
     captured = {}
 
     def fake_calendar(**kwargs):
@@ -681,4 +681,4 @@ def test_soil_water_plan_cli_passes_sensor_sector_decisions(monkeypatch):
     assert captured["sensor_based_sector_decisions"] == {
         "orchard": "verify_sensor",
     }
-    assert result["irrigation_calendar"]["calendar"] == []
+    assert '"calendar": []' in capsys.readouterr().out
