@@ -438,3 +438,10 @@ def test_sensor_layer_plan_requires_verification_at_root_zone_wilting_point():
     assert result["decision"]["status"] == "verify_sensor"
     assert result["irrigation_plan"]["status"] == "requires_sensor_verification"
     assert result["irrigation_plan"]["gross_application_volume_l"] == 0.0
+
+
+def test_sensor_assessment_mapper_rejects_empty_mapping():
+    from irrigation.calculations import map_soil_moisture_assessments_to_sector_decisions
+
+    with pytest.raises(ValueError, match="non-empty sector mapping"):
+        map_soil_moisture_assessments_to_sector_decisions({})
