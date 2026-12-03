@@ -18,6 +18,7 @@ from .calculations import (
     design_drip_irrigation_system,
     plan_daily_irrigation_from_crops,
     plan_daily_irrigation_from_weather,
+    plan_daily_irrigation_from_salinity,
     design_irrigation_sectors,
     schedule_irrigation_sectors,
     plan_irrigation_from_soil_water,
@@ -189,6 +190,29 @@ def _run_crop_plan(payload):
     if unknown:
         raise ValueError("Unknown crop-plan fields: " + ", ".join(sorted(unknown)))
     return plan_daily_irrigation_from_crops(**payload)
+
+
+
+
+def _run_salinity_plan(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Salinity-plan input JSON must contain an object.")
+    required = {
+        "sector_design",
+        "crops_by_sector",
+        "et0_mm_day",
+        "irrigation_water_ec_ds_m",
+        "crop_max_soil_ec_ds_m_by_sector",
+        "available_runtime_hours_per_day",
+    }
+    missing = sorted(required - set(payload))
+    if missing:
+        raise ValueError("Missing required salinity-plan fields: " + ", ".join(missing))
+    allowed = required | {"application_efficiency_percent", "effective_rainfall_mm_day"}
+    unknown = set(payload) - allowed
+    if unknown:
+        raise ValueError("Unknown salinity-plan fields: " + ", ".join(sorted(unknown)))
+    return plan_daily_irrigation_from_salinity(**payload)
 
 
 def _run_weather_plan(payload):
@@ -590,6 +614,13 @@ def main(argv=None):
         help="Write the JSON report to this path. Standard output is used by default.",
     )
 
+    salinity_plan_parser = subparsers.add_parser(
+        "salinity-plan",
+        help="Plan daily crop irrigation with FAO high-frequency drip leaching by sector.",
+    )
+    salinity_plan_parser.add_argument("input", help="Path to salinity-plan JSON, or '-' for standard input.")
+    salinity_plan_parser.add_argument("--output", help="Write the JSON report to this path.")
+
     soil_water_plan_parser = subparsers.add_parser(
         "soil-water-plan",
         help="Link designed sector flows to soil-water triggers and a day-by-day irrigation calendar.",
@@ -692,6 +723,8 @@ def main(argv=None):
             result = _run_crop_plan(payload)
         elif args.command == "weather-plan":
             result = _run_weather_plan(payload)
+        elif args.command == "salinity-plan":
+            result = _run_salinity_plan(payload)
         elif args.command == "soil-water-plan":
             result = _run_soil_water_plan(payload)
         elif args.command == "complete-plan":
