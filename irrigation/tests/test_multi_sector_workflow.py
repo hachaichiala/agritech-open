@@ -387,6 +387,10 @@ def test_irrigation_calendar_withholds_all_events_for_sensor_verification_or_dra
     assert result["summary"]["sectors_withheld_by_sensor_decision"] == 2
     assert result["sensor_based_sector_decisions"]["dry_trees"] == "verify_sensor"
     assert result["sensor_based_sector_decisions"]["wet_trees"] == "hold"
+    assert any(
+        "fixed for the planning horizon" in limitation
+        for limitation in result["limitations"]
+    )
 
 
 
