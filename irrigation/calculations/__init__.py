@@ -160,6 +160,7 @@ from .soil_water import (
     plan_irrigation_from_measured_soil_moisture,
     calculate_root_zone_average_vwc,
     plan_irrigation_from_sensor_layers,
+    map_soil_moisture_assessments_to_sector_decisions,
 )
 
 
