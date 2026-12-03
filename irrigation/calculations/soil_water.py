@@ -159,7 +159,7 @@ def assess_soil_moisture_trigger(
         recommendation = "hold_irrigation_and_check_drainage"
     elif measured < wp:
         moisture_condition = "below_wilting_point"
-        recommendation = "irrigate_and_verify_sensor_reading"
+        recommendation = "verify_sensor_and_assess_crop_stress_before_irrigation"
     elif trigger_reached:
         moisture_condition = "irrigation_threshold_reached"
         recommendation = "irrigate"
@@ -193,7 +193,11 @@ def assess_soil_moisture_trigger(
         },
         "decision": {
             "irrigation_trigger_reached": trigger_reached,
-            "status": "irrigate" if trigger_reached else "monitor",
+            "status": (
+                "verify_sensor"
+                if moisture_condition == "below_wilting_point"
+                else "irrigate" if trigger_reached else "monitor"
+            ),
             "recommendation": recommendation,
             "reason": (
                 "Measured root-zone depletion has reached or exceeded RAW."
@@ -247,7 +251,7 @@ def plan_irrigation_from_measured_soil_moisture(
     if lr >= 1:
         raise ValueError("Leaching fraction must be less than 1.")
 
-    should_irrigate = assessment["decision"]["irrigation_trigger_reached"]
+    should_irrigate = assessment["decision"]["status"] == "irrigate"
     net_refill_mm = (
         assessment["soil_water"]["measured_depletion_mm"] if should_irrigate else 0.0
     )
@@ -260,7 +264,13 @@ def plan_irrigation_from_measured_soil_moisture(
     runtime_hours = gross_volume_l / flow
 
     assessment["irrigation_plan"] = {
-        "status": "scheduled" if should_irrigate else "not_due",
+        "status": (
+            "scheduled"
+            if should_irrigate
+            else "requires_sensor_verification"
+            if assessment["decision"]["status"] == "verify_sensor"
+            else "not_due"
+        ),
         "recommendation": assessment["decision"]["recommendation"],
         "net_refill_depth_mm": net_refill_mm,
         "leaching_fraction": lr,

@@ -102,7 +102,8 @@ def test_measured_soil_moisture_reports_depletion_below_wilting_point():
 
     assert result["soil_water"]["measured_depletion_mm"] == pytest.approx(120.0)
     assert result["soil_water"]["depletion_beyond_trigger_mm"] == pytest.approx(75.0)
-    assert result["decision"]["status"] == "irrigate"
+    assert result["decision"]["status"] == "verify_sensor"
+    assert result["decision"]["recommendation"] == "verify_sensor_and_assess_crop_stress_before_irrigation"
 
 
 @pytest.mark.parametrize("measured_vwc", [-0.01, 1.01, float("inf"), float("nan"), True])
@@ -316,3 +317,24 @@ def test_sensor_layer_plan_rejects_incomplete_root_zone_coverage():
             application_efficiency_percent=90.0,
             sector_flow_lph=1000.0,
         )
+
+
+
+def test_below_wilting_point_sensor_reading_does_not_create_normal_irrigation_plan():
+    from irrigation.calculations import plan_irrigation_from_measured_soil_moisture
+
+    result = plan_irrigation_from_measured_soil_moisture(
+        measured_vwc=0.10,
+        field_capacity_vwc=0.30,
+        wilting_point_vwc=0.15,
+        root_depth_m=0.60,
+        depletion_fraction=0.50,
+        irrigated_area_m2=100.0,
+        application_efficiency_percent=90.0,
+        sector_flow_lph=1000.0,
+    )
+
+    assert result["decision"]["status"] == "verify_sensor"
+    assert result["irrigation_plan"]["status"] == "requires_sensor_verification"
+    assert result["irrigation_plan"]["gross_application_volume_l"] == 0.0
+    assert result["irrigation_plan"]["estimated_runtime_hours"] == 0.0
