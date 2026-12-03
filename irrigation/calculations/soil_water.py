@@ -189,6 +189,7 @@ def assess_soil_moisture_trigger(
             "status": moisture_condition,
             "water_above_field_capacity_mm": max(0.0, -signed_depletion_mm),
             "below_wilting_point": measured < wp,
+            "at_or_below_wilting_point": measured <= wp,
             "above_field_capacity": measured > fc,
         },
         "decision": {
@@ -200,7 +201,9 @@ def assess_soil_moisture_trigger(
             ),
             "recommendation": recommendation,
             "reason": (
-                "Measured root-zone depletion has reached or exceeded RAW."
+                "Measured VWC is at or below the wilting point. Verify sensor calibration and assess crop stress."
+                if moisture_condition == "below_wilting_point"
+                else "Measured root-zone depletion has reached or exceeded RAW."
                 if trigger_reached
                 else "Measured root-zone depletion is still below RAW."
             ),
