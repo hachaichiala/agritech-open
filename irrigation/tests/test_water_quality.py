@@ -155,7 +155,7 @@ def test_sprinkler_sodium_does_not_require_calcium_or_magnesium():
     result = calculate_irrigation_water_quality(
         ecw_ds_m=0.5, sodium_meq_l=4.0, irrigation_method="sprinkler"
     )
-    assert result["specific_ion_toxicity"]["sodium"]["restriction"] == "severe"
+    assert result["specific_ion_toxicity"]["sodium"]["restriction"] == "slight_to_moderate"
 
 
 def test_invalid_irrigation_method_is_rejected():
