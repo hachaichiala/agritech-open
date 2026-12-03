@@ -221,7 +221,21 @@ def analyze_branched_pipe_network(
             elevation_change = (
                 node_map[child_id]["elevation_m"] - node_map[current]["elevation_m"]
             )
-            child_head = current_result["pressure_head_m"] - friction - local - elevation_change
+            total_head_loss = friction + local
+            cumulative_friction = (
+                current_result["cumulative_friction_loss_m"] + friction
+            )
+            cumulative_local = (
+                current_result["cumulative_local_loss_m"] + local
+            )
+            if not all(math.isfinite(value) for value in (
+                total_head_loss, cumulative_friction, cumulative_local
+            )):
+                raise ValueError(
+                    f"Calculated cumulative head losses for pipe {pipe_id!r} "
+                    "must be finite."
+                )
+            child_head = current_result["pressure_head_m"] - total_head_loss - elevation_change
             child_pressure = child_head * BAR_PER_M_WATER
             if not math.isfinite(child_pressure) or child_pressure <= 0:
                 raise ValueError(f"Pressure at node {child_id!r} reaches zero or below.")
@@ -232,7 +246,7 @@ def analyze_branched_pipe_network(
                 "velocity_m_s": velocity,
                 "friction_loss_m": friction,
                 "local_loss_m": local,
-                "total_head_loss_m": friction + local,
+                "total_head_loss_m": total_head_loss,
             }
             node_results[child_id] = {
                 "node_id": child_id,
@@ -241,12 +255,8 @@ def analyze_branched_pipe_network(
                 "downstream_demand_lph": downstream_demand[child_id],
                 "pressure_bar": child_pressure,
                 "pressure_head_m": child_head,
-                "cumulative_friction_loss_m": (
-                    current_result["cumulative_friction_loss_m"] + friction
-                ),
-                "cumulative_local_loss_m": (
-                    current_result["cumulative_local_loss_m"] + local
-                ),
+                "cumulative_friction_loss_m": cumulative_friction,
+                "cumulative_local_loss_m": cumulative_local,
             }
             queue.append(child_id)
 
