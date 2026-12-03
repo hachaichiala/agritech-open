@@ -29,12 +29,19 @@ def calculate_irrigation_trigger(
     irrigated_area_m2,
     application_efficiency_percent,
     sector_flow_lph,
+    leaching_fraction=0.0,
 ):
     """
     Estimate irrigation trigger interval and refill runtime from root-zone water.
 
     Volumetric soil-water contents are fractions (m3/m3), not percentages.
     Irrigation is triggered when RAW is depleted and refills that depletion.
+
+    leaching_fraction is the intentional fraction of root-zone infiltrated
+    irrigation water that drains below the root zone. Application efficiency
+    must exclude this intentional leaching water to avoid double counting.
+    The interval is based on crop ET and soil-water depletion; leaching
+    increases the refill depth and runtime, not the depletion interval.
     """
     fc = _positive_finite(field_capacity_vwc, "Field capacity", allow_zero=True)
     wp = _positive_finite(wilting_point_vwc, "Wilting point", allow_zero=True)
@@ -56,17 +63,23 @@ def calculate_irrigation_trigger(
     if efficiency > 100:
         raise ValueError("Application efficiency must not exceed 100 percent.")
     flow = _positive_finite(sector_flow_lph, "Sector flow")
+    lr = _positive_finite(leaching_fraction, "Leaching fraction", allow_zero=True)
+    if lr >= 1:
+        raise ValueError("Leaching fraction must be less than 1.")
 
     taw_mm = 1000.0 * (fc - wp) * root_depth
     raw_mm = p * taw_mm
     interval_days = raw_mm / etc
-    gross_depth_mm = raw_mm / (efficiency / 100.0)
+    root_zone_infiltration_mm = raw_mm / (1.0 - lr)
+    leaching_depth_mm = root_zone_infiltration_mm - raw_mm
+    gross_depth_mm = root_zone_infiltration_mm / (efficiency / 100.0)
     net_volume_l = raw_mm * area
+    root_zone_infiltration_volume_l = root_zone_infiltration_mm * area
     gross_volume_l = gross_depth_mm * area
     runtime_hours = gross_volume_l / flow
 
     return {
-        "method": "FAO56_TAW_RAW_irrigation_trigger",
+        "method": "FAO56_TAW_RAW_irrigation_trigger_with_optional_leaching",
         "soil_water": {
             "field_capacity_vwc": fc,
             "wilting_point_vwc": wp,
@@ -80,9 +93,13 @@ def calculate_irrigation_trigger(
             "crop_et_mm_day": etc,
             "estimated_interval_days": interval_days,
             "net_refill_depth_mm": raw_mm,
+            "leaching_fraction": lr,
+            "intentional_leaching_depth_mm": leaching_depth_mm,
+            "root_zone_infiltration_depth_mm": root_zone_infiltration_mm,
             "gross_application_depth_mm": gross_depth_mm,
             "irrigated_area_m2": area,
             "net_refill_volume_l": net_volume_l,
+            "root_zone_infiltration_volume_l": root_zone_infiltration_volume_l,
             "gross_application_volume_l": gross_volume_l,
             "application_efficiency_percent": efficiency,
             "sector_flow_lph": flow,
@@ -93,7 +110,9 @@ def calculate_irrigation_trigger(
             "The estimate assumes irrigation starts at RAW depletion and refills the root-zone depletion to field capacity.",
             "Soil-water contents, effective root depth, depletion fraction, and crop ET must represent the crop and site.",
             "The calculation assumes uniform soil and root distribution across the entered irrigated area.",
-            "The wetted fraction of drip irrigation, rainfall, runoff, capillary rise, salinity leaching, and deep percolation are not modeled.",
+            "The wetted fraction of drip irrigation, rainfall, runoff, capillary rise, groundwater contribution, and spatial salt redistribution are not modeled.",
+            "The leaching fraction is an explicit user input. The function does not derive it from ECw or crop tolerance.",
+            "Application efficiency must exclude intentional leaching losses; otherwise leaching would be counted twice.",
             "The interval is a planning estimate. Check soil moisture and adjust for field conditions.",
         ],
     }
