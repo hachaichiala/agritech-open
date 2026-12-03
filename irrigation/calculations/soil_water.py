@@ -135,10 +135,11 @@ def assess_soil_moisture_trigger(
     measured = _positive_finite(measured_vwc, "Measured soil-water content", allow_zero=True)
     fc = _positive_finite(field_capacity_vwc, "Field capacity", allow_zero=True)
     wp = _positive_finite(wilting_point_vwc, "Wilting point", allow_zero=True)
-    if measured > 1 or fc > 1 or wp > 1 or fc <= wp:
+    if measured > 1:
+        raise ValueError("Measured soil-water content must not exceed 1.")
+    if fc > 1 or wp > 1 or fc <= wp:
         raise ValueError(
-            "Soil water contents must satisfy 0 <= measured <= 1 and "
-            "0 <= wilting point < field capacity <= 1."
+            "Soil water contents must satisfy 0 <= wilting point < field capacity <= 1."
         )
 
     depth = _positive_finite(root_depth_m, "Root depth")
@@ -152,7 +153,7 @@ def assess_soil_moisture_trigger(
     depletion_mm = max(0.0, signed_depletion_mm)
     remaining_raw_mm = max(0.0, raw_mm - depletion_mm)
     beyond_raw_mm = max(0.0, depletion_mm - raw_mm)
-    trigger_reached = depletion_mm >= raw_mm
+    trigger_reached = depletion_mm >= raw_mm - 1e-9
 
     return {
         "method": "FAO56_measured_root_zone_depletion_vs_RAW",
