@@ -306,8 +306,10 @@ def map_soil_moisture_assessments_to_sector_decisions(assessments_by_sector):
     Below-wilting-point readings map to "verify_sensor". Other decisions
     follow the assessment status: irrigate, monitor, or verify_sensor.
     """
-    if not isinstance(assessments_by_sector, dict):
-        raise ValueError("Soil-moisture assessments must be supplied as a sector mapping.")
+    if not isinstance(assessments_by_sector, dict) or not assessments_by_sector:
+        raise ValueError(
+            "Soil-moisture assessments must be supplied as a non-empty sector mapping."
+        )
 
     decisions = {}
     for name, assessment in assessments_by_sector.items():
