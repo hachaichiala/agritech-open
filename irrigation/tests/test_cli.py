@@ -381,17 +381,21 @@ def test_complete_plan_cli_includes_integrated_decision_summary(monkeypatch, cap
             }],
         },
     )
-    monkeypatch.setattr(
-        irrigation_cli,
-        "build_irrigation_calendar",
-        lambda **kwargs: {
-            "calendar": [{"day": 3, "sectors": [{"name": "trees"}]}],
+    def fake_calendar(**kwargs):
+        return {
+            "calendar": [],
+            "sensor_based_sector_decisions": kwargs["sensor_based_sector_decisions"],
             "summary": {
-                "total_irrigation_events": 1,
+                "total_irrigation_events": 0,
                 "overloaded_days": [],
                 "all_days_fit_available_runtime": True,
             },
-        },
+        }
+
+    monkeypatch.setattr(
+        irrigation_cli,
+        "build_irrigation_calendar",
+        fake_calendar,
     )
     monkeypatch.setattr(
         irrigation_cli,
@@ -405,6 +409,7 @@ def test_complete_plan_cli_includes_integrated_decision_summary(monkeypatch, cap
             "soil_water_by_sector": {"trees": {}},
             "available_runtime_hours_per_day": 6.0,
             "planning_horizon_days": 14,
+            "sensor_based_sector_decisions": {"trees": "hold"},
             "network_pump_parameters": network_parameters,
         },
     )
@@ -414,7 +419,10 @@ def test_complete_plan_cli_includes_integrated_decision_summary(monkeypatch, cap
     assert '"decision_summary"' in output
     assert '"overall_hydraulic_status": "failed"' in output
     assert "Branched network or pump operating-point assessment failed." in output
-    assert '"scheduled_irrigation_days": [' in output
+    assert '"scheduled_irrigation_days": []' in output
+    assert '"sensor_decision": "hold"' in output
+    assert '"irrigation_withheld_by_sensor": true' in output
+    assert '"sectors_withheld_by_sensor_decision": 1' in output
     assert '"network_pump_analysis"' in output
     assert '"network_pump_assessment"' in output
     assert '"operating_flow_m3_s": 0.00025' in output
