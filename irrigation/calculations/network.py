@@ -190,6 +190,23 @@ def analyze_branched_pipe_network(
             pipe = pipe_map[pipe_id]
             flow_lph = downstream_demand[child_id]
             flow_m3_s = flow_lph / LITERS_PER_HOUR_PER_M3_S
+            try:
+                area = math.pi * pipe["diameter_m"] ** 2 / 4.0
+            except OverflowError:
+                raise ValueError(
+                    f"Calculated cross-sectional area for pipe {pipe_id!r} "
+                    "must be finite and positive."
+                ) from None
+            if not math.isfinite(area) or area <= 0:
+                raise ValueError(
+                    f"Calculated cross-sectional area for pipe {pipe_id!r} "
+                    "must be finite and positive."
+                )
+            velocity = flow_m3_s / area
+            if not math.isfinite(velocity):
+                raise ValueError(
+                    f"Calculated velocity for pipe {pipe_id!r} must be finite."
+                )
             friction = calculate_hazen_williams_head_loss(
                 length_m=pipe["length_m"],
                 flow_m3_s=flow_m3_s,
@@ -208,17 +225,6 @@ def analyze_branched_pipe_network(
             child_pressure = child_head * BAR_PER_M_WATER
             if not math.isfinite(child_pressure) or child_pressure <= 0:
                 raise ValueError(f"Pressure at node {child_id!r} reaches zero or below.")
-            area = math.pi * pipe["diameter_m"] ** 2 / 4.0
-            if not math.isfinite(area) or area <= 0:
-                raise ValueError(
-                    f"Calculated cross-sectional area for pipe {pipe_id!r} "
-                    "must be finite and positive."
-                )
-            velocity = flow_m3_s / area
-            if not math.isfinite(velocity):
-                raise ValueError(
-                    f"Calculated velocity for pipe {pipe_id!r} must be finite."
-                )
             pipe_results[pipe_id] = {
                 **pipe,
                 "flow_lph": flow_lph,
