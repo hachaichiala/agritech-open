@@ -549,3 +549,23 @@ def test_integrated_decision_summary_validates_sensor_decision_mapping(mapping, 
 
     with pytest.raises(ValueError, match=message):
         build_irrigation_decision_summary(design, plan, calendar)
+
+
+def test_irrigation_calendar_does_not_count_monitor_when_no_event_is_due_in_horizon():
+    from irrigation.calculations import build_irrigation_calendar
+
+    result = build_irrigation_calendar(
+        soil_water_plan={
+            "sectors": [{
+                "name": "trees",
+                "soil_water_trigger": {"irrigation": {"estimated_interval_days": 10.0}},
+                "estimated_runtime_hours": 1.0,
+            }]
+        },
+        planning_horizon_days=5,
+        available_runtime_hours_per_day=4.0,
+        sensor_based_sector_decisions={"trees": "monitor"},
+    )
+
+    assert result["summary"]["total_irrigation_events"] == 0
+    assert result["summary"]["initial_events_skipped_by_sensor_decision"] == 0
