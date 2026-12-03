@@ -89,6 +89,24 @@ def test_measured_soil_moisture_below_RAW_keeps_monitoring():
     assert result["decision"]["status"] == "monitor"
 
 
+def test_measured_soil_moisture_at_wilting_point_requires_sensor_verification():
+    from irrigation.calculations import assess_soil_moisture_trigger
+
+    result = assess_soil_moisture_trigger(
+        measured_vwc=0.15,
+        field_capacity_vwc=0.30,
+        wilting_point_vwc=0.15,
+        root_depth_m=0.60,
+        depletion_fraction=0.50,
+    )
+
+    assert result["soil_condition"]["status"] == "below_wilting_point"
+    assert result["decision"]["status"] == "verify_sensor"
+    assert result["decision"]["recommendation"] == (
+        "verify_sensor_and_assess_crop_stress_before_irrigation"
+    )
+
+
 def test_measured_soil_moisture_reports_depletion_below_wilting_point():
     from irrigation.calculations import assess_soil_moisture_trigger
 
