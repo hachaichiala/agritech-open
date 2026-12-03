@@ -9,7 +9,7 @@ The irrigation package provides engineering calculations and an integrated workf
 - Flow and emitter discharge calculations.
 - Hazen-Williams pipe and dripline head-loss calculations.
 - Emitter pressure analysis, including pressure-compensating and non-compensating emitters.
-- Manifold flow, segment losses, and lateral take-off pressure.
+- Manifold flow, segment losses, lateral take-off pressure, and per-segment flow/velocity/loss profiles.
 - Irrigation sector hydraulic analysis, including optional manifold takeoff and lateral emitter elevation profiles, plus individual lateral lengths.
 - Current network-geometry scope: one upstream supply pipe feeding an independently analyzed sector. A separate steady-state tree-network function now supports branched pipes with known node demands. Closed-loop networks, pressure-dependent emitter demand, shared-header sector coupling, and simultaneous multi-sector pump hydraulics are not yet modeled.
 - Pipe internal diameter, velocity, pressure rating, and diameter comparison.
