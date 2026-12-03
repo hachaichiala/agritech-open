@@ -335,7 +335,7 @@ def test_irrigation_calendar_rejects_invalid_sensor_decisions_and_unknown_sector
     with pytest.raises(ValueError, match="must be 'irrigate'.*'verify_sensor'.*'hold'"):
         build_irrigation_calendar(
             **arguments,
-            sensor_based_sector_decisions={"trees": "hold"},
+            sensor_based_sector_decisions={"trees": "pause"},
         )
     with pytest.raises(ValueError, match="unknown sectors"):
         build_irrigation_calendar(
