@@ -176,7 +176,7 @@ def test_branched_network_rejects_overflowed_elevation_change():
                 "diameter_m": 0.05,
             }],
             root_node_id="source",
-            root_pressure_bar=1e307,
+            root_pressure_bar=1e306,
         )
 
 
