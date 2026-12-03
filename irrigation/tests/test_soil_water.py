@@ -3,17 +3,23 @@ import pytest
 from irrigation.calculations import calculate_irrigation_trigger
 
 
+def _calculate(**overrides):
+    values = {
+        "field_capacity_vwc": 0.30,
+        "wilting_point_vwc": 0.15,
+        "root_depth_m": 0.60,
+        "depletion_fraction": 0.50,
+        "crop_et_mm_day": 5.0,
+        "irrigated_area_m2": 100.0,
+        "application_efficiency_percent": 90.0,
+        "sector_flow_lph": 1000.0,
+    }
+    values.update(overrides)
+    return calculate_irrigation_trigger(**values)
+
+
 def test_fao56_irrigation_trigger_calculates_interval_refill_and_runtime():
-    result = calculate_irrigation_trigger(
-        field_capacity_vwc=0.30,
-        wilting_point_vwc=0.15,
-        root_depth_m=0.60,
-        depletion_fraction=0.50,
-        crop_et_mm_day=5.0,
-        irrigated_area_m2=100.0,
-        application_efficiency_percent=90.0,
-        sector_flow_lph=1000.0,
-    )
+    result = _calculate()
 
     assert result["soil_water"]["total_available_water_mm"] == pytest.approx(90.0)
     assert result["soil_water"]["readily_available_water_mm"] == pytest.approx(45.0)
@@ -21,3 +27,27 @@ def test_fao56_irrigation_trigger_calculates_interval_refill_and_runtime():
     assert result["irrigation"]["gross_application_depth_mm"] == pytest.approx(50.0)
     assert result["irrigation"]["gross_application_volume_l"] == pytest.approx(5000.0)
     assert result["irrigation"]["estimated_runtime_hours"] == pytest.approx(5.0)
+
+
+def test_leaching_fraction_increases_application_depth_and_runtime():
+    result = _calculate(leaching_fraction=0.20)
+    irrigation = result["irrigation"]
+
+    assert irrigation["estimated_interval_days"] == pytest.approx(9.0)
+    assert irrigation["net_refill_depth_mm"] == pytest.approx(45.0)
+    assert irrigation["intentional_leaching_depth_mm"] == pytest.approx(11.25)
+    assert irrigation["root_zone_infiltration_depth_mm"] == pytest.approx(56.25)
+    assert irrigation["gross_application_depth_mm"] == pytest.approx(62.5)
+    assert irrigation["gross_application_volume_l"] == pytest.approx(6250.0)
+    assert irrigation["estimated_runtime_hours"] == pytest.approx(6.25)
+
+
+@pytest.mark.parametrize("leaching_fraction", [-0.01, 1.0, 1.5, float("inf"), float("nan")])
+def test_invalid_leaching_fraction_is_rejected(leaching_fraction):
+    with pytest.raises(ValueError, match="Leaching fraction"):
+        _calculate(leaching_fraction=leaching_fraction)
+
+
+def test_boolean_leaching_fraction_is_rejected():
+    with pytest.raises(ValueError, match="Leaching fraction"):
+        _calculate(leaching_fraction=True)
