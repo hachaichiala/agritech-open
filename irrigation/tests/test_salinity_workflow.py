@@ -176,7 +176,7 @@ def test_crop_specific_salinity_requires_documented_target_for_unknown_crop():
         )
 
 
-def test_crop_specific_salinity_requires_positive_custom_target_for_unknown_crop():
+def test_crop_specific_salinity_rejects_zero_custom_target_for_unknown_crop():
     with pytest.raises(ValueError, match="greater than zero"):
         plan_daily_irrigation_from_salinity(
             sector_design=_sector_design(),
@@ -185,7 +185,7 @@ def test_crop_specific_salinity_requires_positive_custom_target_for_unknown_crop
                     "name": "mango",
                     "kc": 1.0,
                     "area_m2": 100.0,
-                    "target_ece_ds_m": 2.5,
+                    "target_ece_ds_m": 0.0,
                 }]
             },
             et0_mm_day=5.0,
