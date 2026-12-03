@@ -447,3 +447,37 @@ def test_branched_network_cli_returns_node_pressures_and_sector_supply(monkeypat
     output = capsys.readouterr().out
     assert '"total_network_demand_lph": 1000.0' in output
     assert '"all_sectors_compliant": true' in output
+
+
+
+def test_salinity_plan_cli_returns_leaching_adjusted_sector_schedule(monkeypatch, capsys):
+    captured = {}
+
+    def fake_plan(**kwargs):
+        captured.update(kwargs)
+        return {
+            "daily_irrigation_requirements_l": {"orchard": 694.44},
+            "schedule": {"summary": {"fits_available_runtime": True}},
+        }
+
+    monkeypatch.setattr(
+        irrigation_cli, "plan_daily_irrigation_from_salinity", fake_plan
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_load_payload",
+        lambda source: {
+            "sector_design": {"sectors": [{"name": "orchard"}]},
+            "crops_by_sector": {"orchard": [{"name": "trees", "kc": 1.0, "area_m2": 100.0}]},
+            "et0_mm_day": 5.0,
+            "irrigation_water_ec_ds_m": 1.2,
+            "crop_max_soil_ec_ds_m_by_sector": {"orchard": 3.0},
+            "available_runtime_hours_per_day": 8.0,
+        },
+    )
+
+    assert irrigation_cli.main(["salinity-plan", "salinity.json"]) == 0
+    assert captured["irrigation_water_ec_ds_m"] == 1.2
+    output = capsys.readouterr().out
+    assert '"daily_irrigation_requirements_l"' in output
+    assert '"fits_available_runtime": true' in output

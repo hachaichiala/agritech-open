@@ -68,3 +68,8 @@ reconstructing the path from node results.
 ### Hydraulic and energy grade lines in branched networks
 
 The branched-network result reports the hydraulic grade line at each node as elevation plus pressure head. Each pipe reports hydraulic grade at both ends, velocity head, and energy grade at both ends. Energy grade equals hydraulic grade plus the pipe velocity head, using the same pipe velocity at both endpoints. These values support pressure and energy-profile diagnostics across branches. They describe steady-state conditions and do not model transient flow or add pump energy beyond the supplied root pressure.
+
+
+### Salinity-aware daily crop irrigation
+
+`plan_daily_irrigation_from_salinity` links daily crop demand, irrigation-water EC, crop salinity tolerance, drip leaching, application efficiency, and sequential sector runtime. Each sector receives one maximum tolerated soil salinity threshold (`crop_max_soil_ec_ds_m_by_sector`). For mixed crops, use the lowest crop threshold as a conservative screening input. The FAO high-frequency drip equation assumes adequate drainage. The workflow does not model soil texture, wetted fraction, groundwater contribution, or spatial salt distribution. Run it with `python -m irrigation salinity-plan input.json`.
