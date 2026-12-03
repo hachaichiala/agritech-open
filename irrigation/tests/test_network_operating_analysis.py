@@ -64,6 +64,12 @@ def test_integrates_scaled_branched_network_with_pump_curve():
     assert operating["network_analysis"]["total_network_demand_lph"] == pytest.approx(
         operating["flow_lph"]
     )
+    assert operating["network_analysis"]["root_pressure_bar"] == pytest.approx(
+        operating["available_root_pressure_bar"]
+    )
+    assert operating["required_root_pressure_bar"] == pytest.approx(
+        operating["network_analysis"]["root_pressure_requirement"]["required_root_pressure_bar"]
+    )
     assert operating["recalculated_system_head_m"] > 0
     assert operating["curve_interpolation_residual_m"] == pytest.approx(
         operating["recalculated_system_head_m"] - operating["interpolated_system_head_m"]
