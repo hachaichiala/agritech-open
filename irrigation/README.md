@@ -54,3 +54,12 @@ The package is under active development. Existing functions and their assumption
 
 
 NPSH availability is estimated with `calculate_npsh_available`. Provide local atmospheric absolute pressure, water vapor absolute pressure at operating temperature, static suction head, and suction-side losses. Compare the result with the manufacturer's NPSHr at the operating flow. See the calculation documentation for assumptions and input conventions.
+
+
+### Branched network pipe pressure profile
+
+Each pipe result reports pressure at its upstream and downstream nodes, the
+pressure change across the pipe, elevation change, individual friction and
+local losses, and cumulative friction, local, and total head losses from the
+network root. This supports pipe-by-pipe pressure diagnostics without
+reconstructing the path from node results.
