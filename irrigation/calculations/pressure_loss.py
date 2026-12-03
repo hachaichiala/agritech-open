@@ -108,9 +108,13 @@ def calculate_minor_head_loss(
     if flow_m3_s == 0 or loss_coefficient == 0:
         return 0.0
 
-    area_m2 = math.pi * diameter_m ** 2 / 4.0
-    velocity_m_s = flow_m3_s / area_m2
     try:
+        area_m2 = math.pi * diameter_m ** 2 / 4.0
+        if not math.isfinite(area_m2) or area_m2 <= 0:
+            raise ValueError("Calculated pipe cross-sectional area must be finite and positive.")
+        velocity_m_s = flow_m3_s / area_m2
+        if not math.isfinite(velocity_m_s):
+            raise ValueError("Calculated flow velocity must be finite.")
         head_loss_m = (
             loss_coefficient * velocity_m_s ** 2
             / (2.0 * gravity_m_s2)
