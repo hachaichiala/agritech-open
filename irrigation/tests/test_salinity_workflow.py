@@ -70,13 +70,13 @@ def test_salinity_sensitivity_compares_water_volume_and_runtime_to_first_scenari
         application_efficiency_percent=90.0,
     )
 
-    low, reference, high = result["scenarios"]
-    assert reference["additional_daily_volume_vs_reference_l"] == pytest.approx(0.0)
-    assert reference["additional_runtime_vs_reference_hours"] == pytest.approx(0.0)
-    assert high["daily_irrigation_volume_l"] > reference["daily_irrigation_volume_l"]
-    assert high["daily_runtime_hours"] > reference["daily_runtime_hours"]
+    low, middle, high = result["scenarios"]
+    assert low["additional_daily_volume_vs_reference_l"] == pytest.approx(0.0)
+    assert low["additional_runtime_vs_reference_hours"] == pytest.approx(0.0)
+    assert high["daily_irrigation_volume_l"] > low["daily_irrigation_volume_l"]
+    assert high["daily_runtime_hours"] > low["daily_runtime_hours"]
     assert high["additional_daily_volume_vs_reference_l"] == pytest.approx(
-        high["daily_irrigation_volume_l"] - reference["daily_irrigation_volume_l"]
+        high["daily_irrigation_volume_l"] - low["daily_irrigation_volume_l"]
     )
     assert result["summary"]["maximum_daily_runtime_hours"] == pytest.approx(
         high["daily_runtime_hours"]
