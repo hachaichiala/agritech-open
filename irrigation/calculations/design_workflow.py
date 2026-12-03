@@ -1083,6 +1083,9 @@ def build_irrigation_decision_summary(sector_design, soil_water_plan, irrigation
         "shortest_irrigation_interval_days": soil_summary.get("shortest_estimated_irrigation_interval_days"),
         "longest_irrigation_interval_days": soil_summary.get("longest_estimated_irrigation_interval_days"),
         "total_calendar_events": calendar_summary.get("total_irrigation_events"),
+        "initial_events_skipped_by_sensor_decision": calendar_summary.get(
+            "initial_events_skipped_by_sensor_decision", 0
+        ),
         "sectors_withheld_by_sensor_decision": sum(
             decision in ("verify_sensor", "hold")
             for decision in sensor_decisions.values()
