@@ -282,17 +282,6 @@ def analyze_branched_network_pump_operation(
         scaled_node["demand_lph"] = demand * operating_scale
         operating_nodes.append(scaled_node)
 
-    operating_network = analyze_branched_pipe_network(
-        nodes=operating_nodes,
-        pipes=network_parameters["pipes"],
-        root_node_id=network_parameters["root_node_id"],
-        root_pressure_bar=reference_pressure,
-        hazen_williams_c=network_parameters.get("hazen_williams_c", 150.0),
-        minimum_node_pressure_bar=network_parameters.get("minimum_node_pressure_bar"),
-        maximum_pipe_velocity_m_s=network_parameters.get("maximum_pipe_velocity_m_s"),
-        sector_pressure_requirements=network_parameters["sector_pressure_requirements"],
-    )
-    operating_root_pressure = operating_network["root_pressure_requirement"]["required_root_pressure_bar"]
     operating_friction = calculate_hazen_williams_head_loss(
         length_m=upstream_length,
         flow_m3_s=operating_flow,
@@ -310,6 +299,31 @@ def analyze_branched_network_pump_operation(
             flow_lph=operating_flow_lph,
             components=filtration_components,
         )["total_head_loss_m"]
+
+    pump_head = analysis["operating_point"]["pump_head_m"]
+    available_root_pressure = (
+        pump_head
+        - elevation
+        - operating_friction
+        - operating_local
+        - operating_filtration
+    ) * BAR_PER_M_WATER
+    if not math.isfinite(available_root_pressure) or available_root_pressure <= 0:
+        raise ValueError(
+            "Pump operating point does not provide positive gauge pressure at the network root."
+        )
+
+    operating_network = analyze_branched_pipe_network(
+        nodes=operating_nodes,
+        pipes=network_parameters["pipes"],
+        root_node_id=network_parameters["root_node_id"],
+        root_pressure_bar=available_root_pressure,
+        hazen_williams_c=network_parameters.get("hazen_williams_c", 150.0),
+        minimum_node_pressure_bar=network_parameters.get("minimum_node_pressure_bar"),
+        maximum_pipe_velocity_m_s=network_parameters.get("maximum_pipe_velocity_m_s"),
+        sector_pressure_requirements=network_parameters["sector_pressure_requirements"],
+    )
+    operating_root_pressure = operating_network["root_pressure_requirement"]["required_root_pressure_bar"]
     recalculated_system_head = (
         elevation
         + operating_root_pressure / BAR_PER_M_WATER
@@ -318,7 +332,6 @@ def analyze_branched_network_pump_operation(
         + operating_filtration
     )
     interpolated_system_head = analysis["operating_point"]["system_head_m"]
-    pump_head = analysis["operating_point"]["pump_head_m"]
     operating_criteria = operating_network["hydraulic_criteria"]
     sector_criteria = operating_network["sector_supply_assessment"]
     motor_criteria = analysis.get("motor_power_check")
@@ -415,6 +428,7 @@ def analyze_branched_network_pump_operation(
         "demand_scale_factor": operating_scale,
         "network_analysis": operating_network,
         "required_root_pressure_bar": operating_root_pressure,
+        "available_root_pressure_bar": available_root_pressure,
         "root_pressure_head_m": operating_root_pressure / BAR_PER_M_WATER,
         "upstream_friction_loss_m": operating_friction,
         "upstream_local_loss_m": operating_local,
