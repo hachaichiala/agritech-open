@@ -345,6 +345,6 @@ python -m irrigation soil-water-plan soil_plan.json --output soil_report.json
 
 ## ربط تحليل الشبكة والمضخة بمسار complete-plan
 
-يقبل أمر `complete-plan` قسماً اختيارياً `network_pump_parameters` يحتوي مدخلات `analyze_branched_network_pump_operation` كاملة. عند وجوده، يضيف التقرير نتيجة `network_pump_analysis` وملخصاً في `decision_summary.network_pump_assessment` يتضمن حالة الفحوص، والتدفق والارتفاع عند نقطة التشغيل، ونتيجة NPSH.
+يقبل أمر `complete-plan` قسماً اختيارياً `network_pump_parameters` يحتوي مدخلات `analyze_branched_network_pump_operation` كاملة. عند وجوده، يضيف التقرير نتيجة `network_pump_analysis` وملخصاً في `decision_summary.network_pump_assessment` يتضمن حالة الفحوص، والتدفق والارتفاع عند نقطة التشغيل، ونتيجة NPSH. أضف `sector_name` لتحديد القطاع الذي تمثله الشبكة. عند وجود قطاع واحد يختاره البرنامج تلقائياً، أما مع تعدد القطاعات فيصبح الاسم إلزامياً لأن القطاعات تعمل بالتتابع ولا يجوز جمع تدفقاتها في نقطة تشغيل واحدة. يأخذ تحليل الشبكة بيانات المضخة والكفاءات وبيانات السحب من الأقسام العليا نفسها، ويرفض النسخ المختلفة داخل `network_pump_parameters`. يقارن التقرير تدفق نقطة تشغيل الشبكة بتدفق القطاع المختار ويضيف فحص `selected_sector_flow_match` وفق `flow_match_tolerance_percent`.
 
 هذا الربط تنسيقي ولا يحول تصميم القطاعات إلى شبكة متفرعة تلقائياً. أدخل العقد والأنابيب وطلبات العقد ومتطلبات ضغط القطاعات بصورة مستقلة ومتوافقة مع التصميم. عند غياب القسم الاختياري، لا يتغير مسار complete-plan الحالي.
