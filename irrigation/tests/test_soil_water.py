@@ -101,7 +101,10 @@ def test_measured_soil_moisture_at_wilting_point_requires_sensor_verification():
     )
 
     assert result["soil_condition"]["status"] == "below_wilting_point"
+    assert result["soil_condition"]["below_wilting_point"] is False
+    assert result["soil_condition"]["at_or_below_wilting_point"] is True
     assert result["decision"]["status"] == "verify_sensor"
+    assert "at or below the wilting point" in result["decision"]["reason"].lower()
     assert result["decision"]["recommendation"] == (
         "verify_sensor_and_assess_crop_stress_before_irrigation"
     )
