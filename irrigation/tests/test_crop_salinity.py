@@ -89,7 +89,7 @@ def test_crop_specific_plan_rejects_invalid_crop_threshold():
         ("courgette", "zucchini"),
         ("النَّخِيلُ", "date_palm"),
         ("الـنخيل", "date_palm"),
-        ("آبرتقال", "orange"),
+        ("اَلْبُرْتُقَالُ", "orange"),
         ("ORANGER", "orange"),
         ("pecher", "peach"),
         ("epinard", "spinach"),
