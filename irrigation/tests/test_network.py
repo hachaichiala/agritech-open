@@ -121,7 +121,7 @@ def test_branched_network_rejects_overflowed_root_pressure_head():
             nodes=[{"id": "source"}],
             pipes=[],
             root_node_id="source",
-            root_pressure_bar=1e307,
+            root_pressure_bar=1e308,
         )
 
 
