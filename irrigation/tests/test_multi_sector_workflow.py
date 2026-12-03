@@ -332,7 +332,7 @@ def test_irrigation_calendar_rejects_invalid_sensor_decisions_and_unknown_sector
         "available_runtime_hours_per_day": 4.0,
     }
 
-    with pytest.raises(ValueError, match="must be 'irrigate' or 'monitor'"):
+    with pytest.raises(ValueError, match="must be 'irrigate'.*'verify_sensor'.*'hold'"):
         build_irrigation_calendar(
             **arguments,
             sensor_based_sector_decisions={"trees": "hold"},
@@ -342,3 +342,48 @@ def test_irrigation_calendar_rejects_invalid_sensor_decisions_and_unknown_sector
             **arguments,
             sensor_based_sector_decisions={"unknown": "monitor"},
         )
+
+
+def test_irrigation_calendar_withholds_all_events_for_sensor_verification_or_drainage_hold():
+    from irrigation.calculations import build_irrigation_calendar
+
+    plan = {
+        "sectors": [
+            {
+                "name": "dry_trees",
+                "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.0}},
+                "estimated_runtime_hours": 1.0,
+            },
+            {
+                "name": "wet_trees",
+                "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.0}},
+                "estimated_runtime_hours": 1.0,
+            },
+            {
+                "name": "vegetables",
+                "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.0}},
+                "estimated_runtime_hours": 1.0,
+            },
+        ]
+    }
+
+    result = build_irrigation_calendar(
+        soil_water_plan=plan,
+        planning_horizon_days=6,
+        available_runtime_hours_per_day=4.0,
+        sensor_based_sector_decisions={
+            "dry_trees": "verify_sensor",
+            "wet_trees": "hold",
+            "vegetables": "irrigate",
+        },
+    )
+
+    scheduled_names = {
+        event["name"]
+        for day in result["calendar"]
+        for event in day["sectors"]
+    }
+    assert scheduled_names == {"vegetables"}
+    assert result["summary"]["sectors_withheld_by_sensor_decision"] == 2
+    assert result["sensor_based_sector_decisions"]["dry_trees"] == "verify_sensor"
+    assert result["sensor_based_sector_decisions"]["wet_trees"] == "hold"

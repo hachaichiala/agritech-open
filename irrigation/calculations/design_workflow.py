@@ -727,9 +727,9 @@ def build_irrigation_calendar(
     Each sector is scheduled independently on the first whole day on or
     after each multiple of its estimated interval. Optional first-day choices
     advance a sector's schedule phase without delaying its default due day.
-    Optional sensor decisions map sector names to "irrigate" or "monitor".
-    A "monitor" decision skips only the first pending event. Later events retain
-    their original interval phase, so a skipped event does not reset the cycle.
+    Sensor decisions accept "irrigate", "monitor", "verify_sensor", or "hold".
+    "monitor" skips only the first pending event. "verify_sensor" and "hold"
+    withhold all events for the planning horizon until a new assessment.
     Irrigation events are not split or shifted to hide daily runtime overloads.
     """
     if not isinstance(soil_water_plan, dict):
@@ -762,11 +762,11 @@ def build_irrigation_calendar(
     invalid_decisions = {
         name: decision
         for name, decision in sensor_based_sector_decisions.items()
-        if decision not in ("irrigate", "monitor")
+        if decision not in ("irrigate", "monitor", "verify_sensor", "hold")
     }
     if invalid_decisions:
         raise ValueError(
-            "Sensor-based sector decisions must be 'irrigate' or 'monitor'."
+            "Sensor-based sector decisions must be 'irrigate', 'monitor', 'verify_sensor', or 'hold'."
         )
 
     daily = {
@@ -813,6 +813,8 @@ def build_irrigation_calendar(
         normalized_first_days[name] = first_day
 
         sensor_decision = sensor_based_sector_decisions.get(name, "irrigate")
+        if sensor_decision in ("verify_sensor", "hold"):
+            continue
         occurrence = 1
         while math.ceil(occurrence * interval - 1e-12) + phase_shift_days <= planning_horizon_days:
             if occurrence == 1 and sensor_decision == "monitor":
@@ -873,6 +875,10 @@ def build_irrigation_calendar(
             "total_irrigation_events": total_events,
             "initial_events_skipped_by_sensor_decision": sum(
                 decision == "monitor"
+                for decision in sensor_based_sector_decisions.values()
+            ),
+            "sectors_withheld_by_sensor_decision": sum(
+                decision in ("verify_sensor", "hold")
                 for decision in sensor_based_sector_decisions.values()
             ),
             "days_with_irrigation": sum(bool(day["sectors"]) for day in calendar),
