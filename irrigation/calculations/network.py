@@ -167,6 +167,8 @@ def analyze_branched_pipe_network(
 
     root_elevation = node_map[root_node_id]["elevation_m"]
     root_head = root_pressure / BAR_PER_M_WATER
+    if not math.isfinite(root_head):
+        raise ValueError("Calculated root pressure head must be finite.")
     node_results = {
         root_node_id: {
             "node_id": root_node_id,
@@ -188,6 +190,23 @@ def analyze_branched_pipe_network(
             pipe = pipe_map[pipe_id]
             flow_lph = downstream_demand[child_id]
             flow_m3_s = flow_lph / LITERS_PER_HOUR_PER_M3_S
+            try:
+                area = math.pi * pipe["diameter_m"] ** 2 / 4.0
+            except OverflowError:
+                raise ValueError(
+                    f"Calculated cross-sectional area for pipe {pipe_id!r} "
+                    "must be finite and positive."
+                ) from None
+            if not math.isfinite(area) or area <= 0:
+                raise ValueError(
+                    f"Calculated cross-sectional area for pipe {pipe_id!r} "
+                    "must be finite and positive."
+                )
+            velocity = flow_m3_s / area
+            if not math.isfinite(velocity):
+                raise ValueError(
+                    f"Calculated velocity for pipe {pipe_id!r} must be finite."
+                )
             friction = calculate_hazen_williams_head_loss(
                 length_m=pipe["length_m"],
                 flow_m3_s=flow_m3_s,
@@ -202,12 +221,29 @@ def analyze_branched_pipe_network(
             elevation_change = (
                 node_map[child_id]["elevation_m"] - node_map[current]["elevation_m"]
             )
-            child_head = current_result["pressure_head_m"] - friction - local - elevation_change
+            if not math.isfinite(elevation_change):
+                raise ValueError(
+                    f"Calculated elevation change for pipe {pipe_id!r} "
+                    "must be finite."
+                )
+            total_head_loss = friction + local
+            cumulative_friction = (
+                current_result["cumulative_friction_loss_m"] + friction
+            )
+            cumulative_local = (
+                current_result["cumulative_local_loss_m"] + local
+            )
+            if not all(math.isfinite(value) for value in (
+                total_head_loss, cumulative_friction, cumulative_local
+            )):
+                raise ValueError(
+                    f"Calculated cumulative head losses for pipe {pipe_id!r} "
+                    "must be finite."
+                )
+            child_head = current_result["pressure_head_m"] - total_head_loss - elevation_change
             child_pressure = child_head * BAR_PER_M_WATER
             if not math.isfinite(child_pressure) or child_pressure <= 0:
                 raise ValueError(f"Pressure at node {child_id!r} reaches zero or below.")
-            area = math.pi * pipe["diameter_m"] ** 2 / 4.0
-            velocity = flow_m3_s / area
             pipe_results[pipe_id] = {
                 **pipe,
                 "flow_lph": flow_lph,
@@ -215,7 +251,7 @@ def analyze_branched_pipe_network(
                 "velocity_m_s": velocity,
                 "friction_loss_m": friction,
                 "local_loss_m": local,
-                "total_head_loss_m": friction + local,
+                "total_head_loss_m": total_head_loss,
             }
             node_results[child_id] = {
                 "node_id": child_id,
@@ -224,12 +260,8 @@ def analyze_branched_pipe_network(
                 "downstream_demand_lph": downstream_demand[child_id],
                 "pressure_bar": child_pressure,
                 "pressure_head_m": child_head,
-                "cumulative_friction_loss_m": (
-                    current_result["cumulative_friction_loss_m"] + friction
-                ),
-                "cumulative_local_loss_m": (
-                    current_result["cumulative_local_loss_m"] + local
-                ),
+                "cumulative_friction_loss_m": cumulative_friction,
+                "cumulative_local_loss_m": cumulative_local,
             }
             queue.append(child_id)
 
@@ -287,16 +319,21 @@ def analyze_branched_pipe_network(
         )
         if sector_assessments else None
     )
+    root_pressure_margin = None
+    if governing_sector is not None:
+        root_pressure_margin = (
+            root_pressure - governing_sector["required_root_pressure_bar"]
+        )
+        if not math.isfinite(root_pressure_margin):
+            raise ValueError("Calculated root pressure margin must be finite.")
+
     root_pressure_requirement = {
         "current_root_pressure_bar": root_pressure,
         "required_root_pressure_bar": (
             governing_sector["required_root_pressure_bar"]
             if governing_sector else None
         ),
-        "pressure_margin_bar": (
-            root_pressure - governing_sector["required_root_pressure_bar"]
-            if governing_sector else None
-        ),
+        "pressure_margin_bar": root_pressure_margin,
         "governing_sector": (
             governing_sector["name"] if governing_sector else None
         ),

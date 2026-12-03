@@ -235,3 +235,12 @@ def test_hazen_williams_loss_follows_inverse_coefficient_exponent(
     expected_ratio = (new_coefficient / base_coefficient) ** -1.852
     assert changed == pytest.approx(base * expected_ratio)
 
+
+@pytest.mark.parametrize("diameter", [1e-200, 1e200])
+def test_minor_head_loss_rejects_unrepresentable_pipe_area(diameter):
+    with pytest.raises(ValueError, match="area|finite"):
+        calculate_minor_head_loss(
+            flow_m3_s=0.001,
+            diameter_m=diameter,
+            loss_coefficient=1.0,
+        )

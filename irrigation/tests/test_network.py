@@ -77,3 +77,121 @@ def test_branched_network_balances_downstream_demands_and_node_pressures():
         2.5 - governing["required_root_pressure_bar"]
     )
     assert source_requirement["all_sector_requirements_met"] is True
+
+
+
+def test_branched_network_rejects_underflowed_pipe_area():
+    with pytest.raises(ValueError, match="cross-sectional area"):
+        analyze_branched_pipe_network(
+            nodes=[{"id": "source"}, {"id": "outlet"}],
+            pipes=[{
+                "id": "tiny_pipe",
+                "from_node": "source",
+                "to_node": "outlet",
+                "length_m": 0.0,
+                "diameter_m": 1e-200,
+            }],
+            root_node_id="source",
+            root_pressure_bar=2.0,
+        )
+
+
+def test_branched_network_rejects_overflowed_root_pressure_head():
+    with pytest.raises(ValueError, match="root pressure head"):
+        analyze_branched_pipe_network(
+            nodes=[{"id": "source"}],
+            pipes=[],
+            root_node_id="source",
+            root_pressure_bar=1e308,
+        )
+
+
+@pytest.mark.parametrize("diameter", [1e-200, 1e200])
+def test_branched_network_rejects_pipe_area_outside_finite_range(diameter):
+    with pytest.raises(ValueError, match="cross-sectional area"):
+        analyze_branched_pipe_network(
+            nodes=[
+                {"id": "source"},
+                {"id": "outlet", "demand_lph": 100.0},
+            ],
+            pipes=[{
+                "id": "extreme_pipe",
+                "from_node": "source",
+                "to_node": "outlet",
+                "length_m": 0.0,
+                "diameter_m": diameter,
+                "local_loss_coefficient": 1.0,
+            }],
+            root_node_id="source",
+            root_pressure_bar=2.0,
+        )
+
+
+def test_branched_network_rejects_overflowed_elevation_change():
+    with pytest.raises(ValueError, match="elevation change"):
+        analyze_branched_pipe_network(
+            nodes=[
+                {"id": "source", "elevation_m": 1e308},
+                {"id": "outlet", "elevation_m": -1e308, "demand_lph": 1.0},
+            ],
+            pipes=[{
+                "id": "main",
+                "from_node": "source",
+                "to_node": "outlet",
+                "length_m": 0.0,
+                "diameter_m": 0.05,
+            }],
+            root_node_id="source",
+            root_pressure_bar=1e307,
+        )
+
+
+def test_branched_network_rejects_overflowed_cumulative_head_loss(monkeypatch):
+    from irrigation.calculations import network
+
+    monkeypatch.setattr(
+        network, "calculate_hazen_williams_head_loss", lambda **kwargs: 1e308
+    )
+    monkeypatch.setattr(
+        network, "calculate_minor_head_loss", lambda **kwargs: 0.0
+    )
+
+    with pytest.raises(ValueError, match="cumulative head losses"):
+        analyze_branched_pipe_network(
+            nodes=[
+                {"id": "source", "elevation_m": 1e308},
+                {"id": "middle", "elevation_m": 0.0},
+                {"id": "outlet", "elevation_m": -1e308, "demand_lph": 1.0},
+            ],
+            pipes=[
+                {
+                    "id": "first", "from_node": "source", "to_node": "middle",
+                    "length_m": 1.0, "diameter_m": 0.05,
+                },
+                {
+                    "id": "second", "from_node": "middle", "to_node": "outlet",
+                    "length_m": 1.0, "diameter_m": 0.05,
+                },
+            ],
+            root_node_id="source",
+            root_pressure_bar=1e305,
+        )
+
+
+def test_branched_network_rejects_overflowed_downstream_demand():
+    with pytest.raises(ValueError, match="downstream demand"):
+        analyze_branched_pipe_network(
+            nodes=[
+                {"id": "source", "demand_lph": 1e308},
+                {"id": "outlet", "demand_lph": 1e308},
+            ],
+            pipes=[{
+                "id": "main",
+                "from_node": "source",
+                "to_node": "outlet",
+                "length_m": 0.0,
+                "diameter_m": 0.05,
+            }],
+            root_node_id="source",
+            root_pressure_bar=2.0,
+        )
