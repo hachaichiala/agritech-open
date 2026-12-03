@@ -1054,6 +1054,12 @@ def build_irrigation_decision_summary(sector_design, soil_water_plan, irrigation
         warnings.append("Calendar overload on day(s): " + ", ".join(map(str, overloaded_days)) + ".")
     if not calendar_summary.get("all_days_fit_available_runtime", True):
         warnings.append("One or more calendar days exceed the available runtime.")
+    if any(decision == "verify_sensor" for decision in sensor_decisions.values()):
+        warnings.append("Sensor verification is required before irrigation in one or more sectors.")
+    if any(decision == "hold" for decision in sensor_decisions.values()):
+        warnings.append("Irrigation is on hold in one or more sectors pending drainage review.")
+    if any(decision == "monitor" for decision in sensor_decisions.values()):
+        warnings.append("One or more sectors skipped their first due event for soil-moisture monitoring.")
 
     return {
         "overall_hydraulic_status": overall_status,
