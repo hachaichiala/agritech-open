@@ -391,6 +391,7 @@ def test_complete_plan_cli_includes_integrated_decision_summary(monkeypatch, cap
             "sectors": [{"name": "trees", "sector_parameters": {}}],
             "upstream_system_parameters": {},
             "pump_data": {},
+            "motor_efficiency_percent": 80.0,
             "pressure_range": {"minimum_bar": 1.0, "maximum_bar": 3.0},
             "soil_water_by_sector": {"trees": {}},
             "available_runtime_hours_per_day": 6.0,
