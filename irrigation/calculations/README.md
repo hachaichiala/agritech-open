@@ -387,3 +387,8 @@ For sprinkler sodium screening, sodium may be supplied without calcium and magne
 These are general FAO screening categories for sensitive crops, not crop-specific toxicity predictions. FAO notes greater sensitivity among perennial tree crops and possible foliar uptake of sodium and chloride under overhead sprinkling, particularly in low humidity. Crop-specific tolerance data and local field conditions take precedence. The general guidelines assume conventional surface or sprinkler irrigation and require special interpretation for localized drip systems.
 
 Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 1 and related crop tolerance tables. https://www.fao.org/4/T0234e/T0234E01.htm
+
+
+## Localized drip irrigation
+
+Pass `irrigation_method="drip"` to avoid applying conventional surface/sprinkler thresholds as validated localized-drip predictions. ECw and SAR are still reported, but the FAO ECw-SAR infiltration classification and sodium/chloride toxicity classifications are returned as unassessed. The general boron screening band remains available and is not crop-specific. For drip, base decisions on root-zone soil salinity, wetting geometry, drainage, leaching fraction, and crop-specific tolerance.

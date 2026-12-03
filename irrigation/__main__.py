@@ -638,7 +638,7 @@ def main(argv=None):
 
     water_quality_parser = subparsers.add_parser(
         "water-quality",
-        help="Assess irrigation-water ECw salinity and FAO ECw-SAR infiltration hazards.",
+        help="Assess irrigation-water salinity, SAR, and method-specific ion hazards.",
     )
     water_quality_parser.add_argument("input", help="Path to water-quality JSON, or '-' for standard input.")
     water_quality_parser.add_argument("--output", help="Write the JSON report to this path.")

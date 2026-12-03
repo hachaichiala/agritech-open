@@ -100,3 +100,10 @@ The input requires `ecw_ds_m` in dS/m at 25°C. Add all three ion concentrations
 The water-quality assessment also reports FAO screening categories for sodium, chloride, and boron. Select `irrigation_method` as `surface` or `sprinkler`. For surface irrigation, sodium toxicity uses SAR and chloride uses meq/L. For sprinkler irrigation, sodium and chloride use their concentrations in meq/L because foliar absorption is a separate exposure route. Boron uses mg/L for either method.
 
 These general categories are intended for sensitive crops and do not replace crop-specific tolerance data. Perennial fruit trees are often more sensitive than annual crops. Sprinkler foliar injury also depends on humidity, leaf wetting, crop sensitivity, and exposure. The FAO table assumes conventional surface or sprinkler irrigation. Do not apply its thresholds as a validated prediction for frequent localized drip irrigation. Supply measured laboratory concentrations; omitted ions remain unassessed.
+
+
+### Localized drip irrigation interpretation
+
+Set `irrigation_method` to `drip` for localized drip systems. The report still calculates ECw salinity screening and SAR when the required cations are supplied, but it does not apply the conventional FAO ECw-SAR infiltration matrix or surface/sprinkler sodium and chloride toxicity bands as validated drip predictions. Those classifications remain unassessed. Boron retains a general screening category, which still requires crop-specific interpretation.
+
+For drip systems, assess root-zone soil salinity, emitter wetting geometry, drainage, leaching fraction, and crop-specific ion tolerance through soil and water measurements. Do not interpret the ECw category alone as a drip-system operating decision.

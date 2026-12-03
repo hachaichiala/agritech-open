@@ -161,7 +161,7 @@ def test_sprinkler_sodium_does_not_require_calcium_or_magnesium():
 def test_invalid_irrigation_method_is_rejected():
     with pytest.raises(ValueError, match="irrigation_method"):
         calculate_irrigation_water_quality(
-            ecw_ds_m=0.5, irrigation_method="drip"
+            ecw_ds_m=0.5, irrigation_method="subsurface"
         )
 
 
@@ -189,3 +189,35 @@ def test_sprinkler_foliar_restriction_has_no_severe_band_in_fao_table():
     toxicity = result["specific_ion_toxicity"]
     assert toxicity["sodium"]["restriction"] == "slight_to_moderate"
     assert toxicity["chloride"]["restriction"] == "slight_to_moderate"
+
+
+def test_drip_method_does_not_apply_surface_or_sprinkler_ion_thresholds():
+    result = calculate_irrigation_water_quality(
+        ecw_ds_m=1.2,
+        sodium_meq_l=8.0,
+        calcium_meq_l=2.0,
+        magnesium_meq_l=2.0,
+        chloride_meq_l=6.0,
+        boron_mg_l=0.5,
+        irrigation_method="drip",
+    )
+    assert result["sar"] == pytest.approx(8.0 / math.sqrt(2.0))
+    assert result["salinity_restriction"] == "slight_to_moderate"
+    assert result["salinity_assessment_basis"] == (
+        "fao_general_screening_requires_local_interpretation_for_drip"
+    )
+    assert result["infiltration_restriction"] is None
+    assert result["infiltration_assessment_basis"] == (
+        "not_assessed_fao_matrix_not_validated_for_localized_drip"
+    )
+    ions = result["specific_ion_toxicity"]
+    assert ions["sodium"]["restriction"] is None
+    assert ions["chloride"]["restriction"] is None
+    assert ions["boron"]["restriction"] == "none"
+
+
+def test_drip_method_rejects_unknown_method_values():
+    with pytest.raises(ValueError, match="surface.*sprinkler.*drip"):
+        calculate_irrigation_water_quality(
+            ecw_ds_m=0.5, irrigation_method="subsurface"
+        )
