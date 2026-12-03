@@ -245,7 +245,7 @@ def test_irrigation_calendar_advances_sector_phase_to_stagger_events():
         for sector in plan["sectors"]
     }
     assert scheduled == {"trees": [1, 3], "vegetables": [2, 4]}
-    assert result["summary"]["first_irrigation_day_by_sector"] == {
+    assert result["first_irrigation_day_by_sector"] == {
         "trees": 1,
         "vegetables": 2,
     }
