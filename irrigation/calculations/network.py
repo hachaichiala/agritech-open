@@ -16,6 +16,7 @@ from .pressure_loss import calculate_hazen_williams_head_loss, calculate_minor_h
 
 BAR_PER_M_WATER = 0.0980665
 LITERS_PER_HOUR_PER_M3_S = 3_600_000.0
+GRAVITY_M_S2 = 9.80665
 
 
 def _finite(value, name):
@@ -169,6 +170,9 @@ def analyze_branched_pipe_network(
     root_head = root_pressure / BAR_PER_M_WATER
     if not math.isfinite(root_head):
         raise ValueError("Calculated root pressure head must be finite.")
+    root_hgl = root_elevation + root_head
+    if not math.isfinite(root_hgl):
+        raise ValueError("Calculated root hydraulic grade line must be finite.")
     node_results = {
         root_node_id: {
             "node_id": root_node_id,
@@ -177,6 +181,7 @@ def analyze_branched_pipe_network(
             "downstream_demand_lph": downstream_demand[root_node_id],
             "pressure_bar": root_pressure,
             "pressure_head_m": root_head,
+            "hydraulic_grade_line_m": root_hgl,
             "cumulative_friction_loss_m": 0.0,
             "cumulative_local_loss_m": 0.0,
             "cumulative_elevation_change_m": 0.0,
@@ -207,6 +212,11 @@ def analyze_branched_pipe_network(
             if not math.isfinite(velocity):
                 raise ValueError(
                     f"Calculated velocity for pipe {pipe_id!r} must be finite."
+                )
+            velocity_head = velocity * velocity / (2.0 * GRAVITY_M_S2)
+            if not math.isfinite(velocity_head):
+                raise ValueError(
+                    f"Calculated velocity head for pipe {pipe_id!r} must be finite."
                 )
             friction = calculate_hazen_williams_head_loss(
                 length_m=pipe["length_m"],
@@ -247,6 +257,14 @@ def analyze_branched_pipe_network(
                 )
             child_head = current_result["pressure_head_m"] - total_head_loss - elevation_change
             child_pressure = child_head * BAR_PER_M_WATER
+            child_hgl = node_map[child_id]["elevation_m"] + child_head
+            from_hgl = current_result["hydraulic_grade_line_m"]
+            from_egl = from_hgl + velocity_head
+            to_egl = child_hgl + velocity_head
+            if not all(math.isfinite(value) for value in (child_hgl, from_egl, to_egl)):
+                raise ValueError(
+                    f"Calculated grade line for pipe {pipe_id!r} must be finite."
+                )
             if not math.isfinite(child_pressure) or child_pressure <= 0:
                 raise ValueError(f"Pressure at node {child_id!r} reaches zero or below.")
             cumulative_total_loss = cumulative_friction + cumulative_local
@@ -260,6 +278,11 @@ def analyze_branched_pipe_network(
                 "flow_lph": flow_lph,
                 "flow_m3_s": flow_m3_s,
                 "velocity_m_s": velocity,
+                "velocity_head_m": velocity_head,
+                "from_hydraulic_grade_line_m": from_hgl,
+                "to_hydraulic_grade_line_m": child_hgl,
+                "from_energy_grade_line_m": from_egl,
+                "to_energy_grade_line_m": to_egl,
                 "from_pressure_bar": current_result["pressure_bar"],
                 "to_pressure_bar": child_pressure,
                 "pressure_change_bar": child_pressure - current_result["pressure_bar"],
@@ -279,6 +302,7 @@ def analyze_branched_pipe_network(
                 "downstream_demand_lph": downstream_demand[child_id],
                 "pressure_bar": child_pressure,
                 "pressure_head_m": child_head,
+                "hydraulic_grade_line_m": child_hgl,
                 "cumulative_friction_loss_m": cumulative_friction,
                 "cumulative_local_loss_m": cumulative_local,
                 "cumulative_elevation_change_m": cumulative_elevation,
@@ -401,6 +425,7 @@ def analyze_branched_pipe_network(
             "Each pipe flow equals the sum of all downstream node demands.",
             "Hazen-Williams friction and K-factor local losses are calculated for each pipe.",
             "Node pressure accounts for cumulative pipe losses and elevation changes.",
+            "Hydraulic and energy grade lines are reported per node and pipe; pipe energy grade uses the pipe velocity head at both ends.",
             "Closed loops, pressure-dependent emitter discharge, valves, and pump operating points are not solved.",
         ],
     }
