@@ -32,6 +32,7 @@ from .calculations import (
     analyze_branched_network_pump_operation,
     calculate_irrigation_water_quality,
     calculate_crop_specific_drip_leaching_plan,
+    map_soil_moisture_assessments_to_sector_decisions,
 )
 
 
@@ -303,6 +304,19 @@ def _run_weather_plan(payload):
 
 
 
+
+def _sensor_decisions_from_payload(payload):
+    explicit = payload.get("sensor_based_sector_decisions")
+    assessments = payload.get("soil_moisture_assessments_by_sector")
+    if explicit is not None and assessments is not None:
+        raise ValueError(
+            "Provide sensor_based_sector_decisions or soil_moisture_assessments_by_sector, not both."
+        )
+    if assessments is not None:
+        return map_soil_moisture_assessments_to_sector_decisions(assessments)
+    return explicit
+
+
 def _run_soil_water_plan(payload):
     if not isinstance(payload, dict):
         raise ValueError("Soil-water-plan input JSON must contain an object.")
@@ -315,7 +329,7 @@ def _run_soil_water_plan(payload):
     missing = sorted(required - set(payload))
     if missing:
         raise ValueError("Missing required soil-water-plan fields: " + ", ".join(missing))
-    optional = {"first_irrigation_day_by_sector", "sensor_based_sector_decisions"}
+    optional = {"first_irrigation_day_by_sector", "sensor_based_sector_decisions", "soil_moisture_assessments_by_sector"}
     unknown = set(payload) - required - optional
     if unknown:
         raise ValueError("Unknown soil-water-plan fields: " + ", ".join(sorted(unknown)))
@@ -329,7 +343,7 @@ def _run_soil_water_plan(payload):
         planning_horizon_days=payload["planning_horizon_days"],
         available_runtime_hours_per_day=payload["available_runtime_hours_per_day"],
         first_irrigation_day_by_sector=payload.get("first_irrigation_day_by_sector"),
-        sensor_based_sector_decisions=payload.get("sensor_based_sector_decisions"),
+        sensor_based_sector_decisions=_sensor_decisions_from_payload(payload),
     )
     return {
         "soil_water_plan": plan,
@@ -365,6 +379,7 @@ def _run_complete_plan(payload):
         "network_pump_parameters",
         "first_irrigation_day_by_sector",
         "sensor_based_sector_decisions",
+        "soil_moisture_assessments_by_sector",
     }
     unknown = set(payload) - allowed
     if unknown:
