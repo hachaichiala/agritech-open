@@ -922,12 +922,15 @@ def build_irrigation_decision_summary(sector_design, soil_water_plan, irrigation
     designed = sector_design.get("sectors")
     planned = soil_water_plan.get("sectors")
     calendar_days = irrigation_calendar.get("calendar")
+    sensor_decisions = irrigation_calendar.get("sensor_based_sector_decisions", {})
     if not isinstance(designed, list) or not designed:
         raise ValueError("Sector design must contain a non-empty sectors list.")
     if not isinstance(planned, list) or not planned:
         raise ValueError("Soil-water plan must contain a non-empty sectors list.")
     if not isinstance(calendar_days, list):
         raise ValueError("Irrigation calendar must contain a calendar list.")
+    if not isinstance(sensor_decisions, dict):
+        raise ValueError("Irrigation calendar sensor decisions must be a sector mapping.")
 
     planned_by_name = {}
     for item in planned:
@@ -999,6 +1002,10 @@ def build_irrigation_decision_summary(sector_design, soil_water_plan, irrigation
             "estimated_refill_volume_l": trigger.get("gross_application_volume_l"),
             "estimated_runtime_hours": planned_item.get("estimated_runtime_hours"),
             "estimated_interval_days": trigger.get("estimated_interval_days"),
+            "sensor_decision": sensor_decisions.get(name, "irrigate"),
+            "irrigation_withheld_by_sensor": sensor_decisions.get(name, "irrigate") in (
+                "verify_sensor", "hold"
+            ),
             "scheduled_irrigation_days": events_by_sector.get(name, []),
         })
 
@@ -1049,6 +1056,13 @@ def build_irrigation_decision_summary(sector_design, soil_water_plan, irrigation
         "shortest_irrigation_interval_days": soil_summary.get("shortest_estimated_irrigation_interval_days"),
         "longest_irrigation_interval_days": soil_summary.get("longest_estimated_irrigation_interval_days"),
         "total_calendar_events": calendar_summary.get("total_irrigation_events"),
+        "sectors_withheld_by_sensor_decision": sum(
+            decision in ("verify_sensor", "hold")
+            for decision in sensor_decisions.values()
+        ),
+        "sectors_monitoring_by_sensor_decision": sum(
+            decision == "monitor" for decision in sensor_decisions.values()
+        ),
         "overloaded_days": overloaded_days,
         "sectors": rows,
         "warnings": warnings,
