@@ -372,3 +372,18 @@ python -m irrigation soil-water-plan soil_plan.json --output soil_report.json
 إذا غابت تراكيز الأيونات الثلاثة، تعرض الدالة SAR وخطر التسلل كغير مقيمين. ترفض البيانات الجزئية والقيم التي تتجاوز SAR=40، وهو الحد الأعلى للمصفوفة المنشورة. يفصل التقرير بين خطر الملوحة وخطر التسلل. لا يقيس سمية Na أو Cl أو B، ولا يقدر ESP، ولا يصدر توصية غسيل بناءً على SAR. هذه مصفوفة فرز عامة وليست تنبؤاً بالتسلل الحقلي، ويجب تفسيرها محلياً خصوصاً مع الري بالتنقيط المتكرر.
 
 المرجع: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 1. https://www.fao.org/4/T0234e/T0234E01.htm
+
+
+## Specific-ion toxicity screening
+
+`calculate_irrigation_water_quality` accepts optional `chloride_meq_l`, `boron_mg_l`, and `irrigation_method` fields. The method is `surface` by default or `sprinkler`.
+
+- Surface irrigation: sodium toxicity is screened with SAR (<3 none, 3-9 slight to moderate, >9 severe). Chloride uses meq/L (<4 none, 4-10 slight to moderate, >10 severe).
+- Sprinkler irrigation: sodium and chloride each use meq/L. Values below 3 are in the no-restriction band and values above 3 are in the restriction band. Since the FAO table does not specify the exact 3 meq/L boundary, the implementation assigns exactly 3 to slight-to-moderate as a cautious boundary convention.
+- Boron uses mg/L (<0.7 none, 0.7-3.0 slight to moderate, >3.0 severe).
+
+For sprinkler sodium screening, sodium may be supplied without calcium and magnesium. SAR and infiltration remain unassessed unless all three cations are supplied. Surface sodium toxicity also remains unassessed without SAR. Missing chloride or boron values remain unassessed.
+
+These are general FAO screening categories for sensitive crops, not crop-specific toxicity predictions. FAO notes greater sensitivity among perennial tree crops and possible foliar uptake of sodium and chloride under overhead sprinkling, particularly in low humidity. Crop-specific tolerance data and local field conditions take precedence. The general guidelines assume conventional surface or sprinkler irrigation and require special interpretation for localized drip systems.
+
+Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 1 and related crop tolerance tables. https://www.fao.org/4/T0234e/T0234E01.htm
