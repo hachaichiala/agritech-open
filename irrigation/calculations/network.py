@@ -314,16 +314,21 @@ def analyze_branched_pipe_network(
         )
         if sector_assessments else None
     )
+    root_pressure_margin = None
+    if governing_sector is not None:
+        root_pressure_margin = (
+            root_pressure - governing_sector["required_root_pressure_bar"]
+        )
+        if not math.isfinite(root_pressure_margin):
+            raise ValueError("Calculated root pressure margin must be finite.")
+
     root_pressure_requirement = {
         "current_root_pressure_bar": root_pressure,
         "required_root_pressure_bar": (
             governing_sector["required_root_pressure_bar"]
             if governing_sector else None
         ),
-        "pressure_margin_bar": (
-            root_pressure - governing_sector["required_root_pressure_bar"]
-            if governing_sector else None
-        ),
+        "pressure_margin_bar": root_pressure_margin,
         "governing_sector": (
             governing_sector["name"] if governing_sector else None
         ),
