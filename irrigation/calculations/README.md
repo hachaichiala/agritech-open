@@ -392,3 +392,12 @@ Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*
 ## Localized drip irrigation
 
 Pass `irrigation_method="drip"` to avoid applying conventional surface/sprinkler thresholds as validated localized-drip predictions. ECw and SAR are still reported, but the FAO ECw-SAR infiltration classification and sodium/chloride toxicity classifications are returned as unassessed. The general boron screening band remains available and is not crop-specific. For drip, base decisions on root-zone soil salinity, wetting geometry, drainage, leaching fraction, and crop-specific tolerance.
+
+
+## Crop-specific salinity and drip leaching
+
+`calculate_crop_specific_drip_leaching_plan(ecw_ds_m, crops, target_yield_percent=90)` selects the FAO Table 4 root-zone ECe target for each supported crop at 100%, 90%, 75%, or 50% yield potential, then estimates high-frequency drip leaching fraction as `LR = ECw / (2 × target ECe)`. Each crop entry requires a name. Crops absent from the built-in FAO subset require an explicitly supplied, documented `target_ece_ds_m`.
+
+This function does not estimate yield from ECw alone. It calculates a screening leaching fraction and reports when the equation reaches or exceeds 1. Adequate drainage is a prerequisite. The FAO fruit-tree tolerance values are based on tree growth rather than fruit yield. Crop and cultivar response also depends on climate, soil, rootstock, and management.
+
+Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 4 and Section 2.4.5. https://www.fao.org/4/T0234e/T0234E03.htm
