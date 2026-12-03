@@ -334,9 +334,12 @@ def test_complete_plan_cli_includes_integrated_decision_summary(monkeypatch, cap
         }
         return {
             "operating_point_assessment": {
-                "status": "partially_assessed",
-                "checks": {"npsh_adequacy": {"status": "not_assessed"}},
-                "failed_checks": [],
+                "status": "failed",
+                "checks": {
+                    "minimum_node_pressure": {"status": "failed"},
+                    "npsh_adequacy": {"status": "not_assessed"},
+                },
+                "failed_checks": ["minimum_node_pressure"],
                 "not_assessed_checks": ["npsh_adequacy"],
             },
             "operating_point_hydraulics": {
@@ -403,7 +406,8 @@ def test_complete_plan_cli_includes_integrated_decision_summary(monkeypatch, cap
     assert irrigation_cli.main(["complete-plan", "complete.json"]) == 0
     output = capsys.readouterr().out
     assert '"decision_summary"' in output
-    assert '"overall_hydraulic_status": "partially_assessed"' in output
+    assert '"overall_hydraulic_status": "failed"' in output
+    assert "Branched network or pump operating-point assessment failed." in output
     assert '"scheduled_irrigation_days": [' in output
     assert '"network_pump_analysis"' in output
     assert '"network_pump_assessment"' in output
