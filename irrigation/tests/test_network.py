@@ -125,3 +125,22 @@ def test_branched_network_rejects_pipe_area_outside_finite_range(diameter):
             root_node_id="source",
             root_pressure_bar=2.0,
         )
+
+
+def test_branched_network_rejects_overflowed_downstream_demand():
+    with pytest.raises(ValueError, match="downstream demand"):
+        analyze_branched_pipe_network(
+            nodes=[
+                {"id": "source", "demand_lph": 1e308},
+                {"id": "outlet", "demand_lph": 1e308},
+            ],
+            pipes=[{
+                "id": "main",
+                "from_node": "source",
+                "to_node": "outlet",
+                "length_m": 0.0,
+                "diameter_m": 0.05,
+            }],
+            root_node_id="source",
+            root_pressure_bar=2.0,
+        )
