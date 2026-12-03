@@ -528,3 +528,37 @@ def test_water_quality_cli_reports_ecw_sar_and_separate_hazards(monkeypatch, cap
 def test_water_quality_cli_rejects_unknown_fields():
     with pytest.raises(ValueError, match="Unknown water-quality fields"):
         irrigation_cli._run_water_quality({"ecw_ds_m": 0.5, "sar": 2.0})
+
+
+
+def test_water_quality_cli_passes_specific_ion_inputs(monkeypatch, capsys):
+    captured = {}
+
+    def fake_assessment(**kwargs):
+        captured.update(kwargs)
+        return {"specific_ion_toxicity": {"irrigation_method": "sprinkler"}}
+
+    monkeypatch.setattr(
+        irrigation_cli, "calculate_irrigation_water_quality", fake_assessment
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_load_payload",
+        lambda source: {
+            "ecw_ds_m": 0.5,
+            "sodium_meq_l": 3.5,
+            "chloride_meq_l": 2.5,
+            "boron_mg_l": 0.4,
+            "irrigation_method": "sprinkler",
+        },
+    )
+
+    assert irrigation_cli.main(["water-quality", "water.json"]) == 0
+    assert captured == {
+        "ecw_ds_m": 0.5,
+        "sodium_meq_l": 3.5,
+        "chloride_meq_l": 2.5,
+        "boron_mg_l": 0.4,
+        "irrigation_method": "sprinkler",
+    }
+    assert '"irrigation_method": "sprinkler"' in capsys.readouterr().out

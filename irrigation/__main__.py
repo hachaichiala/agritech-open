@@ -223,7 +223,7 @@ def _run_water_quality(payload):
     missing = sorted(required - set(payload))
     if missing:
         raise ValueError("Missing required water-quality fields: " + ", ".join(missing))
-    allowed = required | {"sodium_meq_l", "calcium_meq_l", "magnesium_meq_l"}
+    allowed = required | {"sodium_meq_l", "calcium_meq_l", "magnesium_meq_l", "chloride_meq_l", "boron_mg_l", "irrigation_method"}
     unknown = set(payload) - allowed
     if unknown:
         raise ValueError("Unknown water-quality fields: " + ", ".join(sorted(unknown)))
