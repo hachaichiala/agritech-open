@@ -73,3 +73,8 @@ The branched-network result reports the hydraulic grade line at each node as ele
 ### Salinity-aware daily crop irrigation
 
 `plan_daily_irrigation_from_salinity` links daily crop demand, irrigation-water EC, crop salinity tolerance, drip leaching, application efficiency, and sequential sector runtime. Each sector receives one maximum tolerated soil salinity threshold (`crop_max_soil_ec_ds_m_by_sector`). For mixed crops, use the lowest crop threshold as a conservative screening input. The FAO high-frequency drip equation assumes adequate drainage. The workflow does not model soil texture, wetted fraction, groundwater contribution, or spatial salt distribution. Run it with `python -m irrigation salinity-plan input.json`.
+
+
+### Irrigation-water salinity sensitivity
+
+Use `analyze_salinity_sensitivity` to compare independent daily drip-irrigation plans across a list of measured or hypothetical irrigation-water EC values. The first EC value is the reference. Each scenario reports daily water volume, pump runtime, runtime-capacity fit, and the change from the reference. The summary identifies scenarios exceeding the available daily runtime. This is a sensitivity screen, not a seasonal salt-balance or salinity forecast. The underlying high-frequency drip leaching estimate assumes adequate drainage and does not resolve soil texture, wetted fraction, groundwater, or spatial salt distribution.

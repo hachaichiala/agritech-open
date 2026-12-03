@@ -55,3 +55,79 @@ def test_salinity_plan_rejects_unworkable_leaching_fraction():
             crop_max_soil_ec_ds_m_by_sector={"orchard": 3.0},
             available_runtime_hours_per_day=2.0,
         )
+
+
+def test_salinity_sensitivity_compares_water_volume_and_runtime_to_first_scenario():
+    from irrigation.calculations import analyze_salinity_sensitivity
+
+    result = analyze_salinity_sensitivity(
+        sector_design=_sector_design(),
+        crops_by_sector={"orchard": [{"name": "trees", "kc": 1.0, "area_m2": 100.0}]},
+        et0_mm_day=5.0,
+        irrigation_water_ec_scenarios_ds_m=[0.6, 1.2, 2.0],
+        crop_max_soil_ec_ds_m_by_sector={"orchard": 3.0},
+        available_runtime_hours_per_day=1.0,
+        application_efficiency_percent=90.0,
+    )
+
+    low, middle, high = result["scenarios"]
+    assert low["additional_daily_volume_vs_reference_l"] == pytest.approx(0.0)
+    assert low["additional_runtime_vs_reference_hours"] == pytest.approx(0.0)
+    assert high["daily_irrigation_volume_l"] > low["daily_irrigation_volume_l"]
+    assert high["daily_runtime_hours"] > low["daily_runtime_hours"]
+    assert high["additional_daily_volume_vs_reference_l"] == pytest.approx(
+        high["daily_irrigation_volume_l"] - low["daily_irrigation_volume_l"]
+    )
+    assert result["summary"]["maximum_daily_runtime_hours"] == pytest.approx(
+        high["daily_runtime_hours"]
+    )
+
+
+def test_salinity_sensitivity_flags_scenarios_over_daily_runtime_capacity():
+    from irrigation.calculations import analyze_salinity_sensitivity
+
+    common = {
+        "sector_design": _sector_design(),
+        "crops_by_sector": {"orchard": [{"name": "trees", "kc": 1.0, "area_m2": 100.0}]},
+        "et0_mm_day": 5.0,
+        "crop_max_soil_ec_ds_m_by_sector": {"orchard": 3.0},
+        "application_efficiency_percent": 90.0,
+    }
+    low_plan = plan_daily_irrigation_from_salinity(
+        **common,
+        irrigation_water_ec_ds_m=0.6,
+        available_runtime_hours_per_day=10.0,
+    )
+    high_plan = plan_daily_irrigation_from_salinity(
+        **common,
+        irrigation_water_ec_ds_m=2.0,
+        available_runtime_hours_per_day=10.0,
+    )
+    low_runtime = low_plan["schedule"]["summary"]["total_runtime_hours"]
+    high_runtime = high_plan["schedule"]["summary"]["total_runtime_hours"]
+    capacity = (low_runtime + high_runtime) / 2.0
+
+    result = analyze_salinity_sensitivity(
+        **common,
+        irrigation_water_ec_scenarios_ds_m=[0.6, 2.0],
+        available_runtime_hours_per_day=capacity,
+    )
+
+    assert result["scenarios"][0]["fits_available_runtime"] is True
+    assert result["scenarios"][1]["fits_available_runtime"] is False
+    assert result["summary"]["scenarios_exceeding_runtime_capacity"] == [2.0]
+
+
+@pytest.mark.parametrize("values", [[1.0], [1.0, 1.0], [1.0, -0.1], [1.0, float("nan")], [1.0, True]])
+def test_salinity_sensitivity_rejects_invalid_ec_scenarios(values):
+    from irrigation.calculations import analyze_salinity_sensitivity
+
+    with pytest.raises(ValueError, match="EC scenario|unique|At least two"):
+        analyze_salinity_sensitivity(
+            sector_design=_sector_design(),
+            crops_by_sector={"orchard": [{"name": "trees", "kc": 1.0, "area_m2": 100.0}]},
+            et0_mm_day=5.0,
+            irrigation_water_ec_scenarios_ds_m=values,
+            crop_max_soil_ec_ds_m_by_sector={"orchard": 3.0},
+            available_runtime_hours_per_day=2.0,
+        )
