@@ -128,3 +128,6 @@ Example input:
 ```
 
 For crops absent from the FAO subset, provide a documented `target_ece_ds_m` for each crop. The tool does not invent thresholds for mango, banana, or other crops without a supported profile. The result is a planning screen, not a field prescription. Confirm drainage and monitor root-zone ECe. Fruit-tree tolerance values in FAO Table 4 are based on tree growth, not fruit yield.
+
+
+Crop names also accept a limited set of exact Arabic and French common names, including النخيل, نخيل التمر, برتقال, خوخ, عنب, طماطم, and their documented French equivalents. Names such as mandarin, lemon, mango, banana, guava, and apple remain unsupported unless a documented crop-specific ECe threshold is supplied. The planner never substitutes a related crop profile.

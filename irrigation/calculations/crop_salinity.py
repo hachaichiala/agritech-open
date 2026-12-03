@@ -35,20 +35,69 @@ _CROP_ECE_TARGETS = {
 
 _YIELD_TARGET_INDEX = {100: 0, 90: 1, 75: 2, 50: 3}
 
+# Exact common-name translations only. Mandarin, lemon, mango, banana,
+# guava, and apple are intentionally not mapped to another citrus/fruit crop.
+_CROP_ALIASES = {
+    "date": "date_palm",
+    "date palm": "date_palm",
+    "palmier dattier": "date_palm",
+    "نخيل التمر": "date_palm",
+    "النخيل": "date_palm",
+    "برتقال": "orange",
+    "orange tree": "orange",
+    "oranger": "orange",
+    "جريب فروت": "grapefruit",
+    "pamplemousse": "grapefruit",
+    "خوخ": "peach",
+    "pêcher": "peach",
+    "مشمش": "apricot",
+    "abricotier": "apricot",
+    "عنب": "grape",
+    "vigne": "grape",
+    "لوز": "almond",
+    "amandier": "almond",
+    "برقوق": "plum",
+    "prunier": "plum",
+    "فراولة": "strawberry",
+    "fraise": "strawberry",
+    "طماطم": "tomato",
+    "tomate": "tomato",
+    "خيار": "cucumber",
+    "concombre": "cucumber",
+    "فلفل": "pepper",
+    "poivron": "pepper",
+    "بصل": "onion",
+    "oignon": "onion",
+    "خس": "lettuce",
+    "laitue": "lettuce",
+    "بطاطا": "potato",
+    "pomme de terre": "potato",
+    "جزر": "carrot",
+    "carotte": "carrot",
+    "سبانخ": "spinach",
+    "épinard": "spinach",
+    "بروكلي": "broccoli",
+    "brocoli": "broccoli",
+    "كوسة": "zucchini",
+    "courgette": "zucchini",
+}
+
 
 def _finite_non_negative(value, label):
-    if (
-        not isinstance(value, (int, float))
-        or isinstance(value, bool)
-        or not math.isfinite(value)
-        or value < 0
-    ):
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
         raise ValueError(f"{label} must be a finite non-negative number.")
-    return float(value)
+    try:
+        number = float(value)
+    except (OverflowError, TypeError, ValueError):
+        raise ValueError(f"{label} must be a finite non-negative number.") from None
+    if not math.isfinite(number) or number < 0:
+        raise ValueError(f"{label} must be a finite non-negative number.")
+    return number
 
 
 def _crop_key(name):
-    return "_".join(name.strip().lower().replace("-", " ").split())
+    normalized = " ".join(name.strip().lower().replace("-", " ").split())
+    return _CROP_ALIASES.get(normalized, normalized.replace(" ", "_"))
 
 
 def calculate_crop_specific_drip_leaching_plan(
@@ -77,6 +126,12 @@ def calculate_crop_specific_drip_leaching_plan(
     for index, crop in enumerate(crops, start=1):
         if not isinstance(crop, dict):
             raise ValueError(f"Crop {index} must be a dictionary.")
+        unknown_fields = set(crop) - {"name", "target_ece_ds_m"}
+        if unknown_fields:
+            raise ValueError(
+                f"Unknown fields for crop {index}: "
+                + ", ".join(sorted(unknown_fields))
+            )
         name = crop.get("name")
         if not isinstance(name, str) or not name.strip():
             raise ValueError(f"Crop {index} must have a non-empty name.")
@@ -107,6 +162,7 @@ def calculate_crop_specific_drip_leaching_plan(
         feasible = lr < 1.0
         results.append({
             "name": name,
+            "normalized_crop_key": key,
             "target_yield_potential_percent": target_yield_percent,
             "target_root_zone_ece_ds_m": target_ece,
             "required_leaching_fraction": lr if feasible else None,

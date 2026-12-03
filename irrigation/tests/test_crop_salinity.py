@@ -73,3 +73,57 @@ def test_crop_specific_plan_rejects_invalid_crop_threshold():
             ecw_ds_m=1.0,
             crops=[{"name": "mango", "target_ece_ds_m": 0}],
         )
+
+
+@pytest.mark.parametrize(
+    ("localized_name", "canonical"),
+    [
+        ("النخيل", "date_palm"),
+        ("نخيل التمر", "date_palm"),
+        ("palmier dattier", "date_palm"),
+        ("برتقال", "orange"),
+        ("oranger", "orange"),
+        ("خوخ", "peach"),
+        ("عنب", "grape"),
+        ("tomate", "tomato"),
+        ("courgette", "zucchini"),
+    ],
+)
+def test_crop_salinity_accepts_exact_arabic_and_french_names(
+    localized_name, canonical
+):
+    result = calculate_crop_specific_drip_leaching_plan(
+        ecw_ds_m=0.8, crops=[{"name": localized_name}]
+    )
+    assert result["crops"][0]["normalized_crop_key"] == canonical
+
+
+@pytest.mark.parametrize("unknown", ["mandarin", "mango", "banana", "guava", "apple"])
+def test_crop_salinity_does_not_guess_unlisted_crop_profiles(unknown):
+    with pytest.raises(ValueError, match="No built-in FAO ECe profile"):
+        calculate_crop_specific_drip_leaching_plan(
+            ecw_ds_m=0.8, crops=[{"name": unknown}]
+        )
+
+
+def test_localized_aliases_are_detected_as_duplicate_crops():
+    with pytest.raises(ValueError, match="Duplicate"):
+        calculate_crop_specific_drip_leaching_plan(
+            ecw_ds_m=0.8,
+            crops=[{"name": "date palm"}, {"name": "النخيل"}],
+        )
+
+
+def test_crop_salinity_rejects_unknown_crop_fields():
+    with pytest.raises(ValueError, match="Unknown fields for crop"):
+        calculate_crop_specific_drip_leaching_plan(
+            ecw_ds_m=0.8,
+            crops=[{"name": "orange", "target_ece_ds_m": 2.3, "yield": 90}],
+        )
+
+
+def test_crop_salinity_rejects_huge_integer_without_overflowing():
+    with pytest.raises(ValueError, match="ECw"):
+        calculate_crop_specific_drip_leaching_plan(
+            ecw_ds_m=10**1000, crops=[{"name": "orange"}]
+        )
