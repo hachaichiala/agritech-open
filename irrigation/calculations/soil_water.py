@@ -116,3 +116,75 @@ def calculate_irrigation_trigger(
             "The interval is a planning estimate. Check soil moisture and adjust for field conditions.",
         ],
     }
+
+
+def assess_soil_moisture_trigger(
+    measured_vwc,
+    field_capacity_vwc,
+    wilting_point_vwc,
+    root_depth_m,
+    depletion_fraction,
+):
+    """
+    Compare measured root-zone water content with the FAO-56 RAW trigger.
+
+    measured_vwc must represent a root-zone average (m3/m3). A point sensor
+    reading is not representative of the whole root zone unless the user
+    establishes that relationship through field calibration.
+    """
+    measured = _positive_finite(measured_vwc, "Measured soil-water content", allow_zero=True)
+    fc = _positive_finite(field_capacity_vwc, "Field capacity", allow_zero=True)
+    wp = _positive_finite(wilting_point_vwc, "Wilting point", allow_zero=True)
+    if measured > 1 or fc > 1 or wp > 1 or fc <= wp:
+        raise ValueError(
+            "Soil water contents must satisfy 0 <= measured <= 1 and "
+            "0 <= wilting point < field capacity <= 1."
+        )
+
+    depth = _positive_finite(root_depth_m, "Root depth")
+    fraction = _positive_finite(depletion_fraction, "Depletion fraction")
+    if fraction > 1:
+        raise ValueError("Depletion fraction must not exceed 1.")
+
+    taw_mm = 1000.0 * (fc - wp) * depth
+    raw_mm = fraction * taw_mm
+    signed_depletion_mm = 1000.0 * (fc - measured) * depth
+    depletion_mm = max(0.0, signed_depletion_mm)
+    remaining_raw_mm = max(0.0, raw_mm - depletion_mm)
+    beyond_raw_mm = max(0.0, depletion_mm - raw_mm)
+    trigger_reached = depletion_mm >= raw_mm
+
+    return {
+        "method": "FAO56_measured_root_zone_depletion_vs_RAW",
+        "soil_water": {
+            "measured_vwc": measured,
+            "field_capacity_vwc": fc,
+            "wilting_point_vwc": wp,
+            "root_depth_m": depth,
+            "total_available_water_mm": taw_mm,
+            "depletion_fraction": fraction,
+            "readily_available_water_mm": raw_mm,
+            "measured_depletion_mm": depletion_mm,
+            "measured_depletion_percent_of_TAW": (
+                100.0 * depletion_mm / taw_mm
+            ),
+            "remaining_depletion_before_trigger_mm": remaining_raw_mm,
+            "depletion_beyond_trigger_mm": beyond_raw_mm,
+            "water_above_field_capacity_mm": max(0.0, -signed_depletion_mm),
+        },
+        "decision": {
+            "irrigation_trigger_reached": trigger_reached,
+            "status": "irrigate" if trigger_reached else "monitor",
+            "reason": (
+                "Measured root-zone depletion has reached or exceeded RAW."
+                if trigger_reached
+                else "Measured root-zone depletion is still below RAW."
+            ),
+        },
+        "limitations": [
+            "Measured VWC must represent the effective root-zone average, not an uncalibrated point reading.",
+            "The calculation assumes uniform soil-water content and effective root depth.",
+            "Check multiple representative locations and depths in drip-irrigated soil before acting on a single sensor value.",
+            "The trigger does not calculate refill volume, irrigation runtime, rainfall contribution, or salinity leaching.",
+        ],
+    }

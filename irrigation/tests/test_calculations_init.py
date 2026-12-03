@@ -13,6 +13,7 @@ from irrigation.calculations import (
     is_pressure_in_compensation_range,
     check_dripline_pressure,
     analyze_dripline_pressure,
+    assess_soil_moisture_trigger,
 )
 
 
@@ -31,3 +32,7 @@ def test_public_imports():
     assert callable(analyze_dripline_pressure)
 
     assert EmitterPressureRange is not None
+
+
+def test_soil_moisture_trigger_is_publicly_exported():
+    assert callable(assess_soil_moisture_trigger)

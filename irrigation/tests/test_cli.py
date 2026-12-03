@@ -630,3 +630,22 @@ def test_salinity_plan_cli_accepts_crop_specific_threshold_mode(monkeypatch, cap
     assert captured["crop_specific_thresholds"] is True
     assert captured["crop_max_soil_ec_ds_m_by_sector"] is None
     assert '"crop_specific_thresholds": true' in capsys.readouterr().out
+
+
+def test_soil_moisture_cli_returns_fao56_trigger_assessment(monkeypatch, capsys):
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_load_payload",
+        lambda source: {
+            "measured_vwc": 0.225,
+            "field_capacity_vwc": 0.30,
+            "wilting_point_vwc": 0.15,
+            "root_depth_m": 0.60,
+            "depletion_fraction": 0.50,
+        },
+    )
+
+    assert irrigation_cli.main(["soil-moisture", "sensor.json"]) == 0
+    output = capsys.readouterr().out
+    assert '"irrigation_trigger_reached": true' in output
+    assert '"status": "irrigate"' in output

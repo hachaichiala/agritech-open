@@ -9,6 +9,7 @@ from .calculations import (
     EmitterPressureRange,
     calculate_crop_water_requirements,
     calculate_irrigation_trigger,
+    assess_soil_moisture_trigger,
     calculate_drip_leaching_requirement,
     calculate_filter_capacity_requirement,
     assess_filter_pressure_drop,
@@ -149,6 +150,12 @@ def _run_soil_water(payload):
     if not isinstance(payload, dict):
         raise ValueError("Soil-water input JSON must contain an object.")
     return calculate_irrigation_trigger(**payload)
+
+
+def _run_soil_moisture_assessment(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Soil-moisture input JSON must contain an object.")
+    return assess_soil_moisture_trigger(**payload)
 
 
 def _run_leaching(payload):
@@ -601,6 +608,13 @@ def main(argv=None):
     soil_water_parser.add_argument("input", help="Path to a JSON input file, or '-' for standard input.")
     soil_water_parser.add_argument("--output", help="Write the JSON report to this path.")
 
+    soil_moisture_parser = subparsers.add_parser(
+        "soil-moisture",
+        help="Compare measured root-zone water content with the FAO-56 irrigation trigger.",
+    )
+    soil_moisture_parser.add_argument("input", help="Path to a JSON input file, or '-' for standard input.")
+    soil_moisture_parser.add_argument("--output", help="Write the JSON report to this path.")
+
     leaching_parser = subparsers.add_parser(
         "leaching",
         help="Estimate high-frequency drip leaching water and runtime from EC values.",
@@ -770,6 +784,8 @@ def main(argv=None):
             result = _run_schedule(payload)
         elif args.command == "soil-water":
             result = _run_soil_water(payload)
+        elif args.command == "soil-moisture":
+            result = _run_soil_moisture_assessment(payload)
         elif args.command == "leaching":
             result = _run_leaching(payload)
         elif args.command == "filter-capacity":

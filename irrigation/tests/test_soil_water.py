@@ -51,3 +51,69 @@ def test_invalid_leaching_fraction_is_rejected(leaching_fraction):
 def test_boolean_leaching_fraction_is_rejected():
     with pytest.raises(ValueError, match="Leaching fraction"):
         _calculate(leaching_fraction=True)
+
+
+def test_measured_soil_moisture_triggers_at_fao56_RAW_threshold():
+    from irrigation.calculations import assess_soil_moisture_trigger
+
+    result = assess_soil_moisture_trigger(
+        measured_vwc=0.225,
+        field_capacity_vwc=0.30,
+        wilting_point_vwc=0.15,
+        root_depth_m=0.60,
+        depletion_fraction=0.50,
+    )
+
+    assert result["soil_water"]["total_available_water_mm"] == pytest.approx(90.0)
+    assert result["soil_water"]["readily_available_water_mm"] == pytest.approx(45.0)
+    assert result["soil_water"]["measured_depletion_mm"] == pytest.approx(45.0)
+    assert result["soil_water"]["measured_depletion_percent_of_TAW"] == pytest.approx(50.0)
+    assert result["decision"]["irrigation_trigger_reached"] is True
+    assert result["decision"]["status"] == "irrigate"
+
+
+def test_measured_soil_moisture_below_RAW_keeps_monitoring():
+    from irrigation.calculations import assess_soil_moisture_trigger
+
+    result = assess_soil_moisture_trigger(
+        measured_vwc=0.25,
+        field_capacity_vwc=0.30,
+        wilting_point_vwc=0.15,
+        root_depth_m=0.60,
+        depletion_fraction=0.50,
+    )
+
+    assert result["soil_water"]["measured_depletion_mm"] == pytest.approx(30.0)
+    assert result["soil_water"]["remaining_depletion_before_trigger_mm"] == pytest.approx(15.0)
+    assert result["decision"]["irrigation_trigger_reached"] is False
+    assert result["decision"]["status"] == "monitor"
+
+
+def test_measured_soil_moisture_reports_depletion_below_wilting_point():
+    from irrigation.calculations import assess_soil_moisture_trigger
+
+    result = assess_soil_moisture_trigger(
+        measured_vwc=0.10,
+        field_capacity_vwc=0.30,
+        wilting_point_vwc=0.15,
+        root_depth_m=0.60,
+        depletion_fraction=0.50,
+    )
+
+    assert result["soil_water"]["measured_depletion_mm"] == pytest.approx(120.0)
+    assert result["soil_water"]["depletion_beyond_trigger_mm"] == pytest.approx(75.0)
+    assert result["decision"]["status"] == "irrigate"
+
+
+@pytest.mark.parametrize("measured_vwc", [-0.01, 1.01, float("inf"), float("nan"), True])
+def test_invalid_measured_soil_water_content_is_rejected(measured_vwc):
+    from irrigation.calculations import assess_soil_moisture_trigger
+
+    with pytest.raises(ValueError, match="Measured soil-water content"):
+        assess_soil_moisture_trigger(
+            measured_vwc=measured_vwc,
+            field_capacity_vwc=0.30,
+            wilting_point_vwc=0.15,
+            root_depth_m=0.60,
+            depletion_fraction=0.50,
+        )
