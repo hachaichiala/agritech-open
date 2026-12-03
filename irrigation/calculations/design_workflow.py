@@ -931,6 +931,20 @@ def build_irrigation_decision_summary(sector_design, soil_water_plan, irrigation
         raise ValueError("Irrigation calendar must contain a calendar list.")
     if not isinstance(sensor_decisions, dict):
         raise ValueError("Irrigation calendar sensor decisions must be a sector mapping.")
+    if any(
+        not isinstance(name, str) or not name.strip()
+        for name in sensor_decisions
+    ):
+        raise ValueError("Irrigation calendar sensor decision keys must be non-empty sector names.")
+    invalid_sensor_decisions = {
+        name: decision
+        for name, decision in sensor_decisions.items()
+        if decision not in ("irrigate", "monitor", "verify_sensor", "hold")
+    }
+    if invalid_sensor_decisions:
+        raise ValueError(
+            "Irrigation calendar sensor decisions must be 'irrigate', 'monitor', 'verify_sensor', or 'hold'."
+        )
 
     planned_by_name = {}
     for item in planned:
@@ -939,6 +953,13 @@ def build_irrigation_decision_summary(sector_design, soil_water_plan, irrigation
         if item["name"] in planned_by_name:
             raise ValueError("Soil-water plan sector names must be unique.")
         planned_by_name[item["name"]] = item
+
+    unknown_sensor_sectors = set(sensor_decisions) - set(planned_by_name)
+    if unknown_sensor_sectors:
+        raise ValueError(
+            "Irrigation calendar sensor decisions contain unknown sectors: "
+            + ", ".join(sorted(unknown_sensor_sectors))
+        )
 
     events_by_sector = {}
     for day in calendar_days:
