@@ -235,12 +235,14 @@ def test_soil_water_plan_cli_returns_trigger_plan_and_calendar(monkeypatch, caps
             "soil_water_by_sector": {"trees": {"root_depth_m": 0.4}},
             "available_runtime_hours_per_day": 6.0,
             "planning_horizon_days": 5,
+            "first_irrigation_day_by_sector": {"trees": 1},
         },
     )
 
     assert irrigation_cli.main(["soil-water-plan", "soil_plan.json"]) == 0
     assert captured["plan"]["available_runtime_hours_per_day"] == 6.0
     assert captured["calendar"]["planning_horizon_days"] == 5
+    assert captured["calendar"]["first_irrigation_day_by_sector"] == {"trees": 1}
     output = capsys.readouterr().out
     assert '"soil_water_plan"' in output
     assert '"irrigation_calendar"' in output
@@ -286,6 +288,7 @@ def test_complete_plan_cli_connects_hydraulic_design_soil_water_and_calendar(mon
             "soil_water_by_sector": {"trees": {"root_depth_m": 0.4}},
             "available_runtime_hours_per_day": 6.0,
             "planning_horizon_days": 14,
+            "first_irrigation_day_by_sector": {"trees": 1},
             "motor_efficiency_percent": 80.0,
         },
     )
@@ -294,6 +297,7 @@ def test_complete_plan_cli_connects_hydraulic_design_soil_water_and_calendar(mon
     assert captured["design_payload"]["motor_efficiency_percent"] == 80.0
     assert captured["soil_plan"]["sector_design"]["sectors"][0]["analysis"]["design_duty"]["sector_design_flow_lph"] == 900.0
     assert captured["calendar"]["planning_horizon_days"] == 14
+    assert captured["calendar"]["first_irrigation_day_by_sector"] == {"trees": 1}
     output = capsys.readouterr().out
     assert '"sector_design"' in output
     assert '"soil_water_plan"' in output

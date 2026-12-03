@@ -209,3 +209,72 @@ def test_irrigation_calendar_expands_intervals_and_flags_daily_overload():
     assert result["summary"]["total_irrigation_events"] == 5
     assert result["summary"]["overloaded_days"] == []
     assert result["summary"]["all_days_fit_available_runtime"] is True
+
+
+def test_irrigation_calendar_advances_sector_phase_to_stagger_events():
+    from irrigation.calculations import build_irrigation_calendar
+
+    plan = {
+        "sectors": [
+            {
+                "name": "trees",
+                "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.5}},
+                "estimated_runtime_hours": 2.0,
+            },
+            {
+                "name": "vegetables",
+                "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.0}},
+                "estimated_runtime_hours": 2.0,
+            },
+        ]
+    }
+
+    result = build_irrigation_calendar(
+        soil_water_plan=plan,
+        planning_horizon_days=5,
+        available_runtime_hours_per_day=2.5,
+        first_irrigation_day_by_sector={"trees": 1},
+    )
+
+    scheduled = {
+        sector["name"]: [
+            day["day"]
+            for day in result["calendar"]
+            if any(event["name"] == sector["name"] for event in day["sectors"])
+        ]
+        for sector in plan["sectors"]
+    }
+    assert scheduled == {"trees": [1, 3], "vegetables": [2, 4]}
+    assert result["summary"]["first_irrigation_day_by_sector"] == {
+        "trees": 1,
+        "vegetables": 2,
+    }
+    assert result["summary"]["all_days_fit_available_runtime"] is True
+
+
+def test_irrigation_calendar_rejects_late_or_unknown_phase_overrides():
+    from irrigation.calculations import build_irrigation_calendar
+
+    plan = {
+        "sectors": [{
+            "name": "trees",
+            "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.5}},
+            "estimated_runtime_hours": 1.0,
+        }]
+    }
+    arguments = {
+        "soil_water_plan": plan,
+        "planning_horizon_days": 5,
+        "available_runtime_hours_per_day": 4.0,
+    }
+
+    with pytest.raises(ValueError, match="later scheduling is not allowed"):
+        build_irrigation_calendar(
+            **arguments,
+            first_irrigation_day_by_sector={"trees": 4},
+        )
+    with pytest.raises(ValueError, match="unknown sectors"):
+        build_irrigation_calendar(
+            **arguments,
+            first_irrigation_day_by_sector={"unknown": 1},
+        )

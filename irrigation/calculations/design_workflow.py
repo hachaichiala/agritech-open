@@ -718,13 +718,15 @@ def build_irrigation_calendar(
     soil_water_plan,
     planning_horizon_days,
     available_runtime_hours_per_day,
+    first_irrigation_day_by_sector=None,
 ):
     """
     Expand soil-water trigger intervals into a day-by-day irrigation calendar.
 
     Each sector is scheduled independently on the first whole day on or
-    after each multiple of its estimated interval. Irrigation events are not
-    split or shifted to hide daily runtime overloads.
+    after each multiple of its estimated interval. Optional first-day choices
+    advance a sector's schedule phase without delaying its default due day.
+    Irrigation events are not split or shifted to hide daily runtime overloads.
     """
     if not isinstance(soil_water_plan, dict):
         raise ValueError("Soil-water plan must be a dictionary.")
@@ -745,12 +747,18 @@ def build_irrigation_calendar(
     ):
         raise ValueError("Available daily runtime must be positive and finite.")
 
+    if first_irrigation_day_by_sector is None:
+        first_irrigation_day_by_sector = {}
+    if not isinstance(first_irrigation_day_by_sector, dict):
+        raise ValueError("First irrigation days must be supplied as a sector mapping.")
+
     daily = {
         day: {"day": day, "sectors": [], "total_runtime_hours": 0.0}
         for day in range(1, planning_horizon_days + 1)
     }
     names = set()
     total_events = 0
+    normalized_first_days = {}
     for index, sector in enumerate(sectors, start=1):
         if not isinstance(sector, dict):
             raise ValueError(f"Planned sector {index} must be a dictionary.")
@@ -772,19 +780,46 @@ def build_irrigation_calendar(
         if not math.isfinite(runtime) or runtime < 0:
             raise ValueError(f"Sector '{name}' runtime must be finite and non-negative.")
 
+        default_first_day = math.ceil(interval - 1e-12)
+        first_day = first_irrigation_day_by_sector.get(name, default_first_day)
+        if (
+            not isinstance(first_day, int)
+            or isinstance(first_day, bool)
+            or first_day < 1
+            or first_day > default_first_day
+        ):
+            raise ValueError(
+                f"First irrigation day for sector '{name}' must be an integer "
+                f"from 1 to {default_first_day}; later scheduling is not allowed."
+            )
+        phase_shift_days = first_day - default_first_day
+        normalized_first_days[name] = first_day
+
         occurrence = 1
-        while math.ceil(occurrence * interval - 1e-12) <= planning_horizon_days:
-            day = max(1, math.ceil(occurrence * interval - 1e-12))
+        while math.ceil(occurrence * interval - 1e-12) + phase_shift_days <= planning_horizon_days:
+            day = max(
+                1,
+                math.ceil(occurrence * interval - 1e-12) + phase_shift_days,
+            )
             event = {
                 "name": name,
                 "interval_days": interval,
                 "runtime_hours": runtime,
                 "occurrence": occurrence,
+                "first_irrigation_day": first_day,
+                "schedule_advance_days": -phase_shift_days,
             }
             daily[day]["sectors"].append(event)
             daily[day]["total_runtime_hours"] += runtime
             total_events += 1
             occurrence += 1
+
+    unknown_schedule_names = set(first_irrigation_day_by_sector) - names
+    if unknown_schedule_names:
+        raise ValueError(
+            "First irrigation day mapping contains unknown sectors: "
+            + ", ".join(sorted(unknown_schedule_names))
+        )
 
     available = float(available_runtime_hours_per_day)
     calendar = []
@@ -801,6 +836,7 @@ def build_irrigation_calendar(
         "method": "soil_water_interval_day_by_day_irrigation_calendar",
         "planning_horizon_days": planning_horizon_days,
         "available_runtime_hours_per_day": available,
+        "first_irrigation_day_by_sector": normalized_first_days,
         "calendar": calendar,
         "summary": {
             "total_irrigation_events": total_events,
