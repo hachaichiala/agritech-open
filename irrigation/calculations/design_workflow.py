@@ -785,6 +785,7 @@ def build_irrigation_calendar(
     }
     names = set()
     total_events = 0
+    initial_events_skipped = 0
     normalized_first_days = {}
     for index, sector in enumerate(sectors, start=1):
         if not isinstance(sector, dict):
@@ -828,6 +829,7 @@ def build_irrigation_calendar(
         occurrence = 1
         while math.ceil(occurrence * interval - 1e-12) + phase_shift_days <= planning_horizon_days:
             if occurrence == 1 and sensor_decision == "monitor":
+                initial_events_skipped += 1
                 occurrence += 1
                 continue
             day = max(
@@ -883,10 +885,7 @@ def build_irrigation_calendar(
         "calendar": calendar,
         "summary": {
             "total_irrigation_events": total_events,
-            "initial_events_skipped_by_sensor_decision": sum(
-                decision == "monitor"
-                for decision in sensor_based_sector_decisions.values()
-            ),
+            "initial_events_skipped_by_sensor_decision": initial_events_skipped,
             "sectors_withheld_by_sensor_decision": sum(
                 decision in ("verify_sensor", "hold")
                 for decision in sensor_based_sector_decisions.values()
