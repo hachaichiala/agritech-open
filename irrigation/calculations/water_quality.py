@@ -37,13 +37,17 @@ def _restriction(value, none_below, severe_above):
 
 
 def _specific_ion_restriction(value, none_below, severe_above):
-    # FAO tables leave the exact threshold point unstated for sprinkler
-    # sodium/chloride. Assign the threshold itself to the cautious band.
     if value < none_below:
         return "none"
     if value <= severe_above:
         return "slight_to_moderate"
     return "severe"
+
+
+def _sprinkler_foliar_restriction(value):
+    # FAO gives one restriction band above 3 meq/L, not a severe band.
+    # The exact 3 meq/L boundary is assigned to the cautious restriction band.
+    return "none" if value < 3.0 else "slight_to_moderate"
 
 
 def calculate_irrigation_water_quality(
@@ -153,12 +157,12 @@ def calculate_irrigation_water_quality(
     else:
         sodium_toxicity = (
             None if sodium is None
-            else _specific_ion_restriction(sodium, 3.0, 3.0)
+            else _sprinkler_foliar_restriction(sodium)
         )
         sodium_basis = "sodium_meq_l_sprinkler_irrigation"
         chloride_toxicity = (
             None if chloride is None
-            else _specific_ion_restriction(chloride, 3.0, 3.0)
+            else _sprinkler_foliar_restriction(chloride)
         )
         chloride_basis = "chloride_meq_l_sprinkler_irrigation"
 
