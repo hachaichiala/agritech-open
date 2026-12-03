@@ -59,6 +59,9 @@ def test_branched_network_balances_downstream_demands_and_node_pressures():
     assert main["cumulative_total_head_loss_m"] == pytest.approx(
         main["cumulative_friction_loss_m"] + main["cumulative_local_loss_m"]
     )
+    assert main["cumulative_elevation_change_m"] == pytest.approx(1.0)
+    assert nodes["north"]["cumulative_elevation_change_m"] == pytest.approx(2.0)
+    assert pipes["branch_south"]["cumulative_elevation_change_m"] == pytest.approx(0.0)
     assert nodes["north"]["pressure_bar"] < nodes["junction"]["pressure_bar"]
     assert nodes["south"]["pressure_bar"] > nodes["junction"]["pressure_bar"]
     assert result["minimum_node_pressure_bar"] == pytest.approx(
@@ -210,4 +213,36 @@ def test_branched_network_rejects_overflowed_downstream_demand():
             }],
             root_node_id="source",
             root_pressure_bar=2.0,
+        )
+
+
+def test_branched_network_rejects_overflowed_cumulative_elevation_change(monkeypatch):
+    from irrigation.calculations import network
+
+    monkeypatch.setattr(
+        network, "calculate_hazen_williams_head_loss", lambda **kwargs: 0.0
+    )
+    monkeypatch.setattr(
+        network, "calculate_minor_head_loss", lambda **kwargs: 0.0
+    )
+
+    with pytest.raises(ValueError, match="cumulative head losses"):
+        analyze_branched_pipe_network(
+            nodes=[
+                {"id": "source", "elevation_m": -1e308},
+                {"id": "middle", "elevation_m": 0.0},
+                {"id": "outlet", "elevation_m": 1e308, "demand_lph": 1.0},
+            ],
+            pipes=[
+                {
+                    "id": "first", "from_node": "source", "to_node": "middle",
+                    "length_m": 0.0, "diameter_m": 0.05,
+                },
+                {
+                    "id": "second", "from_node": "middle", "to_node": "outlet",
+                    "length_m": 0.0, "diameter_m": 0.05,
+                },
+            ],
+            root_node_id="source",
+            root_pressure_bar=1e307,
         )
