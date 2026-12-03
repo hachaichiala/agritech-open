@@ -201,3 +201,15 @@ def test_sector_supports_individual_lateral_lengths():
 def test_sector_rejects_lateral_length_count_mismatch():
     with pytest.raises(ValueError, match="one value per lateral"):
         _reference_sector(lateral_lengths_m=[10, 15])
+
+
+
+def test_sector_exposes_manifold_segment_hydraulic_profile():
+    result = _reference_sector()
+    segments = result["manifold_segments"]
+
+    assert len(segments) == 4
+    assert [segment["flow_lph"] for segment in segments] == [96, 72, 48, 24]
+    assert segments[-1]["cumulative_friction_loss_m"] == pytest.approx(
+        result["manifold_head_loss_m"]
+    )
