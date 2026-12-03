@@ -1060,7 +1060,7 @@ def build_irrigation_decision_summary(sector_design, soil_water_plan, irrigation
     if any(decision == "hold" for decision in sensor_decisions.values()):
         warnings.append("Irrigation is on hold in one or more sectors pending drainage review.")
     if any(decision == "monitor" for decision in sensor_decisions.values()):
-        warnings.append("One or more sectors skipped their first due event for soil-moisture monitoring.")
+        warnings.append("One or more sectors are assigned a soil-moisture monitoring decision. A first due event inside the planning horizon is skipped.")
 
     return {
         "overall_hydraulic_status": overall_status,
