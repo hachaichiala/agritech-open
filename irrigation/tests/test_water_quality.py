@@ -85,14 +85,14 @@ def test_zero_divalent_cations_with_sodium_is_rejected():
 def test_surface_irrigation_assesses_sodium_from_sar_and_chloride():
     result = calculate_irrigation_water_quality(
         ecw_ds_m=1.0,
-        sodium_meq_l=4.0,
-        calcium_meq_l=2.0,
-        magnesium_meq_l=2.0,
+        sodium_meq_l=6.0,
+        calcium_meq_l=1.0,
+        magnesium_meq_l=1.0,
         chloride_meq_l=5.0,
         irrigation_method="surface",
     )
     toxicity = result["specific_ion_toxicity"]
-    assert result["sar"] == pytest.approx(4.0)
+    assert result["sar"] == pytest.approx(6.0)
     assert toxicity["sodium"]["restriction"] == "slight_to_moderate"
     assert toxicity["sodium"]["basis"] == "sar_surface_irrigation"
     assert toxicity["chloride"]["restriction"] == "slight_to_moderate"
