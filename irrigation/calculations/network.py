@@ -244,14 +244,27 @@ def analyze_branched_pipe_network(
             child_pressure = child_head * BAR_PER_M_WATER
             if not math.isfinite(child_pressure) or child_pressure <= 0:
                 raise ValueError(f"Pressure at node {child_id!r} reaches zero or below.")
+            cumulative_total_loss = cumulative_friction + cumulative_local
+            if not math.isfinite(cumulative_total_loss):
+                raise ValueError(
+                    f"Calculated cumulative total head loss for pipe {pipe_id!r} "
+                    "must be finite."
+                )
             pipe_results[pipe_id] = {
                 **pipe,
                 "flow_lph": flow_lph,
                 "flow_m3_s": flow_m3_s,
                 "velocity_m_s": velocity,
+                "from_pressure_bar": current_result["pressure_bar"],
+                "to_pressure_bar": child_pressure,
+                "pressure_change_bar": child_pressure - current_result["pressure_bar"],
+                "elevation_change_m": elevation_change,
                 "friction_loss_m": friction,
                 "local_loss_m": local,
                 "total_head_loss_m": total_head_loss,
+                "cumulative_friction_loss_m": cumulative_friction,
+                "cumulative_local_loss_m": cumulative_local,
+                "cumulative_total_head_loss_m": cumulative_total_loss,
             }
             node_results[child_id] = {
                 "node_id": child_id,

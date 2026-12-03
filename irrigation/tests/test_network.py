@@ -43,6 +43,22 @@ def test_branched_network_balances_downstream_demands_and_node_pressures():
     assert pipes["main"]["flow_lph"] == pytest.approx(1000.0)
     assert pipes["branch_north"]["flow_lph"] == pytest.approx(600.0)
     assert pipes["branch_south"]["flow_lph"] == pytest.approx(400.0)
+    main = pipes["main"]
+    assert main["from_pressure_bar"] == pytest.approx(2.5)
+    assert main["to_pressure_bar"] == pytest.approx(nodes["junction"]["pressure_bar"])
+    assert main["pressure_change_bar"] == pytest.approx(
+        main["to_pressure_bar"] - main["from_pressure_bar"]
+    )
+    assert main["elevation_change_m"] == pytest.approx(1.0)
+    assert main["cumulative_friction_loss_m"] == pytest.approx(
+        nodes["junction"]["cumulative_friction_loss_m"]
+    )
+    assert main["cumulative_local_loss_m"] == pytest.approx(
+        nodes["junction"]["cumulative_local_loss_m"]
+    )
+    assert main["cumulative_total_head_loss_m"] == pytest.approx(
+        main["cumulative_friction_loss_m"] + main["cumulative_local_loss_m"]
+    )
     assert nodes["north"]["pressure_bar"] < nodes["junction"]["pressure_bar"]
     assert nodes["south"]["pressure_bar"] > nodes["junction"]["pressure_bar"]
     assert result["minimum_node_pressure_bar"] == pytest.approx(
