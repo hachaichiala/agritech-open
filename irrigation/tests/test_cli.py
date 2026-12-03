@@ -311,6 +311,7 @@ def test_complete_plan_cli_includes_integrated_decision_summary(monkeypatch, cap
                 "analysis": {
                     "design_duty": {
                         "sector_design_flow_lph": 900.0,
+                        "sector_design_flow_m3_s": 0.00025,
                         "operating_flow_m3_s": 0.00025,
                         "flow_difference_percent": 1.2,
                         "operating_flow_matches_sector_design": True,
@@ -321,9 +322,16 @@ def test_complete_plan_cli_includes_integrated_decision_summary(monkeypatch, cap
             }],
         }
 
-    network_parameters = {"network_parameters": {"root_node_id": "source"}}
+    network_parameters = {
+        "network_parameters": {"root_node_id": "source"},
+        "sector_name": "trees",
+    }
     def fake_network_pump(**kwargs):
-        assert kwargs == network_parameters
+        assert kwargs == {
+            "network_parameters": {"root_node_id": "source"},
+            "pump_data": {},
+            "motor_efficiency_percent": 80.0,
+        }
         return {
             "operating_point_assessment": {
                 "status": "partially_assessed",
@@ -332,7 +340,7 @@ def test_complete_plan_cli_includes_integrated_decision_summary(monkeypatch, cap
                 "not_assessed_checks": ["npsh_adequacy"],
             },
             "operating_point_hydraulics": {
-                "flow_m3_s": 0.0004,
+                "flow_m3_s": 0.00025,
                 "pump_head_m": 22.0,
             },
             "npsh_analysis": None,
@@ -398,7 +406,9 @@ def test_complete_plan_cli_includes_integrated_decision_summary(monkeypatch, cap
     assert '"scheduled_irrigation_days": [' in output
     assert '"network_pump_analysis"' in output
     assert '"network_pump_assessment"' in output
-    assert '"operating_flow_m3_s": 0.0004' in output
+    assert '"operating_flow_m3_s": 0.00025' in output
+    assert '"selected_sector_flow_match"' in output
+    assert '"flow_difference_percent": 0.0' in output
 
 
 
