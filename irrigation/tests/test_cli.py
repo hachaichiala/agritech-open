@@ -313,7 +313,7 @@ def test_complete_plan_cli_includes_integrated_decision_summary(monkeypatch, cap
                         "sector_design_flow_lph": 900.0,
                         "sector_design_flow_m3_s": 0.00025,
                         "operating_flow_m3_s": 0.00025,
-                        "flow_difference_percent": 1.2,
+                        "flow_difference_percent": 0.0,
                         "operating_flow_matches_sector_design": True,
                         "all_emitters_within_pressure_range": True,
                     },
