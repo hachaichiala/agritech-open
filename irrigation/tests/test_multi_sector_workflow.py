@@ -387,3 +387,42 @@ def test_irrigation_calendar_withholds_all_events_for_sensor_verification_or_dra
     assert result["summary"]["sectors_withheld_by_sensor_decision"] == 2
     assert result["sensor_based_sector_decisions"]["dry_trees"] == "verify_sensor"
     assert result["sensor_based_sector_decisions"]["wet_trees"] == "hold"
+
+
+
+@pytest.mark.parametrize("mapping", [{1: 1}, {"": 1}, {"   ": 1}])
+def test_irrigation_calendar_rejects_invalid_sector_names_in_phase_mapping(mapping):
+    from irrigation.calculations import build_irrigation_calendar
+
+    with pytest.raises(ValueError, match="First irrigation day mapping keys"):
+        build_irrigation_calendar(
+            soil_water_plan={
+                "sectors": [{
+                    "name": "trees",
+                    "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.0}},
+                    "estimated_runtime_hours": 1.0,
+                }]
+            },
+            planning_horizon_days=4,
+            available_runtime_hours_per_day=4.0,
+            first_irrigation_day_by_sector=mapping,
+        )
+
+
+@pytest.mark.parametrize("mapping", [{1: "monitor"}, {"": "monitor"}, {"   ": "monitor"}])
+def test_irrigation_calendar_rejects_invalid_sector_names_in_sensor_mapping(mapping):
+    from irrigation.calculations import build_irrigation_calendar
+
+    with pytest.raises(ValueError, match="Sensor-based decision mapping keys"):
+        build_irrigation_calendar(
+            soil_water_plan={
+                "sectors": [{
+                    "name": "trees",
+                    "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.0}},
+                    "estimated_runtime_hours": 1.0,
+                }]
+            },
+            planning_horizon_days=4,
+            available_runtime_hours_per_day=4.0,
+            sensor_based_sector_decisions=mapping,
+        )
