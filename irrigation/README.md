@@ -22,7 +22,7 @@ The irrigation package provides engineering calculations and an integrated workf
 - Daily crop-water requirement calculation from ET₀, crop coefficient (Kc), planted area, and application efficiency.
 - Daily sequential irrigation scheduling from user-supplied water volumes, with runtime and available-hours checks.
 - Filter differential-pressure monitoring against manufacturer maintenance thresholds.
-- Irrigation-water ECw salinity and FAO ECw-SAR infiltration-hazard screening.
+- Irrigation-water ECw salinity, FAO ECw-SAR infiltration, and specific-ion toxicity screening for sodium, chloride, and boron.
 - JSON command-line interface.
 
 ## Run a design
@@ -93,3 +93,10 @@ python -m irrigation water-quality examples/irrigation_water_quality.json --outp
 ```
 
 The input requires `ecw_ds_m` in dS/m at 25°C. Add all three ion concentrations together, `sodium_meq_l`, `calcium_meq_l`, and `magnesium_meq_l`, in meq/L to calculate SAR and the ECw-SAR infiltration assessment. Omit all three to report infiltration risk as not assessed. The output keeps salinity restriction and infiltration restriction separate.
+
+
+### Specific-ion toxicity screening
+
+The water-quality assessment also reports FAO screening categories for sodium, chloride, and boron. Select `irrigation_method` as `surface` or `sprinkler`. For surface irrigation, sodium toxicity uses SAR and chloride uses meq/L. For sprinkler irrigation, sodium and chloride use their concentrations in meq/L because foliar absorption is a separate exposure route. Boron uses mg/L for either method.
+
+These general categories are intended for sensitive crops and do not replace crop-specific tolerance data. Perennial fruit trees are often more sensitive than annual crops. Sprinkler foliar injury also depends on humidity, leaf wetting, crop sensitivity, and exposure. The FAO table assumes conventional surface or sprinkler irrigation. Do not apply its thresholds as a validated prediction for frequent localized drip irrigation. Supply measured laboratory concentrations; omitted ions remain unassessed.
