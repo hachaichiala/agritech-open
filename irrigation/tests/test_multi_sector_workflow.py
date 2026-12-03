@@ -575,3 +575,29 @@ def test_irrigation_calendar_does_not_count_monitor_when_no_event_is_due_in_hori
 
     assert result["summary"]["total_irrigation_events"] == 0
     assert result["summary"]["initial_events_skipped_by_sensor_decision"] == 0
+
+
+def test_monitor_skip_preserves_advanced_calendar_phase():
+    from irrigation.calculations import build_irrigation_calendar
+
+    result = build_irrigation_calendar(
+        soil_water_plan={
+            "sectors": [{
+                "name": "trees",
+                "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.5}},
+                "estimated_runtime_hours": 1.0,
+            }]
+        },
+        planning_horizon_days=7,
+        available_runtime_hours_per_day=4.0,
+        first_irrigation_day_by_sector={"trees": 1},
+        sensor_based_sector_decisions={"trees": "monitor"},
+    )
+
+    tree_days = [
+        day["day"]
+        for day in result["calendar"]
+        if any(event["name"] == "trees" for event in day["sectors"])
+    ]
+    assert tree_days == [3, 6]
+    assert result["summary"]["initial_events_skipped_by_sensor_decision"] == 1
