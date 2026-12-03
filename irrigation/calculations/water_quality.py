@@ -67,8 +67,10 @@ def calculate_irrigation_water_quality(
     uses mg/L. Supported methods are "surface" and "sprinkler".
     """
     ecw = _finite_non_negative(ecw_ds_m, "ECw")
-    if irrigation_method not in ("surface", "sprinkler"):
-        raise ValueError("irrigation_method must be 'surface' or 'sprinkler'.")
+    if irrigation_method not in ("surface", "sprinkler", "drip"):
+        raise ValueError(
+            "irrigation_method must be 'surface', 'sprinkler', or 'drip'."
+        )
 
     if ecw > 3.0:
         salinity_restriction = "severe"
@@ -135,15 +137,26 @@ def calculate_irrigation_water_quality(
                 _, no_restriction_ec, severe_ec = next(
                     band for band in _SAR_BANDS if sar <= band[0]
                 )
-            if ecw > no_restriction_ec:
-                infiltration_restriction = "none"
-            elif ecw >= severe_ec:
-                infiltration_restriction = "slight_to_moderate"
+            if irrigation_method == "drip":
+                infiltration_restriction = None
+                infiltration_basis = (
+                    "not_assessed_fao_matrix_not_validated_for_localized_drip"
+                )
             else:
-                infiltration_restriction = "severe"
-            infiltration_basis = "fao_ecw_sar_matrix"
+                if ecw > no_restriction_ec:
+                    infiltration_restriction = "none"
+                elif ecw >= severe_ec:
+                    infiltration_restriction = "slight_to_moderate"
+                else:
+                    infiltration_restriction = "severe"
+                infiltration_basis = "fao_ecw_sar_matrix"
 
-    if irrigation_method == "surface":
+    if irrigation_method == "drip":
+        sodium_toxicity = None
+        sodium_basis = "not_assessed_fao_surface_and_sprinkler_thresholds_not_validated_for_drip"
+        chloride_toxicity = None
+        chloride_basis = "not_assessed_fao_surface_and_sprinkler_thresholds_not_validated_for_drip"
+    elif irrigation_method == "surface":
         sodium_toxicity = (
             None if sar is None
             else _specific_ion_restriction(sar, 3.0, 9.0)
@@ -174,6 +187,11 @@ def calculate_irrigation_water_quality(
     return {
         "ecw_ds_m_at_25_c": ecw,
         "salinity_restriction": salinity_restriction,
+        "salinity_assessment_basis": (
+            "fao_general_screening_requires_local_interpretation_for_drip"
+            if irrigation_method == "drip"
+            else "fao_general_irrigation_water_guideline"
+        ),
         "sar": sar,
         "sar_concentration_unit": "meq/L",
         "infiltration_restriction": infiltration_restriction,
@@ -205,7 +223,8 @@ def calculate_irrigation_water_quality(
             "Sprinkler sodium and chloride hazards depend on foliar wetting, humidity, crop sensitivity, and exposure conditions.",
             "Boron tolerance varies widely by crop; consult crop-specific tolerance data before making planting or water-use decisions.",
             "The infiltration matrix is a screening guideline and does not predict field infiltration for a specific soil.",
-            "The FAO guidelines assume conventional surface or sprinkler irrigation; localized drip irrigation requires local interpretation.",
+            "For localized drip irrigation, ECw salinity is a preliminary screen; the conventional ECw-SAR infiltration and surface/sprinkler ion-toxicity thresholds are not applied as validated drip predictions.",
+            "Under drip irrigation, evaluate root-zone soil salinity, emitter wetting pattern, drainage, leaching fraction, and crop-specific ion tolerance using field measurements.",
             "SAR is not ESP and does not estimate exchangeable soil sodium.",
             "No leaching requirement is calculated from SAR or specific-ion categories.",
         ],
