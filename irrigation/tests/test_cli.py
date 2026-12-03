@@ -676,7 +676,7 @@ def test_soil_water_plan_cli_passes_sensor_sector_decisions(monkeypatch):
     )
     monkeypatch.setattr(irrigation_cli, "build_irrigation_calendar", fake_calendar)
 
-    result = irrigation_cli._run_soil_water_plan("plan.json")
+    assert irrigation_cli.main(["soil-water-plan", "plan.json"]) == 0
 
     assert captured["sensor_based_sector_decisions"] == {
         "orchard": "verify_sensor",
