@@ -127,6 +127,38 @@ def test_branched_network_rejects_pipe_area_outside_finite_range(diameter):
         )
 
 
+def test_branched_network_rejects_overflowed_cumulative_head_loss(monkeypatch):
+    from irrigation.calculations import network
+
+    monkeypatch.setattr(
+        network, "calculate_hazen_williams_head_loss", lambda **kwargs: 1e308
+    )
+    monkeypatch.setattr(
+        network, "calculate_minor_head_loss", lambda **kwargs: 0.0
+    )
+
+    with pytest.raises(ValueError, match="cumulative head losses"):
+        analyze_branched_pipe_network(
+            nodes=[
+                {"id": "source", "elevation_m": 1e308},
+                {"id": "middle", "elevation_m": 0.0},
+                {"id": "outlet", "elevation_m": -1e308, "demand_lph": 1.0},
+            ],
+            pipes=[
+                {
+                    "id": "first", "from_node": "source", "to_node": "middle",
+                    "length_m": 1.0, "diameter_m": 0.05,
+                },
+                {
+                    "id": "second", "from_node": "middle", "to_node": "outlet",
+                    "length_m": 1.0, "diameter_m": 0.05,
+                },
+            ],
+            root_node_id="source",
+            root_pressure_bar=1e305,
+        )
+
+
 def test_branched_network_rejects_overflowed_downstream_demand():
     with pytest.raises(ValueError, match="downstream demand"):
         analyze_branched_pipe_network(
