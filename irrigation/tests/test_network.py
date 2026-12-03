@@ -121,7 +121,7 @@ def test_branched_network_rejects_overflowed_root_pressure_head():
             nodes=[{"id": "source"}],
             pipes=[],
             root_node_id="source",
-            root_pressure_bar=1e308,
+            root_pressure_bar=1e307,
         )
 
 
@@ -229,9 +229,9 @@ def test_branched_network_rejects_overflowed_cumulative_elevation_change(monkeyp
     with pytest.raises(ValueError, match="cumulative head losses"):
         analyze_branched_pipe_network(
             nodes=[
-                {"id": "source", "elevation_m": 0.0},
-                {"id": "middle", "elevation_m": 8e307},
-                {"id": "outlet", "elevation_m": 0.0, "demand_lph": 1.0},
+                {"id": "source", "elevation_m": -1e308},
+                {"id": "middle", "elevation_m": 0.0},
+                {"id": "outlet", "elevation_m": 1e308, "demand_lph": 1.0},
             ],
             pipes=[
                 {
