@@ -107,7 +107,7 @@ def test_sprinkler_sodium_and_chloride_use_meq_l_thresholds():
     )
     toxicity = result["specific_ion_toxicity"]
     assert result["sar"] is None
-    assert toxicity["sodium"]["restriction"] == "severe"
+    assert toxicity["sodium"]["restriction"] == "slight_to_moderate"
     assert toxicity["chloride"]["restriction"] == "none"
 
 
@@ -176,3 +176,16 @@ def test_invalid_irrigation_method_is_rejected():
 def test_invalid_specific_ion_concentrations_are_rejected(field, value, message):
     with pytest.raises(ValueError, match=message):
         calculate_irrigation_water_quality(ecw_ds_m=0.5, **{field: value})
+
+
+
+def test_sprinkler_foliar_restriction_has_no_severe_band_in_fao_table():
+    result = calculate_irrigation_water_quality(
+        ecw_ds_m=0.5,
+        sodium_meq_l=3.01,
+        chloride_meq_l=3.01,
+        irrigation_method="sprinkler",
+    )
+    toxicity = result["specific_ion_toxicity"]
+    assert toxicity["sodium"]["restriction"] == "slight_to_moderate"
+    assert toxicity["chloride"]["restriction"] == "slight_to_moderate"
