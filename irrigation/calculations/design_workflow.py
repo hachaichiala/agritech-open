@@ -902,6 +902,7 @@ def build_irrigation_calendar(
             "Events remain on their calculated due day. Overloaded days are flagged, not automatically rescheduled.",
             "Each sector event uses the full refill runtime from the soil-water plan.",
             "The calendar does not model rainfall forecasts, measured soil moisture, source recovery, or split irrigation events.",
+            "Sensor decisions remain fixed for the planning horizon and are not refreshed automatically.",
         ],
     }
 
