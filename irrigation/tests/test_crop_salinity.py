@@ -87,6 +87,12 @@ def test_crop_specific_plan_rejects_invalid_crop_threshold():
         ("عنب", "grape"),
         ("tomate", "tomato"),
         ("courgette", "zucchini"),
+        ("النَّخِيلُ", "date_palm"),
+        ("الـنخيل", "date_palm"),
+        ("اَلْبُرْتُقَالُ", "orange"),
+        ("ORANGER", "orange"),
+        ("pecher", "peach"),
+        ("epinard", "spinach"),
     ],
 )
 def test_crop_salinity_accepts_exact_arabic_and_french_names(
