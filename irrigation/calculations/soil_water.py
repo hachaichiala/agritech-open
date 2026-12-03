@@ -29,12 +29,15 @@ def calculate_irrigation_trigger(
     irrigated_area_m2,
     application_efficiency_percent,
     sector_flow_lph,
+    effective_rainfall_mm_day=0.0,
 ):
     """
     Estimate irrigation trigger interval and refill runtime from root-zone water.
 
     Volumetric soil-water contents are fractions (m3/m3), not percentages.
     Irrigation is triggered when RAW is depleted and refills that depletion.
+    Effective rainfall reduces daily root-zone depletion but does not change
+    the refill depth calculated at the irrigation trigger.
     """
     fc = _positive_finite(field_capacity_vwc, "Field capacity", allow_zero=True)
     wp = _positive_finite(wilting_point_vwc, "Wilting point", allow_zero=True)
@@ -49,6 +52,10 @@ def calculate_irrigation_trigger(
         raise ValueError("Depletion fraction must not exceed 1.")
 
     etc = _positive_finite(crop_et_mm_day, "Crop ET")
+    rainfall = _positive_finite(
+        effective_rainfall_mm_day, "Effective rainfall", allow_zero=True
+    )
+    net_daily_depletion = max(etc - rainfall, 0.0)
     area = _positive_finite(irrigated_area_m2, "Irrigated area")
     efficiency = _positive_finite(
         application_efficiency_percent, "Application efficiency"
@@ -59,7 +66,9 @@ def calculate_irrigation_trigger(
 
     taw_mm = 1000.0 * (fc - wp) * root_depth
     raw_mm = p * taw_mm
-    interval_days = raw_mm / etc
+    interval_days = (
+        raw_mm / net_daily_depletion if net_daily_depletion > 0 else None
+    )
     gross_depth_mm = raw_mm / (efficiency / 100.0)
     net_volume_l = raw_mm * area
     gross_volume_l = gross_depth_mm * area
@@ -78,6 +87,8 @@ def calculate_irrigation_trigger(
         },
         "irrigation": {
             "crop_et_mm_day": etc,
+            "effective_rainfall_mm_day": rainfall,
+            "net_daily_root_zone_depletion_mm": net_daily_depletion,
             "estimated_interval_days": interval_days,
             "net_refill_depth_mm": raw_mm,
             "gross_application_depth_mm": gross_depth_mm,
@@ -93,7 +104,8 @@ def calculate_irrigation_trigger(
             "The estimate assumes irrigation starts at RAW depletion and refills the root-zone depletion to field capacity.",
             "Soil-water contents, effective root depth, depletion fraction, and crop ET must represent the crop and site.",
             "The calculation assumes uniform soil and root distribution across the entered irrigated area.",
-            "The wetted fraction of drip irrigation, rainfall, runoff, capillary rise, salinity leaching, and deep percolation are not modeled.",
+            "Effective rainfall is supplied by the user as water entering the root zone. Raw rainfall, runoff, and rainfall distribution are not estimated.",
+            "The wetted fraction of drip irrigation, capillary rise, salinity leaching, and deep percolation are not modeled.",
             "The interval is a planning estimate. Check soil moisture and adjust for field conditions.",
         ],
     }
