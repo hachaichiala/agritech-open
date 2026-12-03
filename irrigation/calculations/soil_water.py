@@ -157,7 +157,7 @@ def assess_soil_moisture_trigger(
     if measured > fc:
         moisture_condition = "above_field_capacity"
         recommendation = "hold_irrigation_and_check_drainage"
-    elif measured < wp:
+    elif measured <= wp:
         moisture_condition = "below_wilting_point"
         recommendation = "verify_sensor_and_assess_crop_stress_before_irrigation"
     elif trigger_reached:
