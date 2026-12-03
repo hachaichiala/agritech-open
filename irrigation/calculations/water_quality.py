@@ -100,7 +100,7 @@ def calculate_irrigation_water_quality(
 
     if (calcium is None) != (magnesium is None):
         raise ValueError("Provide calcium and magnesium together to calculate SAR.")
-    if (calcium is not None) != (sodium is not None):
+    if calcium is not None and sodium is None:
         raise ValueError(
             "Provide sodium, calcium, and magnesium together to calculate SAR."
         )
