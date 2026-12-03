@@ -263,13 +263,21 @@ def test_branched_network_rejects_overflowed_cumulative_elevation_change(monkeyp
         )
 
 
-def test_branched_network_rejects_overflowed_velocity_head():
+def test_branched_network_rejects_overflowed_velocity_head(monkeypatch):
+    from irrigation.calculations import network
+
+    monkeypatch.setattr(
+        network, "calculate_hazen_williams_head_loss", lambda **kwargs: 0.0
+    )
+    monkeypatch.setattr(
+        network, "calculate_minor_head_loss", lambda **kwargs: 0.0
+    )
     with pytest.raises(ValueError, match="velocity head"):
         analyze_branched_pipe_network(
-            nodes=[{"id": "source"}, {"id": "outlet", "demand_lph": 1e300}],
+            nodes=[{"id": "source"}, {"id": "outlet", "demand_lph": 3.6e106}],
             pipes=[{
                 "id": "fast", "from_node": "source", "to_node": "outlet",
-                "length_m": 0.0, "diameter_m": 1e-100,
+                "length_m": 0.0, "diameter_m": 1e-50,
             }],
             root_node_id="source", root_pressure_bar=2.0,
         )
