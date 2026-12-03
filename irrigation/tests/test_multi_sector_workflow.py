@@ -503,6 +503,8 @@ def test_integrated_decision_summary_reports_sensor_actions_per_sector():
     assert result["sectors"][1]["sensor_decision"] == "monitor"
     assert result["sectors"][1]["irrigation_withheld_by_sensor"] is False
     assert result["sectors"][1]["scheduled_irrigation_days"] == [3]
+    assert any("on hold" in warning for warning in result["warnings"])
+    assert any("monitoring" in warning for warning in result["warnings"])
 
 
 def test_integrated_decision_summary_rejects_invalid_sensor_decision_mapping():
