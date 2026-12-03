@@ -492,6 +492,7 @@ def test_integrated_decision_summary_reports_sensor_actions_per_sector():
         },
         "summary": {
             "total_irrigation_events": 1,
+            "initial_events_skipped_by_sensor_decision": 1,
             "overloaded_days": [],
             "all_days_fit_available_runtime": True,
         },
@@ -499,6 +500,7 @@ def test_integrated_decision_summary_reports_sensor_actions_per_sector():
 
     result = build_irrigation_decision_summary(design, plan, calendar)
 
+    assert result["initial_events_skipped_by_sensor_decision"] == 1
     assert result["sectors_withheld_by_sensor_decision"] == 1
     assert result["sectors_monitoring_by_sensor_decision"] == 1
     assert result["sectors"][0]["sensor_decision"] == "hold"
