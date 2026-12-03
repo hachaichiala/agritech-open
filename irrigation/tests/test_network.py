@@ -127,6 +127,25 @@ def test_branched_network_rejects_pipe_area_outside_finite_range(diameter):
         )
 
 
+def test_branched_network_rejects_overflowed_elevation_change():
+    with pytest.raises(ValueError, match="elevation change"):
+        analyze_branched_pipe_network(
+            nodes=[
+                {"id": "source", "elevation_m": 1e308},
+                {"id": "outlet", "elevation_m": -1e308, "demand_lph": 1.0},
+            ],
+            pipes=[{
+                "id": "main",
+                "from_node": "source",
+                "to_node": "outlet",
+                "length_m": 0.0,
+                "diameter_m": 0.05,
+            }],
+            root_node_id="source",
+            root_pressure_bar=1e307,
+        )
+
+
 def test_branched_network_rejects_overflowed_cumulative_head_loss(monkeypatch):
     from irrigation.calculations import network
 
