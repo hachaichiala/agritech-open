@@ -436,6 +436,30 @@ def plan_irrigation_from_sensor_layers(
         sector_flow_lph=sector_flow_lph,
         leaching_fraction=leaching_fraction,
     )
+    layer_conditions = []
+    for index, reading in enumerate(average["sensor_layers"], start=1):
+        measured = reading["measured_vwc"]
+        if measured > field_capacity_vwc:
+            status = "above_field_capacity"
+        elif measured <= wilting_point_vwc:
+            status = "at_or_below_wilting_point"
+        else:
+            status = "within_available_water"
+        layer_conditions.append({
+            "layer_index": index,
+            "measured_vwc": measured,
+            "layer_thickness_m": reading["layer_thickness_m"],
+            "status": status,
+        })
+
+    average["layer_conditions"] = layer_conditions
+    average["spatial_review_required"] = any(
+        item["status"] != "within_available_water"
+        for item in layer_conditions
+    )
+    average["limitations"].append(
+        "The weighted average can conceal locally wet or dry layers; review layer-level conditions before applying a sector-wide decision."
+    )
     plan["sensor_aggregation"] = average
     plan["method"] = "layer_weighted_sensor_average_with_FAO56_irrigation_plan"
     return plan
