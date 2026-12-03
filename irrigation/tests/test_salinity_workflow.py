@@ -194,3 +194,27 @@ def test_crop_specific_salinity_rejects_zero_custom_target_for_unknown_crop():
             available_runtime_hours_per_day=2.0,
             crop_specific_thresholds=True,
         )
+
+
+def test_salinity_sensitivity_supports_crop_specific_thresholds():
+    from irrigation.calculations import analyze_salinity_sensitivity
+
+    result = analyze_salinity_sensitivity(
+        sector_design=_sector_design(flow_lph=2000.0),
+        crops_by_sector={
+            "orchard": [
+                {"name": "orange", "kc": 1.0, "area_m2": 100.0},
+                {"name": "tomato", "kc": 1.0, "area_m2": 100.0},
+            ]
+        },
+        et0_mm_day=5.0,
+        irrigation_water_ec_scenarios_ds_m=[0.8, 1.2],
+        crop_max_soil_ec_ds_m_by_sector=None,
+        available_runtime_hours_per_day=2.0,
+        crop_specific_thresholds=True,
+    )
+
+    low, high = result["scenarios"]
+    assert low["plan"]["crop_specific_thresholds"] is True
+    assert high["daily_irrigation_volume_l"] > low["daily_irrigation_volume_l"]
+    assert high["plan"]["leaching_by_sector"]["orchard"]["summary"]["crop_count"] == 2
