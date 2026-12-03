@@ -278,3 +278,67 @@ def test_irrigation_calendar_rejects_late_or_unknown_phase_overrides():
             **arguments,
             first_irrigation_day_by_sector={"unknown": 1},
         )
+
+
+def test_irrigation_calendar_sensor_monitor_skips_only_first_event_without_resetting_cycle():
+    from irrigation.calculations import build_irrigation_calendar
+
+    plan = {
+        "sectors": [
+            {
+                "name": "trees",
+                "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.5}},
+                "estimated_runtime_hours": 1.5,
+            },
+            {
+                "name": "vegetables",
+                "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.0}},
+                "estimated_runtime_hours": 1.0,
+            },
+        ]
+    }
+
+    result = build_irrigation_calendar(
+        soil_water_plan=plan,
+        planning_horizon_days=7,
+        available_runtime_hours_per_day=4.0,
+        sensor_based_sector_decisions={"trees": "monitor", "vegetables": "irrigate"},
+    )
+
+    tree_days = [
+        day["day"]
+        for day in result["calendar"]
+        if any(event["name"] == "trees" for event in day["sectors"])
+    ]
+    assert tree_days == [5]
+    assert result["summary"]["total_irrigation_events"] == 4
+    assert result["summary"]["initial_events_skipped_by_sensor_decision"] == 1
+    assert result["sensor_based_sector_decisions"]["trees"] == "monitor"
+
+
+def test_irrigation_calendar_rejects_invalid_sensor_decisions_and_unknown_sectors():
+    from irrigation.calculations import build_irrigation_calendar
+
+    plan = {
+        "sectors": [{
+            "name": "trees",
+            "soil_water_trigger": {"irrigation": {"estimated_interval_days": 2.5}},
+            "estimated_runtime_hours": 1.0,
+        }]
+    }
+    arguments = {
+        "soil_water_plan": plan,
+        "planning_horizon_days": 5,
+        "available_runtime_hours_per_day": 4.0,
+    }
+
+    with pytest.raises(ValueError, match="must be 'irrigate' or 'monitor'"):
+        build_irrigation_calendar(
+            **arguments,
+            sensor_based_sector_decisions={"trees": "hold"},
+        )
+    with pytest.raises(ValueError, match="unknown sectors"):
+        build_irrigation_calendar(
+            **arguments,
+            sensor_based_sector_decisions={"unknown": "monitor"},
+        )

@@ -326,3 +326,8 @@ Use the returned `measured_root_zone_average_vwc` as the measured VWC input to t
 ### Integrated Sensor-to-Irrigation Plan
 
 Use `plan_irrigation_from_sensor_layers` to calculate a layer-thickness-weighted root-zone VWC average and pass it directly into the FAO-56 trigger and irrigation-volume calculation. The helper returns both the sensor aggregation details and the irrigation assessment. Sensor layer assignments still require field knowledge and calibration.
+
+
+## Sensor-informed Irrigation Calendar
+
+Pass `sensor_based_sector_decisions` to `build_irrigation_calendar` as a mapping from sector name to `"irrigate"` or `"monitor"`. Use the status from the sector's current root-zone moisture assessment. A `"monitor"` decision skips the first pending event only. Later events keep the original interval phase, so one skipped irrigation does not restart or delay the sector cycle. A new sensor assessment is required before making the next real-time decision. The default remains unchanged when the mapping is omitted.
