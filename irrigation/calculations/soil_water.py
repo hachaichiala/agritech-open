@@ -154,6 +154,18 @@ def assess_soil_moisture_trigger(
     remaining_raw_mm = max(0.0, raw_mm - depletion_mm)
     beyond_raw_mm = max(0.0, depletion_mm - raw_mm)
     trigger_reached = depletion_mm >= raw_mm - 1e-9
+    if measured > fc:
+        moisture_condition = "above_field_capacity"
+        recommendation = "hold_irrigation_and_check_drainage"
+    elif measured < wp:
+        moisture_condition = "below_wilting_point"
+        recommendation = "irrigate_and_verify_sensor_reading"
+    elif trigger_reached:
+        moisture_condition = "irrigation_threshold_reached"
+        recommendation = "irrigate"
+    else:
+        moisture_condition = "within_available_water"
+        recommendation = "continue_monitoring"
 
     return {
         "method": "FAO56_measured_root_zone_depletion_vs_RAW",
@@ -173,9 +185,16 @@ def assess_soil_moisture_trigger(
             "depletion_beyond_trigger_mm": beyond_raw_mm,
             "water_above_field_capacity_mm": max(0.0, -signed_depletion_mm),
         },
+        "soil_condition": {
+            "status": moisture_condition,
+            "water_above_field_capacity_mm": max(0.0, -signed_depletion_mm),
+            "below_wilting_point": measured < wp,
+            "above_field_capacity": measured > fc,
+        },
         "decision": {
             "irrigation_trigger_reached": trigger_reached,
             "status": "irrigate" if trigger_reached else "monitor",
+            "recommendation": recommendation,
             "reason": (
                 "Measured root-zone depletion has reached or exceeded RAW."
                 if trigger_reached
@@ -242,6 +261,7 @@ def plan_irrigation_from_measured_soil_moisture(
 
     assessment["irrigation_plan"] = {
         "status": "scheduled" if should_irrigate else "not_due",
+        "recommendation": assessment["decision"]["recommendation"],
         "net_refill_depth_mm": net_refill_mm,
         "leaching_fraction": lr,
         "intentional_leaching_depth_mm": leaching_depth_mm,

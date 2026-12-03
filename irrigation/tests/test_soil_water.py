@@ -191,3 +191,53 @@ def test_measured_moisture_plan_rejects_invalid_hydraulic_inputs(overrides, mess
     values.update(overrides)
     with pytest.raises(ValueError, match=message):
         plan_irrigation_from_measured_soil_moisture(**values)
+
+
+
+def test_measured_moisture_classifies_above_field_capacity_and_holds_irrigation():
+    from irrigation.calculations import assess_soil_moisture_trigger
+
+    result = assess_soil_moisture_trigger(
+        measured_vwc=0.34,
+        field_capacity_vwc=0.30,
+        wilting_point_vwc=0.15,
+        root_depth_m=0.60,
+        depletion_fraction=0.50,
+    )
+
+    assert result["soil_condition"]["status"] == "above_field_capacity"
+    assert result["soil_condition"]["water_above_field_capacity_mm"] == pytest.approx(24.0)
+    assert result["soil_condition"]["above_field_capacity"] is True
+    assert result["decision"]["status"] == "monitor"
+    assert result["decision"]["recommendation"] == "hold_irrigation_and_check_drainage"
+
+
+def test_measured_moisture_below_wilting_point_flags_sensor_verification():
+    from irrigation.calculations import assess_soil_moisture_trigger
+
+    result = assess_soil_moisture_trigger(
+        measured_vwc=0.10,
+        field_capacity_vwc=0.30,
+        wilting_point_vwc=0.15,
+        root_depth_m=0.60,
+        depletion_fraction=0.50,
+    )
+
+    assert result["soil_condition"]["status"] == "below_wilting_point"
+    assert result["soil_condition"]["below_wilting_point"] is True
+    assert result["decision"]["recommendation"] == "irrigate_and_verify_sensor_reading"
+
+
+def test_measured_moisture_within_available_water_recommends_monitoring():
+    from irrigation.calculations import assess_soil_moisture_trigger
+
+    result = assess_soil_moisture_trigger(
+        measured_vwc=0.25,
+        field_capacity_vwc=0.30,
+        wilting_point_vwc=0.15,
+        root_depth_m=0.60,
+        depletion_fraction=0.50,
+    )
+
+    assert result["soil_condition"]["status"] == "within_available_water"
+    assert result["decision"]["recommendation"] == "continue_monitoring"
