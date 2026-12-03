@@ -1,7 +1,6 @@
 # Irrigation Module
 
 ## Purpose
-
 The irrigation package provides engineering calculations and an integrated workflow for drip-irrigation sector and pump analysis.
 
 ## Implemented capabilities
@@ -77,30 +76,7 @@ Use `calculate_irrigation_water_quality` to screen irrigation-water salinity and
 
 `SAR = Na / sqrt((Ca + Mg) / 2)`
 
-The function evaluates infiltration restriction from ECw and SAR together. If all three ion concentrations are omitted, SAR and infiltration restriction are reported as unassessed. Partial ion data are rejected. SAR values above 40 are rejected because they exceed the published matrix range.
-
-The report separates salinity restriction from infiltration restriction. The function does not assess specific-ion toxicity from Na, Cl, or B, estimate ESP, or derive a leaching recommendation from SAR. The FAO matrix is a screening guideline, not a field-specific infiltration prediction. Interpret results locally, especially under frequent localized drip irrigation.
-
-Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 1. https://www.fao.org/4/T0234e/T0234E01.htm
-
-
-### Irrigation-water quality CLI
-
-Run the FAO ECw-SAR screening directly from a JSON file:
-
-```bash
-python -m irrigation water-quality examples/irrigation_water_quality.json --output water_quality_report.json
-```
-
-The input requires `ecw_ds_m` in dS/m at 25°C. Add all three ion concentrations together, `sodium_meq_l`, `calcium_meq_l`, and `magnesium_meq_l`, in meq/L to calculate SAR and the ECw-SAR infiltration assessment. Omit all three to report infiltration risk as not assessed. The output keeps salinity restriction and infiltration restriction separate.
-
-
-### Specific-ion toxicity screening
-
-The water-quality assessment also reports FAO screening categories for sodium, chloride, and boron. Select `irrigation_method` as `surface` or `sprinkler`. For surface irrigation, sodium toxicity uses SAR and chloride uses meq/L. For sprinkler irrigation, sodium and chloride use their concentrations in meq/L because foliar absorption is a separate exposure route. Boron uses mg/L for either method.
-
-These general categories are intended for sensitive crops and do not replace crop-specific tolerance data. Perennial fruit trees are often more sensitive than annual crops. Sprinkler foliar injury also depends on humidity, leaf wetting, crop sensitivity, and exposure. The FAO table assumes conventional surface or sprinkler irrigation. Do not apply its thresholds as a validated prediction for frequent localized drip irrigation. Supply measured laboratory concentrations; omitted ions remain unassessed.
-
+The function evaluates infiltration hazard using ECw and SAR jointly. This is a screening classification, not a substitute for soil structure and infiltration measurements.
 
 ### Localized drip irrigation interpretation
 
@@ -108,26 +84,18 @@ Set `irrigation_method` to `drip` for localized drip systems. The report still c
 
 For drip systems, assess root-zone soil salinity, emitter wetting geometry, drainage, leaching fraction, and crop-specific ion tolerance through soil and water measurements. Do not interpret the ECw category alone as a drip-system operating decision.
 
-
 ### Crop-specific salinity planning
 
 The `crop-salinity-plan` command estimates a crop-specific leaching fraction for high-frequency drip irrigation from ECw and an FAO root-zone ECe target. Supported built-in crop profiles include date palm, orange, peach, apricot, grape, almond, plum, tomato, cucumber, pepper, onion, lettuce, potato, carrot, spinach, broccoli, zucchini, and strawberry. Choose a target yield potential of 100%, 90%, 75%, or 50%.
 
-Example input:
+Run the multilingual example from the repository root:
 
-```json
-{
-  "ecw_ds_m": 1.2,
-  "target_yield_percent": 90,
-  "crops": [
-    {"name": "date_palm"},
-    {"name": "orange"},
-    {"name": "peach"}
-  ]
-}
+```bash
+python -m irrigation crop-salinity-plan examples/crop_salinity_plan.json --output crop-salinity-report.json
 ```
 
-For crops absent from the FAO subset, provide a documented `target_ece_ds_m` for each crop. The tool does not invent thresholds for mango, banana, or other crops without a supported profile. The result is a planning screen, not a field prescription. Confirm drainage and monitor root-zone ECe. Fruit-tree tolerance values in FAO Table 4 are based on tree growth, not fruit yield.
+The example uses Arabic and French common names: النخيل, oranger, خوخ, vigne, and طماطم.
 
+For crops absent from the FAO subset, provide a documented `target_ece_ds_m` for each crop. The tool does not invent thresholds for mango, banana, or other crops without a supported profile. The result is a planning screen, not a field prescription. Confirm drainage and monitor root-zone ECe. Fruit-tree tolerance values in FAO Table 4 are based on tree growth, not fruit yield.
 
 Crop names also accept a limited set of exact Arabic and French common names, including النخيل, نخيل التمر, برتقال, خوخ, عنب, طماطم, and their documented French equivalents. Names such as mandarin, lemon, mango, banana, guava, and apple remain unsupported unless a documented crop-specific ECe threshold is supplied. The planner never substitutes a related crop profile.
