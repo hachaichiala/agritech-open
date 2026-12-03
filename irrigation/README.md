@@ -131,3 +131,16 @@ For crops absent from the FAO subset, provide a documented `target_ece_ds_m` for
 
 
 Crop names also accept a limited set of exact Arabic and French common names, including النخيل, نخيل التمر, برتقال, خوخ, عنب, طماطم, and their documented French equivalents. Names such as mandarin, lemon, mango, banana, guava, and apple remain unsupported unless a documented crop-specific ECe threshold is supplied. The planner never substitutes a related crop profile.
+
+
+### Soil-water irrigation trigger with an explicit leaching allowance
+
+Use `calculate_irrigation_trigger` to calculate the FAO-56 RAW refill interval and sector runtime. The optional `leaching_fraction` input adds an intentional leaching allowance to the refill depth:
+
+`root-zone infiltration depth = net refill depth / (1 - leaching fraction)`
+
+`gross application depth = root-zone infiltration depth / application efficiency`
+
+The leaching fraction is the share of irrigation water entering the root zone that drains below the root zone. Supply it explicitly from a separate crop-water/salinity assessment. This function does not derive leaching fraction from ECw or crop name. The estimated irrigation interval remains based on RAW depletion and crop ET; leaching increases the required application depth and runtime.
+
+For this calculation, application efficiency must represent delivery/application losses excluding the intentional leaching allowance. Do not include the same intentional deep-percolation water in the efficiency estimate, or the model will count leaching twice. The calculation assumes adequate drainage and uniform root-zone conditions. It does not model wetted fraction, rainfall, groundwater, or spatial salt movement.
