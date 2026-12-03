@@ -189,3 +189,76 @@ def assess_soil_moisture_trigger(
             "The trigger does not calculate refill volume, irrigation runtime, rainfall contribution, or salinity leaching.",
         ],
     }
+
+
+
+def plan_irrigation_from_measured_soil_moisture(
+    measured_vwc,
+    field_capacity_vwc,
+    wilting_point_vwc,
+    root_depth_m,
+    depletion_fraction,
+    irrigated_area_m2,
+    application_efficiency_percent,
+    sector_flow_lph,
+    leaching_fraction=0.0,
+):
+    """
+    Assess a measured root-zone VWC and calculate refill only when RAW is reached.
+
+    Net refill restores the measured root-zone deficit to field capacity.
+    Intentional leaching is added as a fraction of infiltrated water. Application
+    efficiency must exclude this intentional drainage to avoid double counting.
+    """
+    assessment = assess_soil_moisture_trigger(
+        measured_vwc=measured_vwc,
+        field_capacity_vwc=field_capacity_vwc,
+        wilting_point_vwc=wilting_point_vwc,
+        root_depth_m=root_depth_m,
+        depletion_fraction=depletion_fraction,
+    )
+    area = _positive_finite(irrigated_area_m2, "Irrigated area")
+    efficiency = _positive_finite(
+        application_efficiency_percent, "Application efficiency"
+    )
+    if efficiency > 100:
+        raise ValueError("Application efficiency must not exceed 100 percent.")
+    flow = _positive_finite(sector_flow_lph, "Sector flow")
+    lr = _positive_finite(leaching_fraction, "Leaching fraction", allow_zero=True)
+    if lr >= 1:
+        raise ValueError("Leaching fraction must be less than 1.")
+
+    should_irrigate = assessment["decision"]["irrigation_trigger_reached"]
+    net_refill_mm = (
+        assessment["soil_water"]["measured_depletion_mm"] if should_irrigate else 0.0
+    )
+    root_zone_infiltration_mm = net_refill_mm / (1.0 - lr)
+    leaching_depth_mm = root_zone_infiltration_mm - net_refill_mm
+    gross_depth_mm = root_zone_infiltration_mm / (efficiency / 100.0)
+    net_volume_l = net_refill_mm * area
+    infiltration_volume_l = root_zone_infiltration_mm * area
+    gross_volume_l = gross_depth_mm * area
+    runtime_hours = gross_volume_l / flow
+
+    assessment["irrigation_plan"] = {
+        "status": "scheduled" if should_irrigate else "not_due",
+        "net_refill_depth_mm": net_refill_mm,
+        "leaching_fraction": lr,
+        "intentional_leaching_depth_mm": leaching_depth_mm,
+        "root_zone_infiltration_depth_mm": root_zone_infiltration_mm,
+        "gross_application_depth_mm": gross_depth_mm,
+        "irrigated_area_m2": area,
+        "net_refill_volume_l": net_volume_l,
+        "root_zone_infiltration_volume_l": infiltration_volume_l,
+        "gross_application_volume_l": gross_volume_l,
+        "application_efficiency_percent": efficiency,
+        "sector_flow_lph": flow,
+        "estimated_runtime_hours": runtime_hours,
+        "estimated_runtime_minutes": runtime_hours * 60.0,
+    }
+    assessment["limitations"].extend([
+        "The refill restores the measured root-zone deficit to field capacity; it does not add a separate refill of RAW.",
+        "Leaching fraction is an explicit input and is not inferred from irrigation-water or soil salinity.",
+        "Application efficiency must exclude intentional leaching losses.",
+    ])
+    return assessment

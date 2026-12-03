@@ -10,6 +10,7 @@ from .calculations import (
     calculate_crop_water_requirements,
     calculate_irrigation_trigger,
     assess_soil_moisture_trigger,
+    plan_irrigation_from_measured_soil_moisture,
     calculate_drip_leaching_requirement,
     calculate_filter_capacity_requirement,
     assess_filter_pressure_drop,
@@ -156,6 +157,24 @@ def _run_soil_moisture_assessment(payload):
     if not isinstance(payload, dict):
         raise ValueError("Soil-moisture input JSON must contain an object.")
     return assess_soil_moisture_trigger(**payload)
+
+
+def _run_soil_moisture_plan(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Soil-moisture-plan input JSON must contain an object.")
+    required = {
+        "measured_vwc", "field_capacity_vwc", "wilting_point_vwc",
+        "root_depth_m", "depletion_fraction", "irrigated_area_m2",
+        "application_efficiency_percent", "sector_flow_lph",
+    }
+    missing = sorted(required - set(payload))
+    if missing:
+        raise ValueError("Missing required soil-moisture-plan fields: " + ", ".join(missing))
+    allowed = required | {"leaching_fraction"}
+    unknown = set(payload) - allowed
+    if unknown:
+        raise ValueError("Unknown soil-moisture-plan fields: " + ", ".join(sorted(unknown)))
+    return plan_irrigation_from_measured_soil_moisture(**payload)
 
 
 def _run_leaching(payload):
@@ -615,6 +634,13 @@ def main(argv=None):
     soil_moisture_parser.add_argument("input", help="Path to a JSON input file, or '-' for standard input.")
     soil_moisture_parser.add_argument("--output", help="Write the JSON report to this path.")
 
+    soil_moisture_plan_parser = subparsers.add_parser(
+        "soil-moisture-plan",
+        help="Turn measured root-zone soil moisture into a refill, leaching, and runtime plan.",
+    )
+    soil_moisture_plan_parser.add_argument("input", help="Path to a JSON input file, or '-' for standard input.")
+    soil_moisture_plan_parser.add_argument("--output", help="Write the JSON report to this path.")
+
     leaching_parser = subparsers.add_parser(
         "leaching",
         help="Estimate high-frequency drip leaching water and runtime from EC values.",
@@ -786,6 +812,8 @@ def main(argv=None):
             result = _run_soil_water(payload)
         elif args.command == "soil-moisture":
             result = _run_soil_moisture_assessment(payload)
+        elif args.command == "soil-moisture-plan":
+            result = _run_soil_moisture_plan(payload)
         elif args.command == "leaching":
             result = _run_leaching(payload)
         elif args.command == "filter-capacity":

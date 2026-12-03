@@ -157,6 +157,7 @@ from .design_workflow import (
 from .soil_water import (
     calculate_irrigation_trigger,
     assess_soil_moisture_trigger,
+    plan_irrigation_from_measured_soil_moisture,
 )
 
 

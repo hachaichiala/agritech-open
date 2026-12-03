@@ -117,3 +117,77 @@ def test_invalid_measured_soil_water_content_is_rejected(measured_vwc):
             root_depth_m=0.60,
             depletion_fraction=0.50,
         )
+
+
+
+def test_measured_moisture_plan_calculates_refill_leaching_and_runtime():
+    from irrigation.calculations import plan_irrigation_from_measured_soil_moisture
+
+    result = plan_irrigation_from_measured_soil_moisture(
+        measured_vwc=0.20,
+        field_capacity_vwc=0.30,
+        wilting_point_vwc=0.15,
+        root_depth_m=0.60,
+        depletion_fraction=0.50,
+        irrigated_area_m2=100.0,
+        application_efficiency_percent=90.0,
+        sector_flow_lph=1000.0,
+        leaching_fraction=0.20,
+    )
+
+    plan = result["irrigation_plan"]
+    assert result["decision"]["status"] == "irrigate"
+    assert plan["net_refill_depth_mm"] == pytest.approx(60.0)
+    assert plan["intentional_leaching_depth_mm"] == pytest.approx(15.0)
+    assert plan["root_zone_infiltration_depth_mm"] == pytest.approx(75.0)
+    assert plan["gross_application_depth_mm"] == pytest.approx(83.3333333333)
+    assert plan["gross_application_volume_l"] == pytest.approx(8333.3333333)
+    assert plan["estimated_runtime_hours"] == pytest.approx(8.3333333333)
+
+
+def test_measured_moisture_plan_does_not_schedule_irrigation_before_trigger():
+    from irrigation.calculations import plan_irrigation_from_measured_soil_moisture
+
+    result = plan_irrigation_from_measured_soil_moisture(
+        measured_vwc=0.25,
+        field_capacity_vwc=0.30,
+        wilting_point_vwc=0.15,
+        root_depth_m=0.60,
+        depletion_fraction=0.50,
+        irrigated_area_m2=100.0,
+        application_efficiency_percent=90.0,
+        sector_flow_lph=1000.0,
+        leaching_fraction=0.20,
+    )
+
+    assert result["decision"]["status"] == "monitor"
+    assert result["irrigation_plan"]["status"] == "not_due"
+    assert result["irrigation_plan"]["gross_application_volume_l"] == 0.0
+    assert result["irrigation_plan"]["estimated_runtime_hours"] == 0.0
+
+
+@pytest.mark.parametrize(
+    "overrides, message",
+    [
+        ({"irrigated_area_m2": 0}, "Irrigated area"),
+        ({"application_efficiency_percent": 101}, "Application efficiency"),
+        ({"sector_flow_lph": 0}, "Sector flow"),
+        ({"leaching_fraction": 1}, "Leaching fraction"),
+    ],
+)
+def test_measured_moisture_plan_rejects_invalid_hydraulic_inputs(overrides, message):
+    from irrigation.calculations import plan_irrigation_from_measured_soil_moisture
+
+    values = {
+        "measured_vwc": 0.20,
+        "field_capacity_vwc": 0.30,
+        "wilting_point_vwc": 0.15,
+        "root_depth_m": 0.60,
+        "depletion_fraction": 0.50,
+        "irrigated_area_m2": 100.0,
+        "application_efficiency_percent": 90.0,
+        "sector_flow_lph": 1000.0,
+    }
+    values.update(overrides)
+    with pytest.raises(ValueError, match=message):
+        plan_irrigation_from_measured_soil_moisture(**values)

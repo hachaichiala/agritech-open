@@ -271,3 +271,32 @@ GitHub Actions installs the package and runs the test suite on pushes to `main` 
 The irrigation calculation package and command-line workflow are implemented for the documented scope. Further engineering validation and additional network configurations remain under active development. Review model assumptions and manufacturer data before field deployment.
 
 Version: 0.1.0
+
+
+## Measured Soil-Moisture Irrigation Planning
+
+The `soil-moisture` command assesses a root-zone VWC reading against the FAO-56 RAW trigger. The `soil-moisture-plan` command adds a refill and runtime estimate when the trigger is reached.
+
+Example input:
+
+```json
+{
+  "measured_vwc": 0.20,
+  "field_capacity_vwc": 0.30,
+  "wilting_point_vwc": 0.15,
+  "root_depth_m": 0.60,
+  "depletion_fraction": 0.50,
+  "irrigated_area_m2": 100.0,
+  "application_efficiency_percent": 90.0,
+  "sector_flow_lph": 1000.0,
+  "leaching_fraction": 0.0
+}
+```
+
+Run:
+
+```bash
+agritech-irrigation soil-moisture-plan soil_moisture_plan.json
+```
+
+The refill depth restores the measured root-zone deficit to field capacity. The leaching fraction is the intentional share of infiltrated water draining below the root zone. Application efficiency must exclude intentional leaching losses. The VWC reading must represent a calibrated root-zone average.
