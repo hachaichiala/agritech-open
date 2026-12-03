@@ -122,6 +122,61 @@ def calculate_manifold_segment_head_losses(
     return segment_losses_m
 
 
+
+def calculate_manifold_hydraulic_profile(
+    length_m: float,
+    number_of_laterals: int,
+    lateral_flow_lph: float,
+    diameter_m: float,
+    hazen_williams_c: float = 150,
+) -> list:
+    """Return flow, velocity, friction loss, and cumulative loss per segment."""
+    segment_losses_m = calculate_manifold_segment_head_losses(
+        length_m=length_m,
+        number_of_laterals=number_of_laterals,
+        lateral_flow_lph=lateral_flow_lph,
+        diameter_m=diameter_m,
+        hazen_williams_c=hazen_williams_c,
+    )
+    segment_length_m = length_m / number_of_laterals
+    try:
+        area_m2 = math.pi * diameter_m ** 2 / 4.0
+    except OverflowError:
+        raise ValueError(
+            "Calculated manifold cross-sectional area must be finite and positive."
+        ) from None
+    if not math.isfinite(area_m2) or area_m2 <= 0:
+        raise ValueError(
+            "Calculated manifold cross-sectional area must be finite and positive."
+        )
+
+    profile = []
+    cumulative_loss_m = 0.0
+    for index, segment_loss_m in enumerate(segment_losses_m):
+        segment_flow_lph = (number_of_laterals - index) * lateral_flow_lph
+        segment_flow_m3_s = liters_per_hour_to_cubic_meters_per_second(
+            segment_flow_lph
+        )
+        velocity_m_s = segment_flow_m3_s / area_m2
+        cumulative_loss_m += segment_loss_m
+        if not all(math.isfinite(value) for value in (
+            segment_flow_lph, velocity_m_s, cumulative_loss_m
+        )):
+            raise ValueError(
+                "Calculated manifold hydraulic profile must be finite."
+            )
+        profile.append({
+            "segment_number": index + 1,
+            "length_m": segment_length_m,
+            "flow_lph": segment_flow_lph,
+            "velocity_m_s": velocity_m_s,
+            "friction_loss_m": segment_loss_m,
+            "cumulative_friction_loss_m": cumulative_loss_m,
+        })
+    return profile
+
+
+
 def calculate_manifold_head_loss(
     length_m: float,
     number_of_laterals: int,
