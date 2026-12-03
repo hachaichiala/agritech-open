@@ -71,7 +71,7 @@ def test_salinity_sensitivity_compares_water_volume_and_runtime_to_first_scenari
     )
 
     low, reference, high = result["scenarios"]
-    assert reference["additional_daily_volume_l"] == pytest.approx(0.0)
+    assert reference["additional_daily_volume_vs_reference_l"] == pytest.approx(0.0)
     assert reference["additional_runtime_vs_reference_hours"] == pytest.approx(0.0)
     assert high["daily_irrigation_volume_l"] > reference["daily_irrigation_volume_l"]
     assert high["daily_runtime_hours"] > reference["daily_runtime_hours"]
@@ -86,13 +86,31 @@ def test_salinity_sensitivity_compares_water_volume_and_runtime_to_first_scenari
 def test_salinity_sensitivity_flags_scenarios_over_daily_runtime_capacity():
     from irrigation.calculations import analyze_salinity_sensitivity
 
+    common = {
+        "sector_design": _sector_design(),
+        "crops_by_sector": {"orchard": [{"name": "trees", "kc": 1.0, "area_m2": 100.0}]},
+        "et0_mm_day": 5.0,
+        "crop_max_soil_ec_ds_m_by_sector": {"orchard": 3.0},
+        "application_efficiency_percent": 90.0,
+    }
+    low_plan = plan_daily_irrigation_from_salinity(
+        **common,
+        irrigation_water_ec_ds_m=0.6,
+        available_runtime_hours_per_day=10.0,
+    )
+    high_plan = plan_daily_irrigation_from_salinity(
+        **common,
+        irrigation_water_ec_ds_m=2.0,
+        available_runtime_hours_per_day=10.0,
+    )
+    low_runtime = low_plan["schedule"]["summary"]["total_runtime_hours"]
+    high_runtime = high_plan["schedule"]["summary"]["total_runtime_hours"]
+    capacity = (low_runtime + high_runtime) / 2.0
+
     result = analyze_salinity_sensitivity(
-        sector_design=_sector_design(),
-        crops_by_sector={"orchard": [{"name": "trees", "kc": 1.0, "area_m2": 100.0}]},
-        et0_mm_day=5.0,
+        **common,
         irrigation_water_ec_scenarios_ds_m=[0.6, 2.0],
-        crop_max_soil_ec_ds_m_by_sector={"orchard": 3.0},
-        available_runtime_hours_per_day=0.6,
+        available_runtime_hours_per_day=capacity,
     )
 
     assert result["scenarios"][0]["fits_available_runtime"] is True
