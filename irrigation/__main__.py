@@ -315,7 +315,7 @@ def _run_soil_water_plan(payload):
     missing = sorted(required - set(payload))
     if missing:
         raise ValueError("Missing required soil-water-plan fields: " + ", ".join(missing))
-    optional = {"first_irrigation_day_by_sector"}
+    optional = {"first_irrigation_day_by_sector", "sensor_based_sector_decisions"}
     unknown = set(payload) - required - optional
     if unknown:
         raise ValueError("Unknown soil-water-plan fields: " + ", ".join(sorted(unknown)))
@@ -329,6 +329,7 @@ def _run_soil_water_plan(payload):
         planning_horizon_days=payload["planning_horizon_days"],
         available_runtime_hours_per_day=payload["available_runtime_hours_per_day"],
         first_irrigation_day_by_sector=payload.get("first_irrigation_day_by_sector"),
+        sensor_based_sector_decisions=payload.get("sensor_based_sector_decisions"),
     )
     return {
         "soil_water_plan": plan,
@@ -360,7 +361,11 @@ def _run_complete_plan(payload):
         "flow_match_tolerance_percent",
         "suction_parameters",
     }
-    allowed = required | design_optional | {"network_pump_parameters", "first_irrigation_day_by_sector"}
+    allowed = required | design_optional | {
+        "network_pump_parameters",
+        "first_irrigation_day_by_sector",
+        "sensor_based_sector_decisions",
+    }
     unknown = set(payload) - allowed
     if unknown:
         raise ValueError("Unknown complete-plan fields: " + ", ".join(sorted(unknown)))
@@ -381,6 +386,7 @@ def _run_complete_plan(payload):
         planning_horizon_days=payload["planning_horizon_days"],
         available_runtime_hours_per_day=payload["available_runtime_hours_per_day"],
         first_irrigation_day_by_sector=payload.get("first_irrigation_day_by_sector"),
+        sensor_based_sector_decisions=payload.get("sensor_based_sector_decisions"),
     )
     decision_summary = build_irrigation_decision_summary(
         sector_design=sector_design,

@@ -649,3 +649,36 @@ def test_soil_moisture_cli_returns_fao56_trigger_assessment(monkeypatch, capsys)
     output = capsys.readouterr().out
     assert '"irrigation_trigger_reached": true' in output
     assert '"status": "irrigate"' in output
+
+
+def test_soil_water_plan_cli_passes_sensor_sector_decisions(monkeypatch):
+    captured = {}
+
+    def fake_calendar(**kwargs):
+        captured.update(kwargs)
+        return {"calendar": [], "summary": {}}
+
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_load_payload",
+        lambda source: {
+            "sector_design": {"sectors": [{"name": "orchard"}]},
+            "soil_water_by_sector": {"orchard": {}},
+            "available_runtime_hours_per_day": 4.0,
+            "planning_horizon_days": 7,
+            "sensor_based_sector_decisions": {"orchard": "verify_sensor"},
+        },
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "plan_irrigation_from_soil_water",
+        lambda **kwargs: {"sectors": [{"name": "orchard"}]},
+    )
+    monkeypatch.setattr(irrigation_cli, "build_irrigation_calendar", fake_calendar)
+
+    result = irrigation_cli._run_soil_water_plan("plan.json")
+
+    assert captured["sensor_based_sector_decisions"] == {
+        "orchard": "verify_sensor",
+    }
+    assert result["irrigation_calendar"]["calendar"] == []
