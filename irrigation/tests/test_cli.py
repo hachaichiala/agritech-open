@@ -1,3 +1,5 @@
+import pytest
+
 from irrigation import __main__ as irrigation_cli
 
 
