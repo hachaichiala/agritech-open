@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -298,15 +299,76 @@ def _run_complete_plan(payload):
         network_pump_parameters = payload["network_pump_parameters"]
         if not isinstance(network_pump_parameters, dict):
             raise ValueError("network_pump_parameters must be a JSON object.")
+        network_pump_parameters = dict(network_pump_parameters)
+        sector_name = network_pump_parameters.pop("sector_name", None)
+        designed_sectors = {
+            item["name"]: item
+            for item in sector_design.get("sectors", [])
+            if isinstance(item, dict) and isinstance(item.get("name"), str)
+        }
+        if sector_name is None:
+            if len(designed_sectors) != 1:
+                raise ValueError(
+                    "network_pump_parameters.sector_name is required when complete-plan contains multiple sectors."
+                )
+            sector_name = next(iter(designed_sectors))
+        if sector_name not in designed_sectors:
+            raise ValueError(
+                f"network_pump_parameters.sector_name '{sector_name}' does not match a designed sector."
+            )
+
+        shared_pump_fields = (
+            "pump_data",
+            "pump_efficiency_percent",
+            "motor_efficiency_percent",
+            "suction_parameters",
+        )
+        for field in shared_pump_fields:
+            if field in network_pump_parameters and network_pump_parameters[field] != payload.get(field):
+                raise ValueError(
+                    f"network_pump_parameters.{field} must match the top-level complete-plan value."
+                )
+            if field in payload:
+                network_pump_parameters[field] = payload[field]
+            elif field in network_pump_parameters:
+                network_pump_parameters.pop(field)
+
         network_pump_analysis = analyze_branched_network_pump_operation(
             **network_pump_parameters
         )
+        sector_duty = designed_sectors[sector_name]["analysis"]["design_duty"]
+        sector_flow_m3_s = sector_duty["sector_design_flow_m3_s"]
+        operating_flow_m3_s = network_pump_analysis["operating_point_hydraulics"]["flow_m3_s"]
+        flow_difference_percent = (
+            abs(operating_flow_m3_s - sector_flow_m3_s)
+            / sector_flow_m3_s
+            * 100.0
+        )
+        flow_tolerance_percent = payload.get("flow_match_tolerance_percent", 5.0)
+        flow_match = flow_difference_percent <= flow_tolerance_percent
+        flow_check = {
+            "status": "passed" if flow_match else "failed",
+            "sector_name": sector_name,
+            "sector_design_flow_m3_s": sector_flow_m3_s,
+            "network_pump_operating_flow_m3_s": operating_flow_m3_s,
+            "flow_difference_percent": flow_difference_percent,
+            "tolerance_percent": flow_tolerance_percent,
+        }
+        network_assessment = network_pump_analysis["operating_point_assessment"]
+        network_assessment["checks"]["selected_sector_flow_match"] = flow_check
+        if not flow_match:
+            network_assessment["failed_checks"].append("selected_sector_flow_match")
+            network_assessment["status"] = "failed"
+        network_pump_analysis["sector_design_flow_assessment"] = flow_check
         decision_summary["network_pump_assessment"] = {
-            "status": network_pump_analysis["operating_point_assessment"]["status"],
-            "checks": network_pump_analysis["operating_point_assessment"]["checks"],
-            "failed_checks": network_pump_analysis["operating_point_assessment"]["failed_checks"],
-            "not_assessed_checks": network_pump_analysis["operating_point_assessment"]["not_assessed_checks"],
-            "operating_flow_m3_s": network_pump_analysis["operating_point_hydraulics"]["flow_m3_s"],
+            "status": network_assessment["status"],
+            "checks": network_assessment["checks"],
+            "failed_checks": network_assessment["failed_checks"],
+            "not_assessed_checks": network_assessment["not_assessed_checks"],
+            "sector_name": sector_name,
+            "sector_design_flow_m3_s": sector_flow_m3_s,
+            "operating_flow_m3_s": operating_flow_m3_s,
+            "flow_difference_percent": flow_difference_percent,
             "operating_head_m": network_pump_analysis["operating_point_hydraulics"]["pump_head_m"],
             "npsh_analysis": network_pump_analysis["npsh_analysis"],
         }
