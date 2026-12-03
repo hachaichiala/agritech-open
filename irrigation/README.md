@@ -82,3 +82,14 @@ The function evaluates infiltration restriction from ECw and SAR together. If al
 The report separates salinity restriction from infiltration restriction. The function does not assess specific-ion toxicity from Na, Cl, or B, estimate ESP, or derive a leaching recommendation from SAR. The FAO matrix is a screening guideline, not a field-specific infiltration prediction. Interpret results locally, especially under frequent localized drip irrigation.
 
 Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 1. https://www.fao.org/4/T0234e/T0234E01.htm
+
+
+### Irrigation-water quality CLI
+
+Run the FAO ECw-SAR screening directly from a JSON file:
+
+```bash
+python -m irrigation water-quality examples/irrigation_water_quality.json --output water_quality_report.json
+```
+
+The input requires `ecw_ds_m` in dS/m at 25°C. Add all three ion concentrations together, `sodium_meq_l`, `calcium_meq_l`, and `magnesium_meq_l`, in meq/L to calculate SAR and the ECw-SAR infiltration assessment. Omit all three to report infiltration risk as not assessed. The output keeps salinity restriction and infiltration restriction separate.

@@ -1,3 +1,5 @@
+import pytest
+
 from irrigation import __main__ as irrigation_cli
 
 
@@ -481,3 +483,48 @@ def test_salinity_plan_cli_returns_leaching_adjusted_sector_schedule(monkeypatch
     output = capsys.readouterr().out
     assert '"daily_irrigation_requirements_l"' in output
     assert '"fits_available_runtime": true' in output
+
+
+
+def test_water_quality_cli_reports_ecw_sar_and_separate_hazards(monkeypatch, capsys):
+    captured = {}
+
+    def fake_assessment(**kwargs):
+        captured.update(kwargs)
+        return {
+            "ecw_ds_m_at_25_c": 0.1,
+            "salinity_restriction": "none",
+            "sar": 0.7071067811865475,
+            "infiltration_restriction": "severe",
+        }
+
+    monkeypatch.setattr(
+        irrigation_cli, "calculate_irrigation_water_quality", fake_assessment
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_load_payload",
+        lambda source: {
+            "ecw_ds_m": 0.1,
+            "sodium_meq_l": 1.0,
+            "calcium_meq_l": 2.0,
+            "magnesium_meq_l": 2.0,
+        },
+    )
+
+    assert irrigation_cli.main(["water-quality", "water.json"]) == 0
+    assert captured == {
+        "ecw_ds_m": 0.1,
+        "sodium_meq_l": 1.0,
+        "calcium_meq_l": 2.0,
+        "magnesium_meq_l": 2.0,
+    }
+    output = capsys.readouterr().out
+    assert '"sar": 0.7071067811865475' in output
+    assert '"infiltration_restriction": "severe"' in output
+    assert '"salinity_restriction": "none"' in output
+
+
+def test_water_quality_cli_rejects_unknown_fields():
+    with pytest.raises(ValueError, match="Unknown water-quality fields"):
+        irrigation_cli._run_water_quality({"ecw_ds_m": 0.5, "sar": 2.0})
