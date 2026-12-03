@@ -63,3 +63,8 @@ pressure change across the pipe, elevation change, individual friction and
 local losses, and cumulative friction, local, and total head losses from the
 network root. This supports pipe-by-pipe pressure diagnostics without
 reconstructing the path from node results.
+
+
+### Hydraulic and energy grade lines in branched networks
+
+The branched-network result reports the hydraulic grade line at each node as elevation plus pressure head. Each pipe reports hydraulic grade at both ends, velocity head, and energy grade at both ends. Energy grade equals hydraulic grade plus the pipe velocity head, using the same pipe velocity at both endpoints. These values support pressure and energy-profile diagnostics across branches. They describe steady-state conditions and do not model transient flow or add pump energy beyond the supplied root pressure.

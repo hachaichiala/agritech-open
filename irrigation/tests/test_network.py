@@ -50,6 +50,21 @@ def test_branched_network_balances_downstream_demands_and_node_pressures():
         main["to_pressure_bar"] - main["from_pressure_bar"]
     )
     assert main["elevation_change_m"] == pytest.approx(1.0)
+    assert nodes["source"]["hydraulic_grade_line_m"] == pytest.approx(
+        nodes["source"]["elevation_m"] + nodes["source"]["pressure_head_m"]
+    )
+    assert nodes["junction"]["hydraulic_grade_line_m"] == pytest.approx(
+        nodes["junction"]["elevation_m"] + nodes["junction"]["pressure_head_m"]
+    )
+    assert main["velocity_head_m"] == pytest.approx(
+        main["velocity_m_s"] ** 2 / (2.0 * 9.80665)
+    )
+    assert main["from_energy_grade_line_m"] == pytest.approx(
+        main["from_hydraulic_grade_line_m"] + main["velocity_head_m"]
+    )
+    assert main["to_energy_grade_line_m"] == pytest.approx(
+        main["to_hydraulic_grade_line_m"] + main["velocity_head_m"]
+    )
     assert main["cumulative_friction_loss_m"] == pytest.approx(
         nodes["junction"]["cumulative_friction_loss_m"]
     )
@@ -161,7 +176,7 @@ def test_branched_network_rejects_overflowed_elevation_change():
                 "diameter_m": 0.05,
             }],
             root_node_id="source",
-            root_pressure_bar=1e307,
+            root_pressure_bar=1e306,
         )
 
 
@@ -245,4 +260,24 @@ def test_branched_network_rejects_overflowed_cumulative_elevation_change(monkeyp
             ],
             root_node_id="source",
             root_pressure_bar=1e307,
+        )
+
+
+def test_branched_network_rejects_overflowed_velocity_head(monkeypatch):
+    from irrigation.calculations import network
+
+    monkeypatch.setattr(
+        network, "calculate_hazen_williams_head_loss", lambda **kwargs: 0.0
+    )
+    monkeypatch.setattr(
+        network, "calculate_minor_head_loss", lambda **kwargs: 0.0
+    )
+    with pytest.raises(ValueError, match="velocity head"):
+        analyze_branched_pipe_network(
+            nodes=[{"id": "source"}, {"id": "outlet", "demand_lph": 3.6e106}],
+            pipes=[{
+                "id": "fast", "from_node": "source", "to_node": "outlet",
+                "length_m": 0.0, "diameter_m": 1e-50,
+            }],
+            root_node_id="source", root_pressure_bar=2.0,
         )
