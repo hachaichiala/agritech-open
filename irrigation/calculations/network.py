@@ -167,6 +167,8 @@ def analyze_branched_pipe_network(
 
     root_elevation = node_map[root_node_id]["elevation_m"]
     root_head = root_pressure / BAR_PER_M_WATER
+    if not math.isfinite(root_head):
+        raise ValueError("Calculated root pressure head must be finite.")
     node_results = {
         root_node_id: {
             "node_id": root_node_id,
@@ -207,7 +209,16 @@ def analyze_branched_pipe_network(
             if not math.isfinite(child_pressure) or child_pressure <= 0:
                 raise ValueError(f"Pressure at node {child_id!r} reaches zero or below.")
             area = math.pi * pipe["diameter_m"] ** 2 / 4.0
+            if not math.isfinite(area) or area <= 0:
+                raise ValueError(
+                    f"Calculated cross-sectional area for pipe {pipe_id!r} "
+                    "must be finite and positive."
+                )
             velocity = flow_m3_s / area
+            if not math.isfinite(velocity):
+                raise ValueError(
+                    f"Calculated velocity for pipe {pipe_id!r} must be finite."
+                )
             pipe_results[pipe_id] = {
                 **pipe,
                 "flow_lph": flow_lph,
