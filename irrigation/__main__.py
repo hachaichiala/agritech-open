@@ -29,6 +29,7 @@ from .calculations import (
     analyze_branched_pipe_network,
     analyze_branched_network_pump_operation,
     calculate_irrigation_water_quality,
+    calculate_crop_specific_drip_leaching_plan,
 )
 
 
