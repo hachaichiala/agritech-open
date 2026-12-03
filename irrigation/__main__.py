@@ -28,6 +28,7 @@ from .calculations import (
     build_pipe_diameter_report,
     analyze_branched_pipe_network,
     analyze_branched_network_pump_operation,
+    calculate_irrigation_water_quality,
 )
 
 
@@ -213,6 +214,20 @@ def _run_salinity_plan(payload):
     if unknown:
         raise ValueError("Unknown salinity-plan fields: " + ", ".join(sorted(unknown)))
     return plan_daily_irrigation_from_salinity(**payload)
+
+
+def _run_water_quality(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Water-quality input JSON must contain an object.")
+    required = {"ecw_ds_m"}
+    missing = sorted(required - set(payload))
+    if missing:
+        raise ValueError("Missing required water-quality fields: " + ", ".join(missing))
+    allowed = required | {"sodium_meq_l", "calcium_meq_l", "magnesium_meq_l"}
+    unknown = set(payload) - allowed
+    if unknown:
+        raise ValueError("Unknown water-quality fields: " + ", ".join(sorted(unknown)))
+    return calculate_irrigation_water_quality(**payload)
 
 
 def _run_weather_plan(payload):
@@ -621,6 +636,13 @@ def main(argv=None):
     salinity_plan_parser.add_argument("input", help="Path to salinity-plan JSON, or '-' for standard input.")
     salinity_plan_parser.add_argument("--output", help="Write the JSON report to this path.")
 
+    water_quality_parser = subparsers.add_parser(
+        "water-quality",
+        help="Assess irrigation-water ECw salinity and FAO ECw-SAR infiltration hazards.",
+    )
+    water_quality_parser.add_argument("input", help="Path to water-quality JSON, or '-' for standard input.")
+    water_quality_parser.add_argument("--output", help="Write the JSON report to this path.")
+
     soil_water_plan_parser = subparsers.add_parser(
         "soil-water-plan",
         help="Link designed sector flows to soil-water triggers and a day-by-day irrigation calendar.",
@@ -725,6 +747,8 @@ def main(argv=None):
             result = _run_weather_plan(payload)
         elif args.command == "salinity-plan":
             result = _run_salinity_plan(payload)
+        elif args.command == "water-quality":
+            result = _run_water_quality(payload)
         elif args.command == "soil-water-plan":
             result = _run_soil_water_plan(payload)
         elif args.command == "complete-plan":
