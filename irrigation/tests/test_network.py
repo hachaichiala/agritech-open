@@ -244,5 +244,5 @@ def test_branched_network_rejects_overflowed_cumulative_elevation_change(monkeyp
                 },
             ],
             root_node_id="source",
-            root_pressure_bar=1e308,
+            root_pressure_bar=1e307,
         )
