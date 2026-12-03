@@ -11,8 +11,8 @@ def test_calculates_sar_and_fao_infiltration_classification():
     result = calculate_irrigation_water_quality(
         ecw_ds_m=0.5,
         sodium_meq_l=6,
-        calcium_meq_l=2,
-        magnesium_meq_l=2,
+        calcium_meq_l=1,
+        magnesium_meq_l=1,
     )
     assert result["sar"] == pytest.approx(6.0)
     assert result["salinity_restriction"] == "none"
