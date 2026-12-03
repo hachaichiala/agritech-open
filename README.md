@@ -331,3 +331,25 @@ Use `plan_irrigation_from_sensor_layers` to calculate a layer-thickness-weighted
 ## Sensor-informed Irrigation Calendar
 
 Pass `sensor_based_sector_decisions` to `build_irrigation_calendar` as a mapping from sector name to `"irrigate"`, `"monitor"`, `"verify_sensor"`, or `"hold"`. The `soil-water-plan` and `complete-plan` JSON commands accept the same optional mapping. Use the status from the sector's current root-zone moisture assessment. A `"monitor"` decision skips the first pending event only. Later events keep the original interval phase, so one skipped irrigation does not restart or delay the sector cycle. A new sensor assessment is required before making the next real-time decision. The default remains unchanged when the mapping is omitted.
+
+Example JSON fragment for either command:
+
+```json
+{
+  "sensor_based_sector_decisions": {
+    "north_orchard": "irrigate",
+    "young_trees": "monitor",
+    "south_block": "verify_sensor",
+    "low_area": "hold"
+  }
+}
+```
+
+The mapping is optional and must use the exact sector names from the generated sector design. Accepted values are:
+
+- `irrigate`: schedule the sector according to its soil-water interval.
+- `monitor`: skip the first pending event, then retain the original interval phase.
+- `verify_sensor`: withhold the sector for the full planning horizon until a new assessment is available.
+- `hold`: withhold the sector for the full planning horizon, for example when measured VWC is above field capacity.
+
+These decisions are supplied explicitly by the operator. The CLI does not infer them from ECw, crop names, or incomplete sensor readings.
