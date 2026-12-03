@@ -161,7 +161,7 @@ def test_sprinkler_sodium_does_not_require_calcium_or_magnesium():
 def test_invalid_irrigation_method_is_rejected():
     with pytest.raises(ValueError, match="irrigation_method"):
         calculate_irrigation_water_quality(
-            ecw_ds_m=0.5, irrigation_method="drip"
+            ecw_ds_m=0.5, irrigation_method="subsurface"
         )
 
 
@@ -201,7 +201,7 @@ def test_drip_method_does_not_apply_surface_or_sprinkler_ion_thresholds():
         boron_mg_l=0.5,
         irrigation_method="drip",
     )
-    assert result["sar"] == pytest.approx(8.0)
+    assert result["sar"] == pytest.approx(8.0 / math.sqrt(2.0))
     assert result["salinity_restriction"] == "slight_to_moderate"
     assert result["salinity_assessment_basis"] == (
         "fao_general_screening_requires_local_interpretation_for_drip"
