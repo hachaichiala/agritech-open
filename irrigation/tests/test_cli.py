@@ -562,3 +562,31 @@ def test_water_quality_cli_passes_specific_ion_inputs(monkeypatch, capsys):
         "irrigation_method": "sprinkler",
     }
     assert '"irrigation_method": "sprinkler"' in capsys.readouterr().out
+
+
+def test_crop_salinity_plan_cli_dispatches_payload(monkeypatch, capsys):
+    captured = {}
+
+    def fake_plan(**kwargs):
+        captured.update(kwargs)
+        return {"crops": [{"name": "orange"}]}
+
+    monkeypatch.setattr(
+        irrigation_cli, "calculate_crop_specific_drip_leaching_plan", fake_plan
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_load_payload",
+        lambda source: {
+            "ecw_ds_m": 1.0,
+            "crops": [{"name": "orange"}],
+            "target_yield_percent": 90,
+        },
+    )
+    assert irrigation_cli.main(["crop-salinity-plan", "crops.json"]) == 0
+    assert captured == {
+        "ecw_ds_m": 1.0,
+        "crops": [{"name": "orange"}],
+        "target_yield_percent": 90,
+    }
+    assert '"name": "orange"' in capsys.readouterr().out
