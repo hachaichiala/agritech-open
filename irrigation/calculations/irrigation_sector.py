@@ -22,6 +22,7 @@ from .emitter_pressure import (
 from .flow import calculate_total_flow
 from .manifold import (
     calculate_manifold_head_loss,
+    calculate_manifold_hydraulic_profile,
     calculate_manifold_total_flow,
     calculate_pressure_at_each_lateral_takeoff,
 )
@@ -105,6 +106,14 @@ def analyze_irrigation_sector(
         hazen_williams_c=hazen_williams_c,
     )
 
+    manifold_segments = calculate_manifold_hydraulic_profile(
+        length_m=manifold_length_m,
+        number_of_laterals=number_of_laterals,
+        lateral_flow_lph=lateral_flow_lph,
+        diameter_m=manifold_diameter_m,
+        hazen_williams_c=hazen_williams_c,
+    )
+
     lateral_inlet_pressures_bar = calculate_pressure_at_each_lateral_takeoff(
         inlet_pressure_bar=inlet_pressure_bar,
         length_m=manifold_length_m,
@@ -165,6 +174,7 @@ def analyze_irrigation_sector(
         "total_flow_lph": total_flow_lph,
         "lateral_flow_lph": lateral_flow_lph,
         "manifold_head_loss_m": manifold_head_loss_m,
+        "manifold_segments": manifold_segments,
         "lateral_inlet_pressures_bar": lateral_inlet_pressures_bar,
         "minimum_lateral_inlet_pressure_bar": min(lateral_inlet_pressures),
         "maximum_lateral_inlet_pressure_bar": max(lateral_inlet_pressures),
