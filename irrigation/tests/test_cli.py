@@ -590,3 +590,39 @@ def test_crop_salinity_plan_cli_dispatches_payload(monkeypatch, capsys):
         "target_yield_percent": 90,
     }
     assert '"name": "orange"' in capsys.readouterr().out
+
+
+def test_salinity_plan_cli_accepts_crop_specific_threshold_mode(monkeypatch, capsys):
+    captured = {}
+
+    def fake_plan(**kwargs):
+        captured.update(kwargs)
+        return {
+            "crop_specific_thresholds": True,
+            "daily_irrigation_requirements_l": {"orchard": 700.0},
+            "schedule": {"summary": {"fits_available_runtime": True}},
+        }
+
+    monkeypatch.setattr(
+        irrigation_cli, "plan_daily_irrigation_from_salinity", fake_plan
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_load_payload",
+        lambda source: {
+            "sector_design": {"sectors": [{"name": "orchard"}]},
+            "crops_by_sector": {
+                "orchard": [{"name": "orange", "kc": 1.0, "area_m2": 100.0}]
+            },
+            "et0_mm_day": 5.0,
+            "irrigation_water_ec_ds_m": 1.2,
+            "crop_specific_thresholds": True,
+            "target_yield_percent": 90,
+            "available_runtime_hours_per_day": 8.0,
+        },
+    )
+
+    assert irrigation_cli.main(["salinity-plan", "salinity.json"]) == 0
+    assert captured["crop_specific_thresholds"] is True
+    assert captured["crop_max_soil_ec_ds_m_by_sector"] is None
+    assert '"crop_specific_thresholds": true' in capsys.readouterr().out

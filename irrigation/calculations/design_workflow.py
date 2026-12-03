@@ -983,15 +983,15 @@ def plan_daily_irrigation_from_salinity(
     available_runtime_hours_per_day,
     application_efficiency_percent=90.0,
     effective_rainfall_mm_day=0.0,
+    crop_specific_thresholds=False,
+    target_yield_percent=90,
 ):
     """
     Build a daily crop-water and sequential sector plan with drip leaching.
 
-    Each sector receives one crop ECe threshold. For mixed crops, supply the
-    lowest acceptable ECe threshold among crops in that sector as a
-    conservative screening input. Net crop demand is aggregated by sector,
-    then the FAO high-frequency drip leaching fraction is applied before
-    application-efficiency adjustment.
+    The default path preserves the legacy single-threshold-per-sector method.
+    Set crop_specific_thresholds=True to calculate leaching separately for
+    each crop using its FAO ECe profile or an explicit target_ece_ds_m.
     """
     from .leaching import calculate_drip_leaching_requirement
 
@@ -1002,7 +1002,11 @@ def plan_daily_irrigation_from_salinity(
         raise ValueError("Sector design must contain a non-empty sectors list.")
     if not isinstance(crops_by_sector, dict):
         raise ValueError("Crops by sector must be a dictionary.")
-    if not isinstance(crop_max_soil_ec_ds_m_by_sector, dict):
+    if not isinstance(crop_specific_thresholds, bool):
+        raise ValueError("Crop-specific threshold mode must be a boolean.")
+    if not crop_specific_thresholds and not isinstance(
+        crop_max_soil_ec_ds_m_by_sector, dict
+    ):
         raise ValueError("Crop salinity thresholds must be a dictionary.")
 
     names = []
@@ -1017,7 +1021,7 @@ def plan_daily_irrigation_from_salinity(
         raise ValueError("Designed sector names must be unique.")
     if set(crops_by_sector) != set(names):
         raise ValueError("Crop groups must match the designed sector names exactly.")
-    if set(crop_max_soil_ec_ds_m_by_sector) != set(names):
+    if not crop_specific_thresholds and set(crop_max_soil_ec_ds_m_by_sector) != set(names):
         raise ValueError("Crop salinity thresholds must match designed sector names exactly.")
 
     crop_results = {}
@@ -1025,8 +1029,9 @@ def plan_daily_irrigation_from_salinity(
     daily_requirements_l = {}
     for item in sectors:
         name = item["name"]
+        crop_inputs = crops_by_sector[name]
         crop_result = calculate_crop_water_requirements(
-            crops=crops_by_sector[name],
+            crops=crop_inputs,
             et0_mm_day=et0_mm_day,
             application_efficiency_percent=100.0,
             effective_rainfall_mm_day=effective_rainfall_mm_day,
@@ -1041,17 +1046,84 @@ def plan_daily_irrigation_from_salinity(
         if not math.isfinite(flow_lph) or flow_lph <= 0:
             raise ValueError(f"Sector '{name}' design flow must be positive and finite.")
 
-        leaching = calculate_drip_leaching_requirement(
-            irrigation_water_ec_ds_m=irrigation_water_ec_ds_m,
-            crop_max_soil_ec_ds_m=crop_max_soil_ec_ds_m_by_sector[name],
-            net_irrigation_depth_mm=net_depth_mm,
-            irrigated_area_m2=area,
-            application_efficiency_percent=application_efficiency_percent,
-            sector_flow_lph=flow_lph,
-        )
+        if crop_specific_thresholds:
+            from .crop_salinity import calculate_crop_specific_drip_leaching_plan
+
+            crop_salinity = calculate_crop_specific_drip_leaching_plan(
+                ecw_ds_m=irrigation_water_ec_ds_m,
+                crops=[
+                    {
+                        "name": crop["name"],
+                        **(
+                            {"target_ece_ds_m": crop["target_ece_ds_m"]}
+                            if "target_ece_ds_m" in crop else {}
+                        ),
+                    }
+                    for crop in crop_inputs
+                ],
+                target_yield_percent=target_yield_percent,
+            )
+            crop_salinity_by_name = {
+                crop["name"]: crop for crop in crop_salinity["crops"]
+            }
+            crop_leaching = []
+            total_net_with_leaching_l = 0.0
+            total_gross_l = 0.0
+            for crop_water in crop_result["crops"]:
+                salinity = crop_salinity_by_name[crop_water["name"]]
+                fraction = salinity["required_leaching_fraction"]
+                if fraction is None or fraction >= 1.0:
+                    raise ValueError(
+                        f"Crop '{crop_water['name']}' has an unworkable leaching fraction."
+                    )
+                crop_plan = calculate_drip_leaching_requirement(
+                    irrigation_water_ec_ds_m=irrigation_water_ec_ds_m,
+                    crop_max_soil_ec_ds_m=salinity["target_root_zone_ece_ds_m"],
+                    net_irrigation_depth_mm=crop_water["net_irrigation_depth_mm_day"],
+                    irrigated_area_m2=crop_water["area_m2"],
+                    application_efficiency_percent=application_efficiency_percent,
+                    sector_flow_lph=flow_lph,
+                )
+                crop_leaching.append({
+                    "name": crop_water["name"],
+                    "salinity_profile": salinity,
+                    "leaching_plan": crop_plan,
+                })
+                total_net_with_leaching_l += crop_plan["application"]["net_application_volume_l"]
+                total_gross_l += crop_plan["application"]["gross_application_volume_l"]
+
+            leaching = {
+                "method": "crop_specific_fao_high_frequency_drip_leaching",
+                "crop_plans": crop_leaching,
+                "application": {
+                    "irrigated_area_m2": area,
+                    "application_efficiency_percent": float(application_efficiency_percent),
+                    "net_application_volume_l": total_net_with_leaching_l,
+                    "gross_application_volume_l": total_gross_l,
+                    "sector_flow_lph": flow_lph,
+                    "estimated_runtime_hours": total_gross_l / flow_lph,
+                    "estimated_runtime_minutes": total_gross_l / flow_lph * 60.0,
+                },
+                "summary": {
+                    "crop_count": len(crop_leaching),
+                    "net_volume_including_leaching_l": total_net_with_leaching_l,
+                    "gross_application_volume_l": total_gross_l,
+                },
+            }
+            daily_requirements_l[name] = total_gross_l
+        else:
+            leaching = calculate_drip_leaching_requirement(
+                irrigation_water_ec_ds_m=irrigation_water_ec_ds_m,
+                crop_max_soil_ec_ds_m=crop_max_soil_ec_ds_m_by_sector[name],
+                net_irrigation_depth_mm=net_depth_mm,
+                irrigated_area_m2=area,
+                application_efficiency_percent=application_efficiency_percent,
+                sector_flow_lph=flow_lph,
+            )
+            daily_requirements_l[name] = leaching["application"]["gross_application_volume_l"]
+
         crop_results[name] = crop_result
         leaching_results[name] = leaching
-        daily_requirements_l[name] = leaching["application"]["gross_application_volume_l"]
 
     schedule = schedule_irrigation_sectors(
         sector_design=sector_design,
@@ -1059,7 +1131,13 @@ def plan_daily_irrigation_from_salinity(
         available_runtime_hours_per_day=available_runtime_hours_per_day,
     )
     return {
-        "method": "crop_water_demand_with_fao_high_frequency_drip_leaching_and_sector_schedule",
+        "method": (
+            "crop_specific_crop_water_with_fao_drip_leaching_and_sector_schedule"
+            if crop_specific_thresholds
+            else "crop_water_demand_with_fao_high_frequency_drip_leaching_and_sector_schedule"
+        ),
+        "crop_specific_thresholds": crop_specific_thresholds,
+        "target_yield_percent": target_yield_percent if crop_specific_thresholds else None,
         "et0_mm_day": float(et0_mm_day),
         "irrigation_water_ec_ds_m": float(irrigation_water_ec_ds_m),
         "application_efficiency_percent": float(application_efficiency_percent),
@@ -1068,7 +1146,7 @@ def plan_daily_irrigation_from_salinity(
         "daily_irrigation_requirements_l": daily_requirements_l,
         "schedule": schedule,
         "limitations": [
-            "Each sector uses one crop ECe threshold. For mixed crops, use the lowest acceptable crop threshold as a conservative screening value.",
+            "Crop-specific mode uses FAO ECe profiles where available. Crops without a built-in profile require a documented target_ece_ds_m on the crop entry.",
             "The FAO high-frequency drip equation is a screening estimate and assumes adequate drainage and long-term salt balance.",
             "ET0, crop coefficients, crop areas, irrigation-water EC, and crop ECe thresholds must represent the site and current conditions.",
             "Effective rainfall is user-supplied as water entering the root zone.",
@@ -1086,6 +1164,8 @@ def analyze_salinity_sensitivity(
     available_runtime_hours_per_day,
     application_efficiency_percent=90.0,
     effective_rainfall_mm_day=0.0,
+    crop_specific_thresholds=False,
+    target_yield_percent=90,
 ):
     """
     Compare daily irrigation plans across user-defined irrigation-water EC
@@ -1120,6 +1200,8 @@ def analyze_salinity_sensitivity(
             available_runtime_hours_per_day=available_runtime_hours_per_day,
             application_efficiency_percent=application_efficiency_percent,
             effective_rainfall_mm_day=effective_rainfall_mm_day,
+            crop_specific_thresholds=crop_specific_thresholds,
+            target_yield_percent=target_yield_percent,
         )
         summary = plan["schedule"]["summary"]
         scenarios.append({

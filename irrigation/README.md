@@ -45,6 +45,12 @@ Daily operation times can be calculated with `schedule_irrigation_sectors`, usin
 
 Optional `filtration_components` inside `upstream_system_parameters` adds series filter and treatment-equipment losses to every system-curve flow point. Each component requires manufacturer reference flow and reference head loss, with an optional exponent. Do not include the same equipment losses again in `local_loss_coefficient` or another upstream loss input. Multiple sectors can be analyzed through `design_irrigation_sectors`. Each sector receives an independent pump/system analysis using the shared upstream and pump data. Simultaneous operation of several sectors and shared-header hydraulics are not modeled by this function. The current system curve represents one upstream pipe with a constant internal diameter and a combined local-loss coefficient. A general branched pipe network requires a separate node-and-link hydraulic model. Both design workflow functions also accept optional `suction_parameters` to include NPSHa and NPSH-margin assessment in each result. Supply absolute atmospheric and vapor pressures, static suction head, suction losses, and manufacturer NPSHr at the operating flow. Suction losses are treated as user-supplied values and are not recalculated as flow changes.
 
+### FAO-56 soil-water trigger with optional salinity leaching
+
+Use `calculate_irrigation_trigger` to estimate the refill interval from total available water (TAW), readily available water (RAW), crop ET, and effective root depth. The optional `leaching_fraction` adds intentional drainage water to the refill volume using `root_zone_infiltration = RAW / (1 - leaching_fraction)`. The irrigation interval remains based on RAW depletion and crop ET. Supply a separately assessed fraction between 0 inclusive and 1 exclusive. The function does not infer leaching from irrigation-water EC or crop tolerance.
+
+Application efficiency must describe delivery efficiency before intentional leaching losses. Do not include the leaching fraction in application efficiency, or the leaching volume will be counted twice. The calculation assumes adequate drainage and does not model the wetted fraction of drip irrigation, rainfall, groundwater contribution, or salt redistribution.
+
 ## Engineering limitations
 
 Results depend on accurate site dimensions, internal pipe diameters, emitter specifications, and manufacturer pump curves. The current integrated sector model uses documented geometric assumptions. Include filters, valves, meters, suction losses, elevation changes, and other components where relevant. Review all model assumptions before field implementation.
@@ -66,6 +72,27 @@ The branched-network result reports the hydraulic grade line at each node as ele
 ### Salinity-aware daily crop irrigation
 
 `plan_daily_irrigation_from_salinity` links daily crop demand, irrigation-water EC, crop salinity tolerance, drip leaching, application efficiency, and sequential sector runtime. Each sector receives one maximum tolerated soil salinity threshold (`crop_max_soil_ec_ds_m_by_sector`). For mixed crops, use the lowest crop threshold as a conservative screening input. The FAO high-frequency drip equation assumes adequate drainage. The workflow does not model soil texture, wetted fraction, groundwater contribution, or spatial salt distribution. Run it with `python -m irrigation salinity-plan input.json`.
+
+Crop-specific mode is available with `"crop_specific_thresholds": true`. The planner applies the FAO ECe target and leaching fraction to each crop separately, then sums the crop water volumes and calculates one sector runtime. Each crop uses its built-in FAO profile at the selected `target_yield_percent` (default 90%). For unsupported crops, add a documented positive `target_ece_ds_m` to the crop entry. The legacy sector-wide threshold input remains unchanged when crop-specific mode is off.
+
+Example salinity-plan input:
+
+```json
+{
+  "sector_design": {},
+  "crops_by_sector": {
+    "orchard": [
+      {"name": "orange", "kc": 0.8, "area_m2": 500},
+      {"name": "tomato", "kc": 1.0, "area_m2": 200}
+    ]
+  },
+  "et0_mm_day": 5.0,
+  "irrigation_water_ec_ds_m": 1.2,
+  "crop_specific_thresholds": true,
+  "target_yield_percent": 90,
+  "available_runtime_hours_per_day": 4
+}
+```
 
 ### Irrigation-water salinity sensitivity
 
@@ -133,14 +160,10 @@ For crops absent from the FAO subset, provide a documented `target_ece_ds_m` for
 Crop names also accept a limited set of exact Arabic and French common names, including النخيل, نخيل التمر, برتقال, خوخ, عنب, طماطم, and their documented French equivalents. Names such as mandarin, lemon, mango, banana, guava, and apple remain unsupported unless a documented crop-specific ECe threshold is supplied. The planner never substitutes a related crop profile.
 
 
-### Soil-water irrigation trigger with an explicit leaching allowance
+Run the multilingual example from the repository root:
 
-Use `calculate_irrigation_trigger` to calculate the FAO-56 RAW refill interval and sector runtime. The optional `leaching_fraction` input adds an intentional leaching allowance to the refill depth:
+```bash
+python -m irrigation crop-salinity-plan examples/crop_salinity_plan.json --output crop-salinity-report.json
+```
 
-`root-zone infiltration depth = net refill depth / (1 - leaching fraction)`
-
-`gross application depth = root-zone infiltration depth / application efficiency`
-
-The leaching fraction is the share of irrigation water entering the root zone that drains below the root zone. Supply it explicitly from a separate crop-water/salinity assessment. This function does not derive leaching fraction from ECw or crop name. The estimated irrigation interval remains based on RAW depletion and crop ET; leaching increases the required application depth and runtime.
-
-For this calculation, application efficiency must represent delivery/application losses excluding the intentional leaching allowance. Do not include the same intentional deep-percolation water in the efficiency estimate, or the model will count leaching twice. The calculation assumes adequate drainage and uniform root-zone conditions. It does not model wetted fraction, rainfall, groundwater, or spatial salt movement.
+The example uses Arabic and French common names: النخيل, oranger, خوخ, vigne, and طماطم.

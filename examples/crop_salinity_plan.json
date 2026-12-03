@@ -2,10 +2,10 @@
   "ecw_ds_m": 1.2,
   "target_yield_percent": 90,
   "crops": [
-    {"name": "date_palm"},
-    {"name": "orange"},
-    {"name": "peach"},
-    {"name": "grape"},
-    {"name": "tomato"}
+    {"name": "النخيل"},
+    {"name": "oranger"},
+    {"name": "خوخ"},
+    {"name": "vigne"},
+    {"name": "طماطم"}
   ]
 }
