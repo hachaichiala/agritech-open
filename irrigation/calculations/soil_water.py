@@ -294,6 +294,46 @@ def plan_irrigation_from_measured_soil_moisture(
     return assessment
 
 
+
+def map_soil_moisture_assessments_to_sector_decisions(assessments_by_sector):
+    """
+    Convert completed root-zone moisture assessments into calendar decisions.
+
+    Above-field-capacity readings take precedence and map to "hold".
+    Below-wilting-point readings map to "verify_sensor". Other decisions
+    follow the assessment status: irrigate, monitor, or verify_sensor.
+    """
+    if not isinstance(assessments_by_sector, dict):
+        raise ValueError("Soil-moisture assessments must be supplied as a sector mapping.")
+
+    decisions = {}
+    for name, assessment in assessments_by_sector.items():
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Assessment sector names must be non-empty strings.")
+        if not isinstance(assessment, dict):
+            raise ValueError(f"Assessment for sector '{name}' must be a dictionary.")
+        soil_condition = assessment.get("soil_condition")
+        decision = assessment.get("decision")
+        if not isinstance(soil_condition, dict) or not isinstance(decision, dict):
+            raise ValueError(
+                f"Assessment for sector '{name}' must include soil_condition and decision objects."
+            )
+
+        condition = soil_condition.get("status")
+        status = decision.get("status")
+        if condition == "above_field_capacity":
+            decisions[name] = "hold"
+        elif condition == "below_wilting_point" or status == "verify_sensor":
+            decisions[name] = "verify_sensor"
+        elif status in ("irrigate", "monitor"):
+            decisions[name] = status
+        else:
+            raise ValueError(
+                f"Assessment for sector '{name}' has an unsupported decision status."
+            )
+    return decisions
+
+
 def calculate_root_zone_average_vwc(sensor_readings, root_depth_m):
     """
     Calculate a thickness-weighted VWC average across the effective root zone.
