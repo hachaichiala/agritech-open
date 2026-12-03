@@ -324,16 +324,25 @@ def map_soil_moisture_assessments_to_sector_decisions(assessments_by_sector):
 
         condition = soil_condition.get("status")
         status = decision.get("status")
-        if condition == "above_field_capacity":
-            decisions[name] = "hold"
-        elif condition == "below_wilting_point" or status == "verify_sensor":
-            decisions[name] = "verify_sensor"
-        elif status in ("irrigate", "monitor"):
-            decisions[name] = status
-        else:
+        expected_statuses = {
+            "above_field_capacity": "monitor",
+            "below_wilting_point": "verify_sensor",
+            "irrigation_threshold_reached": "irrigate",
+            "within_available_water": "monitor",
+        }
+        if condition not in expected_statuses:
             raise ValueError(
-                f"Assessment for sector '{name}' has an unsupported decision status."
+                f"Assessment for sector '{name}' has an unsupported soil-condition status."
             )
+        if status != expected_statuses[condition]:
+            raise ValueError(
+                f"Assessment for sector '{name}' has a decision status inconsistent with its soil condition."
+            )
+        decisions[name] = (
+            "hold" if condition == "above_field_capacity"
+            else "verify_sensor" if condition == "below_wilting_point"
+            else status
+        )
     return decisions
 
 
