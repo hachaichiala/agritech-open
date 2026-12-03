@@ -514,3 +514,38 @@ def test_integrated_decision_summary_rejects_invalid_sensor_decision_mapping():
             {"sectors": [{}]},
             {"calendar": [], "sensor_based_sector_decisions": []},
         )
+
+
+@pytest.mark.parametrize(
+    "mapping, message",
+    [
+        ({"trees": "pause"}, "must be 'irrigate'.*'verify_sensor'.*'hold'"),
+        ({"unknown": "hold"}, "contain unknown sectors"),
+        ({1: "hold"}, "keys must be non-empty sector names"),
+    ],
+)
+def test_integrated_decision_summary_validates_sensor_decision_mapping(mapping, message):
+    from irrigation.calculations import build_irrigation_decision_summary
+
+    design = {
+        "summary": {},
+        "sectors": [{
+            "name": "trees",
+            "analysis": {
+                "design_duty": {},
+                "npsh_analysis": None,
+            },
+        }],
+    }
+    plan = {
+        "summary": {},
+        "sectors": [{
+            "name": "trees",
+            "estimated_runtime_hours": 1.0,
+            "soil_water_trigger": {"irrigation": {}},
+        }],
+    }
+    calendar = {"calendar": [], "sensor_based_sector_decisions": mapping}
+
+    with pytest.raises(ValueError, match=message):
+        build_irrigation_decision_summary(design, plan, calendar)
