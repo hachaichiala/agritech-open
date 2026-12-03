@@ -371,6 +371,18 @@ def _run_complete_plan(payload):
             "operating_head_m": network_pump_analysis["operating_point_hydraulics"]["pump_head_m"],
             "npsh_analysis": network_pump_analysis["npsh_analysis"],
         }
+        network_status = network_assessment["status"]
+        current_status = decision_summary.get("overall_hydraulic_status")
+        if network_status == "failed" or current_status == "failed":
+            decision_summary["overall_hydraulic_status"] = "failed"
+        elif network_status == "partially_assessed" or current_status == "partially_assessed":
+            decision_summary["overall_hydraulic_status"] = "partially_assessed"
+        elif network_status == "passed" and current_status == "passed":
+            decision_summary["overall_hydraulic_status"] = "passed"
+        if network_status == "failed":
+            decision_summary.setdefault("warnings", []).append(
+                "Branched network or pump operating-point assessment failed."
+            )
     return {
         "sector_design": sector_design,
         "soil_water_plan": soil_water_plan,
