@@ -321,3 +321,8 @@ result = calculate_root_zone_average_vwc(
 ```
 
 Use the returned `measured_root_zone_average_vwc` as the measured VWC input to the soil-moisture assessment or irrigation plan. Each reading must represent its assigned soil layer. Do not treat raw sensor spacing as layer thickness without a defensible layer assignment.
+
+
+### Integrated Sensor-to-Irrigation Plan
+
+Use `plan_irrigation_from_sensor_layers` to calculate a layer-thickness-weighted root-zone VWC average and pass it directly into the FAO-56 trigger and irrigation-volume calculation. The helper returns both the sensor aggregation details and the irrigation assessment. Sensor layer assignments still require field knowledge and calibration.

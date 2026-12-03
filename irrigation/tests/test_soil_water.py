@@ -274,3 +274,45 @@ def test_root_zone_vwc_rejects_invalid_sensor_layers(readings, depth, message):
 
     with pytest.raises(ValueError, match=message):
         calculate_root_zone_average_vwc(readings, depth)
+
+
+
+def test_sensor_layer_plan_combines_weighted_average_and_irrigation_decision():
+    from irrigation.calculations import plan_irrigation_from_sensor_layers
+
+    result = plan_irrigation_from_sensor_layers(
+        sensor_readings=[
+            {"measured_vwc": 0.18, "layer_thickness_m": 0.20},
+            {"measured_vwc": 0.20, "layer_thickness_m": 0.40},
+        ],
+        field_capacity_vwc=0.30,
+        wilting_point_vwc=0.15,
+        root_depth_m=0.60,
+        depletion_fraction=0.50,
+        irrigated_area_m2=100.0,
+        application_efficiency_percent=90.0,
+        sector_flow_lph=1000.0,
+    )
+
+    assert result["sensor_aggregation"]["measured_root_zone_average_vwc"] == pytest.approx(0.1933333333)
+    assert result["soil_water"]["measured_vwc"] == pytest.approx(0.1933333333)
+    assert result["decision"]["status"] == "irrigate"
+    assert result["irrigation_plan"]["status"] == "scheduled"
+
+
+def test_sensor_layer_plan_rejects_incomplete_root_zone_coverage():
+    from irrigation.calculations import plan_irrigation_from_sensor_layers
+
+    with pytest.raises(ValueError, match="cover the root depth"):
+        plan_irrigation_from_sensor_layers(
+            sensor_readings=[
+                {"measured_vwc": 0.20, "layer_thickness_m": 0.20},
+            ],
+            field_capacity_vwc=0.30,
+            wilting_point_vwc=0.15,
+            root_depth_m=0.60,
+            depletion_fraction=0.50,
+            irrigated_area_m2=100.0,
+            application_efficiency_percent=90.0,
+            sector_flow_lph=1000.0,
+        )

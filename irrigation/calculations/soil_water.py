@@ -341,3 +341,37 @@ def calculate_root_zone_average_vwc(sensor_readings, root_depth_m):
             "Representative locations across the wetted root zone must be selected and field calibrated.",
         ],
     }
+
+
+def plan_irrigation_from_sensor_layers(
+    sensor_readings,
+    field_capacity_vwc,
+    wilting_point_vwc,
+    root_depth_m,
+    depletion_fraction,
+    irrigated_area_m2,
+    application_efficiency_percent,
+    sector_flow_lph,
+    leaching_fraction=0.0,
+):
+    """
+    Average multi-depth sensor readings and create a measured-moisture plan.
+
+    Each reading must represent its assigned soil layer. This helper does not
+    infer layer boundaries or sensor representativeness from sensor spacing.
+    """
+    average = calculate_root_zone_average_vwc(sensor_readings, root_depth_m)
+    plan = plan_irrigation_from_measured_soil_moisture(
+        measured_vwc=average["measured_root_zone_average_vwc"],
+        field_capacity_vwc=field_capacity_vwc,
+        wilting_point_vwc=wilting_point_vwc,
+        root_depth_m=root_depth_m,
+        depletion_fraction=depletion_fraction,
+        irrigated_area_m2=irrigated_area_m2,
+        application_efficiency_percent=application_efficiency_percent,
+        sector_flow_lph=sector_flow_lph,
+        leaching_fraction=leaching_fraction,
+    )
+    plan["sensor_aggregation"] = average
+    plan["method"] = "layer_weighted_sensor_average_with_FAO56_irrigation_plan"
+    return plan
