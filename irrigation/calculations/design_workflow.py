@@ -755,10 +755,20 @@ def build_irrigation_calendar(
         first_irrigation_day_by_sector = {}
     if not isinstance(first_irrigation_day_by_sector, dict):
         raise ValueError("First irrigation days must be supplied as a sector mapping.")
+    if any(
+        not isinstance(name, str) or not name.strip()
+        for name in first_irrigation_day_by_sector
+    ):
+        raise ValueError("First irrigation day mapping keys must be non-empty sector names.")
     if sensor_based_sector_decisions is None:
         sensor_based_sector_decisions = {}
     if not isinstance(sensor_based_sector_decisions, dict):
         raise ValueError("Sensor-based sector decisions must be supplied as a sector mapping.")
+    if any(
+        not isinstance(name, str) or not name.strip()
+        for name in sensor_based_sector_decisions
+    ):
+        raise ValueError("Sensor-based decision mapping keys must be non-empty sector names.")
     invalid_decisions = {
         name: decision
         for name, decision in sensor_based_sector_decisions.items()
