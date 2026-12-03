@@ -426,3 +426,91 @@ def test_irrigation_calendar_rejects_invalid_sector_names_in_sensor_mapping(mapp
             available_runtime_hours_per_day=4.0,
             sensor_based_sector_decisions=mapping,
         )
+
+
+def test_integrated_decision_summary_reports_sensor_actions_per_sector():
+    from irrigation.calculations import build_irrigation_decision_summary
+
+    design = {
+        "summary": {
+            "sectors_meeting_flow_match": 2,
+            "sectors_with_all_emitters_in_pressure_range": 2,
+        },
+        "sectors": [
+            {
+                "name": "wet_orchard",
+                "analysis": {
+                    "design_duty": {
+                        "sector_design_flow_lph": 900.0,
+                        "operating_flow_m3_s": 0.00025,
+                        "flow_difference_percent": 0.0,
+                        "operating_flow_matches_sector_design": True,
+                        "all_emitters_within_pressure_range": True,
+                    },
+                    "npsh_analysis": {"meets_npsh_requirement": True},
+                },
+            },
+            {
+                "name": "young_trees",
+                "analysis": {
+                    "design_duty": {
+                        "sector_design_flow_lph": 600.0,
+                        "operating_flow_m3_s": 0.00016,
+                        "flow_difference_percent": 0.0,
+                        "operating_flow_matches_sector_design": True,
+                        "all_emitters_within_pressure_range": True,
+                    },
+                    "npsh_analysis": {"meets_npsh_requirement": True},
+                },
+            },
+        ],
+    }
+    plan = {
+        "summary": {"fits_available_runtime": True},
+        "sectors": [
+            {"name": "wet_orchard", "estimated_runtime_hours": 1.0,
+             "soil_water_trigger": {"irrigation": {
+                 "gross_application_volume_l": 900.0,
+                 "estimated_interval_days": 2.0,
+             }}},
+            {"name": "young_trees", "estimated_runtime_hours": 1.5,
+             "soil_water_trigger": {"irrigation": {
+                 "gross_application_volume_l": 600.0,
+                 "estimated_interval_days": 3.0,
+             }}},
+        ],
+    }
+    calendar = {
+        "calendar": [{"day": 3, "sectors": [{"name": "young_trees"}]}],
+        "sensor_based_sector_decisions": {
+            "wet_orchard": "hold",
+            "young_trees": "monitor",
+        },
+        "summary": {
+            "total_irrigation_events": 1,
+            "overloaded_days": [],
+            "all_days_fit_available_runtime": True,
+        },
+    }
+
+    result = build_irrigation_decision_summary(design, plan, calendar)
+
+    assert result["sectors_withheld_by_sensor_decision"] == 1
+    assert result["sectors_monitoring_by_sensor_decision"] == 1
+    assert result["sectors"][0]["sensor_decision"] == "hold"
+    assert result["sectors"][0]["irrigation_withheld_by_sensor"] is True
+    assert result["sectors"][0]["scheduled_irrigation_days"] == []
+    assert result["sectors"][1]["sensor_decision"] == "monitor"
+    assert result["sectors"][1]["irrigation_withheld_by_sensor"] is False
+    assert result["sectors"][1]["scheduled_irrigation_days"] == [3]
+
+
+def test_integrated_decision_summary_rejects_invalid_sensor_decision_mapping():
+    from irrigation.calculations import build_irrigation_decision_summary
+
+    with pytest.raises(ValueError, match="sensor decisions must be a sector mapping"):
+        build_irrigation_decision_summary(
+            {"sectors": [{}]},
+            {"sectors": [{}]},
+            {"calendar": [], "sensor_based_sector_decisions": []},
+        )
