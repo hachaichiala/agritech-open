@@ -300,3 +300,24 @@ agritech-irrigation soil-moisture-plan soil_moisture_plan.json
 ```
 
 The refill depth restores the measured root-zone deficit to field capacity. The leaching fraction is the intentional share of infiltrated water draining below the root zone. Application efficiency must exclude intentional leaching losses. The VWC reading must represent a calibrated root-zone average.
+
+
+## Multi-depth Soil-Moisture Readings
+
+The `calculate_root_zone_average_vwc` calculation combines layer-representative sensor readings using layer-thickness weighting. Supply each layer's measured VWC and represented thickness in metres. The layer thicknesses must cover the effective root depth within 1 mm.
+
+Example:
+
+```python
+from irrigation.calculations import calculate_root_zone_average_vwc
+
+result = calculate_root_zone_average_vwc(
+    sensor_readings=[
+        {"measured_vwc": 0.30, "layer_thickness_m": 0.20},
+        {"measured_vwc": 0.20, "layer_thickness_m": 0.40},
+    ],
+    root_depth_m=0.60,
+)
+```
+
+Use the returned `measured_root_zone_average_vwc` as the measured VWC input to the soil-moisture assessment or irrigation plan. Each reading must represent its assigned soil layer. Do not treat raw sensor spacing as layer thickness without a defensible layer assignment.

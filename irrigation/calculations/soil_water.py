@@ -282,3 +282,62 @@ def plan_irrigation_from_measured_soil_moisture(
         "Application efficiency must exclude intentional leaching losses.",
     ])
     return assessment
+
+
+def calculate_root_zone_average_vwc(sensor_readings, root_depth_m):
+    """
+    Calculate a thickness-weighted VWC average across the effective root zone.
+
+    sensor_readings is a non-empty sequence of mappings with measured_vwc
+    and layer_thickness_m keys. Each reading represents its stated soil layer.
+    Layer thicknesses must cover the supplied root depth exactly, within 1 mm.
+    """
+    depth = _positive_finite(root_depth_m, "Root depth")
+    if not isinstance(sensor_readings, (list, tuple)) or not sensor_readings:
+        raise ValueError("Sensor readings must be a non-empty list or tuple.")
+
+    weighted_water = 0.0
+    covered_depth = 0.0
+    normalized_readings = []
+    for index, reading in enumerate(sensor_readings):
+        if not isinstance(reading, dict):
+            raise ValueError(f"Sensor reading {index} must be a mapping.")
+        if "measured_vwc" not in reading or "layer_thickness_m" not in reading:
+            raise ValueError(
+                f"Sensor reading {index} must include measured_vwc and layer_thickness_m."
+            )
+        vwc = _positive_finite(
+            reading["measured_vwc"],
+            f"Sensor reading {index} VWC",
+            allow_zero=True,
+        )
+        if vwc > 1:
+            raise ValueError(f"Sensor reading {index} VWC must not exceed 1.")
+        thickness = _positive_finite(
+            reading["layer_thickness_m"],
+            f"Sensor reading {index} layer thickness",
+        )
+        weighted_water += vwc * thickness
+        covered_depth += thickness
+        normalized_readings.append({
+            "measured_vwc": vwc,
+            "layer_thickness_m": thickness,
+        })
+
+    if not math.isclose(covered_depth, depth, rel_tol=0.0, abs_tol=0.001):
+        raise ValueError(
+            "Sensor layer thicknesses must cover the root depth within 0.001 m."
+        )
+
+    return {
+        "method": "layer_thickness_weighted_root_zone_vwc",
+        "root_depth_m": depth,
+        "covered_depth_m": covered_depth,
+        "measured_root_zone_average_vwc": weighted_water / covered_depth,
+        "sensor_layers": normalized_readings,
+        "limitations": [
+            "Each sensor reading must represent the average VWC of its assigned layer.",
+            "Layer thicknesses are weighting depths, not sensor spacing unless each sensor represents the full intervening layer.",
+            "Representative locations across the wetted root zone must be selected and field calibrated.",
+        ],
+    }

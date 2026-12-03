@@ -241,3 +241,36 @@ def test_measured_moisture_within_available_water_recommends_monitoring():
 
     assert result["soil_condition"]["status"] == "within_available_water"
     assert result["decision"]["recommendation"] == "continue_monitoring"
+
+
+
+def test_root_zone_vwc_uses_layer_thickness_weighted_average():
+    from irrigation.calculations import calculate_root_zone_average_vwc
+
+    result = calculate_root_zone_average_vwc(
+        sensor_readings=[
+            {"measured_vwc": 0.30, "layer_thickness_m": 0.20},
+            {"measured_vwc": 0.20, "layer_thickness_m": 0.40},
+        ],
+        root_depth_m=0.60,
+    )
+
+    assert result["measured_root_zone_average_vwc"] == pytest.approx(0.2333333333)
+    assert result["covered_depth_m"] == pytest.approx(0.60)
+
+
+@pytest.mark.parametrize(
+    "readings, depth, message",
+    [
+        ([], 0.6, "non-empty"),
+        ([{"measured_vwc": 0.2, "layer_thickness_m": 0.2}], 0.6, "cover the root depth"),
+        ([{"measured_vwc": 1.1, "layer_thickness_m": 0.6}], 0.6, "must not exceed 1"),
+        ([{"measured_vwc": 0.2, "layer_thickness_m": 0}], 0.6, "layer thickness"),
+        ([{"measured_vwc": 0.2}], 0.6, "must include"),
+    ],
+)
+def test_root_zone_vwc_rejects_invalid_sensor_layers(readings, depth, message):
+    from irrigation.calculations import calculate_root_zone_average_vwc
+
+    with pytest.raises(ValueError, match=message):
+        calculate_root_zone_average_vwc(readings, depth)
