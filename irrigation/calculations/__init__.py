@@ -184,6 +184,10 @@ from .water_quality import (
     calculate_irrigation_water_quality,
 )
 
+from .water_blending import (
+    calculate_irrigation_water_blend,
+)
+
 
 from .component_losses import (
     calculate_component_head_loss,
