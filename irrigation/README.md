@@ -20,7 +20,7 @@ The irrigation package provides engineering calculations and an integrated workf
 - Integrated sector-to-pump design workflow, with sequential analysis of multiple independent irrigation sectors.
 - Daily FAO-56 Penman-Monteith reference evapotranspiration (ET₀) from weather observations.
 - Daily crop-water requirement calculation from ET₀, crop coefficient (Kc), planted area, and application efficiency.
-- Daily sequential irrigation scheduling from user-supplied water volumes, with runtime and available-hours checks.
+- Daily sequential irrigation scheduling from user-supplied water volumes, with runtime and available-hours checks.\n- Irrigation-water salinity and FAO ECw-SAR infiltration-hazard screening.
 - Filter differential-pressure monitoring against manufacturer maintenance thresholds.
 - JSON command-line interface.
 
@@ -78,3 +78,4 @@ The branched-network result reports the hydraulic grade line at each node as ele
 ### Irrigation-water salinity sensitivity
 
 Use `analyze_salinity_sensitivity` to compare independent daily drip-irrigation plans across a list of measured or hypothetical irrigation-water EC values. The first EC value is the reference. Each scenario reports daily water volume, pump runtime, runtime-capacity fit, and the change from the reference. The summary identifies scenarios exceeding the available daily runtime. This is a sensitivity screen, not a seasonal salt-balance or salinity forecast. The underlying high-frequency drip leaching estimate assumes adequate drainage and does not resolve soil texture, wetted fraction, groundwater, or spatial salt distribution.
+\n\n### Irrigation-water quality screening\n\nUse `calculate_irrigation_water_quality` to assess ECw salinity restriction separately from infiltration restriction based on the FAO ECw-SAR matrix. Supply Na, Ca, and Mg together in meq/L to calculate SAR. Without all three ions, the infiltration assessment is reported as not assessed. This screening does not assess specific-ion toxicity or predict field infiltration.\n
