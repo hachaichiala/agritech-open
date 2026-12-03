@@ -945,7 +945,7 @@ python -m irrigation network-pump examples/branched_network_pump.json --output n
 
 ### ربط complete-plan بتحليل الشبكة المتفرعة والمضخة
 
-يدعم `complete-plan` قسماً اختيارياً باسم `network_pump_parameters`. أضف داخله مدخلات تحليل الشبكة والمضخة نفسها المستخدمة في أمر `network-pump`، بما فيها `network_parameters` و`flow_rates_m3_s` و`pump_data` وبيانات خط التغذية. مثال هيكلي:
+يدعم `complete-plan` قسماً اختيارياً باسم `network_pump_parameters`. يتضمن هذا القسم `sector_name` لتحديد القطاع الذي تمثله الشبكة. إذا كان التصميم يحتوي قطاعاً واحداً، يختار البرنامج هذا القطاع تلقائياً. عند تعدد القطاعات يصبح `sector_name` إلزامياً، لأن القطاعات تعمل بالتتابع ولا يجوز جمع تدفقاتها في نقطة تشغيل واحدة. أضف داخله مدخلات تحليل الشبكة والمضخة نفسها المستخدمة في أمر `network-pump`، بما فيها `network_parameters` و`flow_rates_m3_s` و`pump_data` وبيانات خط التغذية. يأخذ تحليل الشبكة بيانات المضخة وكفاءاتها وبيانات السحب من الأقسام العليا نفسها في `complete-plan`، ويرفض أي نسخة مختلفة داخل `network_pump_parameters`. يقارن التقرير تدفق نقطة تشغيل الشبكة بتدفق القطاع المختار ويضيف فحص `selected_sector_flow_match` وفق هامش `flow_match_tolerance_percent`. مثال هيكلي:
 
 ```json
 {
