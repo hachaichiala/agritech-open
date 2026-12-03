@@ -29,6 +29,7 @@ from .calculations import (
     analyze_branched_pipe_network,
     analyze_branched_network_pump_operation,
     calculate_irrigation_water_quality,
+    calculate_crop_specific_drip_leaching_plan,
 )
 
 
@@ -214,6 +215,20 @@ def _run_salinity_plan(payload):
     if unknown:
         raise ValueError("Unknown salinity-plan fields: " + ", ".join(sorted(unknown)))
     return plan_daily_irrigation_from_salinity(**payload)
+
+
+def _run_crop_salinity_plan(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Crop-salinity input JSON must contain an object.")
+    required = {"ecw_ds_m", "crops"}
+    missing = sorted(required - set(payload))
+    if missing:
+        raise ValueError("Missing required crop-salinity fields: " + ", ".join(missing))
+    allowed = required | {"target_yield_percent"}
+    unknown = set(payload) - allowed
+    if unknown:
+        raise ValueError("Unknown crop-salinity fields: " + ", ".join(sorted(unknown)))
+    return calculate_crop_specific_drip_leaching_plan(**payload)
 
 
 def _run_water_quality(payload):
@@ -636,6 +651,13 @@ def main(argv=None):
     salinity_plan_parser.add_argument("input", help="Path to salinity-plan JSON, or '-' for standard input.")
     salinity_plan_parser.add_argument("--output", help="Write the JSON report to this path.")
 
+    crop_salinity_parser = subparsers.add_parser(
+        "crop-salinity-plan",
+        help="Estimate crop-specific FAO high-frequency drip leaching fractions.",
+    )
+    crop_salinity_parser.add_argument("input", help="Path to crop-salinity JSON, or '-' for standard input.")
+    crop_salinity_parser.add_argument("--output", help="Write the JSON report to this path.")
+
     water_quality_parser = subparsers.add_parser(
         "water-quality",
         help="Assess irrigation-water salinity, SAR, and method-specific ion hazards.",
@@ -747,6 +769,8 @@ def main(argv=None):
             result = _run_weather_plan(payload)
         elif args.command == "salinity-plan":
             result = _run_salinity_plan(payload)
+        elif args.command == "crop-salinity-plan":
+            result = _run_crop_salinity_plan(payload)
         elif args.command == "water-quality":
             result = _run_water_quality(payload)
         elif args.command == "soil-water-plan":

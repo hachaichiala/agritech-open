@@ -1,0 +1,135 @@
+"""Crop-specific salinity targets and drip leaching screening.
+
+Crop ECe thresholds are transcribed from FAO Irrigation and Drainage Paper 29,
+Rev. 1, Table 4. The FAO high-frequency drip screening equation is
+LR = ECw / (2 * target ECe). This is a planning estimate, not a field model.
+"""
+
+import math
+
+
+# ECe (dS/m) targets at 100%, 90%, 75%, and 50% yield potential.
+# Source: FAO Irrigation and Drainage Paper 29, Rev. 1, Table 4.
+_CROP_ECE_TARGETS = {
+    "date_palm": (4.0, 6.8, 11.0, 18.0),
+    "grapefruit": (1.8, 2.4, 3.4, 4.9),
+    "orange": (1.7, 2.3, 3.3, 4.8),
+    "peach": (1.7, 2.2, 2.9, 4.1),
+    "apricot": (1.6, 2.0, 2.6, 3.7),
+    "grape": (1.5, 2.5, 4.1, 6.7),
+    "almond": (1.5, 2.0, 2.8, 4.1),
+    "plum": (1.5, 2.1, 2.9, 4.3),
+    "strawberry": (1.0, 1.3, 1.8, 2.5),
+    "tomato": (2.5, 3.5, 5.0, 7.6),
+    "cucumber": (2.5, 3.3, 4.4, 6.3),
+    "pepper": (1.5, 2.2, 3.3, 5.1),
+    "onion": (1.2, 1.8, 2.8, 4.3),
+    "lettuce": (1.3, 2.1, 3.2, 5.1),
+    "potato": (1.7, 2.5, 3.8, 5.9),
+    "carrot": (1.0, 1.7, 2.8, 4.6),
+    "spinach": (2.0, 3.3, 5.3, 8.6),
+    "broccoli": (2.8, 3.9, 5.5, 8.2),
+    "zucchini": (4.7, 5.8, 7.4, 10.0),
+    "date": (4.0, 6.8, 11.0, 18.0),
+}
+
+_YIELD_TARGET_INDEX = {100: 0, 90: 1, 75: 2, 50: 3}
+
+
+def _finite_non_negative(value, label):
+    if (
+        not isinstance(value, (int, float))
+        or isinstance(value, bool)
+        or not math.isfinite(value)
+        or value < 0
+    ):
+        raise ValueError(f"{label} must be a finite non-negative number.")
+    return float(value)
+
+
+def _crop_key(name):
+    return "_".join(name.strip().lower().replace("-", " ").split())
+
+
+def calculate_crop_specific_drip_leaching_plan(
+    ecw_ds_m,
+    crops,
+    target_yield_percent=90,
+):
+    """Estimate crop-specific high-frequency drip leaching fractions.
+
+    Each crop is {"name": "..."} or supplies a measured/literature-backed
+    "target_ece_ds_m" override for crops absent from the built-in FAO subset.
+    Supported yield targets are 100, 90, 75, and 50 percent.
+    """
+    ecw = _finite_non_negative(ecw_ds_m, "ECw")
+    if (
+        not isinstance(target_yield_percent, int)
+        or isinstance(target_yield_percent, bool)
+        or target_yield_percent not in _YIELD_TARGET_INDEX
+    ):
+        raise ValueError("Target yield must be one of 100, 90, 75, or 50 percent.")
+    if not isinstance(crops, (list, tuple)) or not crops:
+        raise ValueError("Crops must be a non-empty list or tuple.")
+
+    results = []
+    seen = set()
+    for index, crop in enumerate(crops, start=1):
+        if not isinstance(crop, dict):
+            raise ValueError(f"Crop {index} must be a dictionary.")
+        name = crop.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError(f"Crop {index} must have a non-empty name.")
+        key = _crop_key(name)
+        if key in seen:
+            raise ValueError(f"Duplicate crop name: {name}.")
+        seen.add(key)
+
+        override = crop.get("target_ece_ds_m")
+        if override is None:
+            targets = _CROP_ECE_TARGETS.get(key)
+            if targets is None:
+                raise ValueError(
+                    f"No built-in FAO ECe profile for '{name}'. "
+                    "Supply a crop-specific target_ece_ds_m from a documented source."
+                )
+            target_ece = targets[_YIELD_TARGET_INDEX[target_yield_percent]]
+            source = "FAO_29_Rev1_Table_4"
+        else:
+            target_ece = _finite_non_negative(
+                override, f"Target ECe for crop '{name}'"
+            )
+            if target_ece <= 0:
+                raise ValueError(f"Target ECe for crop '{name}' must be greater than zero.")
+            source = "user_supplied_crop_specific_target"
+
+        lr = ecw / (2.0 * target_ece)
+        feasible = lr < 1.0
+        results.append({
+            "name": name,
+            "target_yield_potential_percent": target_yield_percent,
+            "target_root_zone_ece_ds_m": target_ece,
+            "required_leaching_fraction": lr if feasible else None,
+            "required_leaching_percent": lr * 100.0 if feasible else None,
+            "screening_status": (
+                "within_equation_range" if feasible
+                else "outside_equation_range_requires_alternative_assessment"
+            ),
+            "profile_source": source,
+        })
+
+    return {
+        "method": "FAO_high_frequency_drip_crop_specific_leaching_screen",
+        "irrigation_method": "drip",
+        "ecw_ds_m_at_25_c": ecw,
+        "target_yield_potential_percent": target_yield_percent,
+        "crops": results,
+        "limitations": [
+            "Crop ECe targets are general FAO guidance; actual tolerance varies with climate, soil, cultivar, rootstock, crop stage, and management.",
+            "The FAO crop table notes that fruit-tree tolerance values are based on tree growth, not fruit yield.",
+            "The high-frequency drip equation assumes adequate drainage and does not model wetted fraction, emitter geometry, rainfall, groundwater, or salt redistribution.",
+            "Localized irrigation moves salts toward the edge of the wetted zone; root-zone and wetted-fringe soil sampling are needed.",
+            "This assessment covers salinity only. It does not infer crop-specific sodium, chloride, or boron tolerance.",
+            "For crops absent from the built-in table, provide a documented crop-specific target_ece_ds_m. Do not substitute a value from a different crop.",
+        ],
+    }

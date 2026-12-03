@@ -107,3 +107,24 @@ These general categories are intended for sensitive crops and do not replace cro
 Set `irrigation_method` to `drip` for localized drip systems. The report still calculates ECw salinity screening and SAR when the required cations are supplied, but it does not apply the conventional FAO ECw-SAR infiltration matrix or surface/sprinkler sodium and chloride toxicity bands as validated drip predictions. Those classifications remain unassessed. Boron retains a general screening category, which still requires crop-specific interpretation.
 
 For drip systems, assess root-zone soil salinity, emitter wetting geometry, drainage, leaching fraction, and crop-specific ion tolerance through soil and water measurements. Do not interpret the ECw category alone as a drip-system operating decision.
+
+
+### Crop-specific salinity planning
+
+The `crop-salinity-plan` command estimates a crop-specific leaching fraction for high-frequency drip irrigation from ECw and an FAO root-zone ECe target. Supported built-in crop profiles include date palm, orange, peach, apricot, grape, almond, plum, tomato, cucumber, pepper, onion, lettuce, potato, carrot, spinach, broccoli, zucchini, and strawberry. Choose a target yield potential of 100%, 90%, 75%, or 50%.
+
+Example input:
+
+```json
+{
+  "ecw_ds_m": 1.2,
+  "target_yield_percent": 90,
+  "crops": [
+    {"name": "date_palm"},
+    {"name": "orange"},
+    {"name": "peach"}
+  ]
+}
+```
+
+For crops absent from the FAO subset, provide a documented `target_ece_ds_m` for each crop. The tool does not invent thresholds for mango, banana, or other crops without a supported profile. The result is a planning screen, not a field prescription. Confirm drainage and monitor root-zone ECe. Fruit-tree tolerance values in FAO Table 4 are based on tree growth, not fruit yield.

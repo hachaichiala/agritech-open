@@ -184,3 +184,8 @@ from .component_losses import (
     calculate_component_head_loss,
     calculate_filtration_train_head_loss,
 )
+
+
+from .crop_salinity import (
+    calculate_crop_specific_drip_leaching_plan,
+)
