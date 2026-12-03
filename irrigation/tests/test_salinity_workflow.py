@@ -131,3 +131,66 @@ def test_salinity_sensitivity_rejects_invalid_ec_scenarios(values):
             crop_max_soil_ec_ds_m_by_sector={"orchard": 3.0},
             available_runtime_hours_per_day=2.0,
         )
+
+
+
+def test_crop_specific_salinity_sums_each_crop_leaching_volume():
+    result = plan_daily_irrigation_from_salinity(
+        sector_design=_sector_design(flow_lph=2000.0),
+        crops_by_sector={
+            "orchard": [
+                {"name": "orange", "kc": 1.0, "area_m2": 100.0},
+                {"name": "tomato", "kc": 1.0, "area_m2": 100.0},
+            ]
+        },
+        et0_mm_day=5.0,
+        irrigation_water_ec_ds_m=1.2,
+        crop_max_soil_ec_ds_m_by_sector=None,
+        available_runtime_hours_per_day=2.0,
+        application_efficiency_percent=90.0,
+        crop_specific_thresholds=True,
+    )
+
+    plans = result["leaching_by_sector"]["orchard"]["crop_plans"]
+    orange = plans[0]["leaching_plan"]["application"]["gross_application_volume_l"]
+    tomato = plans[1]["leaching_plan"]["application"]["gross_application_volume_l"]
+    assert result["daily_irrigation_requirements_l"]["orchard"] == pytest.approx(
+        orange + tomato
+    )
+    assert plans[0]["salinity_profile"]["target_root_zone_ece_ds_m"] == pytest.approx(2.3)
+    assert plans[1]["salinity_profile"]["target_root_zone_ece_ds_m"] == pytest.approx(3.5)
+
+
+def test_crop_specific_salinity_requires_documented_target_for_unknown_crop():
+    with pytest.raises(ValueError, match="No built-in FAO ECe profile"):
+        plan_daily_irrigation_from_salinity(
+            sector_design=_sector_design(),
+            crops_by_sector={
+                "orchard": [{"name": "mango", "kc": 1.0, "area_m2": 100.0}]
+            },
+            et0_mm_day=5.0,
+            irrigation_water_ec_ds_m=1.2,
+            crop_max_soil_ec_ds_m_by_sector=None,
+            available_runtime_hours_per_day=2.0,
+            crop_specific_thresholds=True,
+        )
+
+
+def test_crop_specific_salinity_requires_positive_custom_target_for_unknown_crop():
+    with pytest.raises(ValueError, match="target_ece_ds_m"):
+        plan_daily_irrigation_from_salinity(
+            sector_design=_sector_design(),
+            crops_by_sector={
+                "orchard": [{
+                    "name": "mango",
+                    "kc": 1.0,
+                    "area_m2": 100.0,
+                    "target_ece_ds_m": 2.5,
+                }]
+            },
+            et0_mm_day=5.0,
+            irrigation_water_ec_ds_m=1.2,
+            crop_max_soil_ec_ds_m_by_sector=None,
+            available_runtime_hours_per_day=2.0,
+            crop_specific_thresholds=True,
+        )

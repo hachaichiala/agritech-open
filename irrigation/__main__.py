@@ -204,17 +204,29 @@ def _run_salinity_plan(payload):
         "crops_by_sector",
         "et0_mm_day",
         "irrigation_water_ec_ds_m",
-        "crop_max_soil_ec_ds_m_by_sector",
         "available_runtime_hours_per_day",
     }
     missing = sorted(required - set(payload))
     if missing:
         raise ValueError("Missing required salinity-plan fields: " + ", ".join(missing))
-    allowed = required | {"application_efficiency_percent", "effective_rainfall_mm_day"}
+    allowed = required | {
+        "crop_max_soil_ec_ds_m_by_sector",
+        "application_efficiency_percent",
+        "effective_rainfall_mm_day",
+        "crop_specific_thresholds",
+        "target_yield_percent",
+    }
     unknown = set(payload) - allowed
     if unknown:
         raise ValueError("Unknown salinity-plan fields: " + ", ".join(sorted(unknown)))
-    return plan_daily_irrigation_from_salinity(**payload)
+    crop_specific = payload.get("crop_specific_thresholds", False)
+    if not isinstance(crop_specific, bool):
+        raise ValueError("crop_specific_thresholds must be a boolean.")
+    if not crop_specific and "crop_max_soil_ec_ds_m_by_sector" not in payload:
+        raise ValueError("Missing required salinity-plan field: crop_max_soil_ec_ds_m_by_sector")
+    inputs = dict(payload)
+    inputs.setdefault("crop_max_soil_ec_ds_m_by_sector", None)
+    return plan_daily_irrigation_from_salinity(**inputs)
 
 
 def _run_crop_salinity_plan(payload):
