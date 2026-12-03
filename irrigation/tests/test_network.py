@@ -77,3 +77,30 @@ def test_branched_network_balances_downstream_demands_and_node_pressures():
         2.5 - governing["required_root_pressure_bar"]
     )
     assert source_requirement["all_sector_requirements_met"] is True
+
+
+
+def test_branched_network_rejects_underflowed_pipe_area():
+    with pytest.raises(ValueError, match="cross-sectional area"):
+        analyze_branched_pipe_network(
+            nodes=[{"id": "source"}, {"id": "outlet"}],
+            pipes=[{
+                "id": "tiny_pipe",
+                "from_node": "source",
+                "to_node": "outlet",
+                "length_m": 0.0,
+                "diameter_m": 1e-200,
+            }],
+            root_node_id="source",
+            root_pressure_bar=2.0,
+        )
+
+
+def test_branched_network_rejects_overflowed_root_pressure_head():
+    with pytest.raises(ValueError, match="root pressure head"):
+        analyze_branched_pipe_network(
+            nodes=[{"id": "source"}],
+            pipes=[],
+            root_node_id="source",
+            root_pressure_bar=1e308,
+        )
