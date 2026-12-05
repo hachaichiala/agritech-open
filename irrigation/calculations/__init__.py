@@ -194,3 +194,7 @@ from .component_losses import (
 from .crop_salinity import (
     calculate_crop_specific_drip_leaching_plan,
 )
+
+from .gravimetric_water import (
+    convert_gravimetric_to_volumetric_water_content,
+)
