@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات معامل الإجهاد المائي وفق FAO-56 موجودة في \`test_water_stress.py\`. تشمل حالات عدم الإجهاد والإجهاد الجزئي والإجهاد الأقصى والمدخلات غير الصالحة.
