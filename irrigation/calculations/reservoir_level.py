@@ -21,14 +21,16 @@ def calculate_reservoir_volume_from_level(
     length_m=None,
     width_m=None,
 ):
-    """Calculate stored volume for a vertical cylinder or rectangular tank.
+    """Calculate volume for vertical cylinders, horizontal cylinders, or boxes.
 
-    Water level is measured vertically from the tank bottom. Dimensions are
-    internal dimensions. The model assumes straight vertical walls and a
-    horizontal bottom.
+    Water level is measured vertically from the internal bottom. Dimensions
+    are internal dimensions. Cylinders have circular cross-sections and the
+    rectangular tank has straight vertical walls and a horizontal bottom.
+    For a horizontal cylinder, reservoir_height_m must equal its diameter.
     """
-    if reservoir_shape not in ("vertical_cylinder", "rectangular"):
-        raise ValueError("Reservoir shape must be 'vertical_cylinder' or 'rectangular'.")
+    supported = ("vertical_cylinder", "horizontal_cylinder", "rectangular")
+    if reservoir_shape not in supported:
+        raise ValueError(f"Reservoir shape must be one of {supported}.")
     level = _positive_finite(water_level_m, "Water level", allow_zero=True)
     height = _positive_finite(reservoir_height_m, "Reservoir height")
     if level > height:
@@ -38,23 +40,45 @@ def calculate_reservoir_volume_from_level(
         if diameter_m is None or length_m is not None or width_m is not None:
             raise ValueError("A vertical cylinder requires diameter only.")
         diameter = _positive_finite(diameter_m, "Internal diameter")
-        cross_section_area = math.pi * (diameter / 2.0) ** 2
+        capacity_area = math.pi * (diameter / 2.0) ** 2
+        volume_m3 = capacity_area * level
+        capacity_m3 = capacity_area * height
+        fill_percent = level / height * 100.0
+    elif reservoir_shape == "horizontal_cylinder":
+        if diameter_m is None or length_m is None or width_m is not None:
+            raise ValueError("A horizontal cylinder requires diameter and length only.")
+        diameter = _positive_finite(diameter_m, "Internal diameter")
+        length = _positive_finite(length_m, "Internal length")
+        if not math.isclose(height, diameter, rel_tol=0.0, abs_tol=1e-9):
+            raise ValueError("Horizontal cylinder height must equal its internal diameter.")
+        radius = diameter / 2.0
+        segment_height = level
+        radicand = max(0.0, 2.0 * radius * segment_height - segment_height ** 2)
+        segment_area = (
+            radius ** 2 * math.acos((radius - segment_height) / radius)
+            - (radius - segment_height) * math.sqrt(radicand)
+        )
+        capacity_area = math.pi * radius ** 2
+        volume_m3 = segment_area * length
+        capacity_m3 = capacity_area * length
+        fill_percent = volume_m3 / capacity_m3 * 100.0
     else:
         if diameter_m is not None or length_m is None or width_m is None:
             raise ValueError("A rectangular reservoir requires length and width only.")
         length = _positive_finite(length_m, "Internal length")
         width = _positive_finite(width_m, "Internal width")
-        cross_section_area = length * width
+        capacity_area = length * width
+        volume_m3 = capacity_area * level
+        capacity_m3 = capacity_area * height
+        fill_percent = level / height * 100.0
 
-    volume_m3 = cross_section_area * level
-    capacity_m3 = cross_section_area * height
     capacity_l = capacity_m3 * 1000.0
     volume_l = volume_m3 * 1000.0
     remaining_m3 = capacity_m3 - volume_m3
     remaining_l = remaining_m3 * 1000.0
-    fill_percent = level / height * 100.0
     if not all(math.isfinite(value) for value in (
-        volume_m3, capacity_m3, capacity_l, volume_l, remaining_m3, remaining_l, fill_percent
+        capacity_area, volume_m3, capacity_m3, capacity_l, volume_l,
+        remaining_m3, remaining_l, fill_percent,
     )):
         raise ValueError("Calculated reservoir volume must be finite.")
 
@@ -64,7 +88,7 @@ def calculate_reservoir_volume_from_level(
             "reservoir_shape": reservoir_shape,
             "reservoir_height_m": height,
             "measured_water_level_m": level,
-            "cross_section_area_m2": cross_section_area,
+            "capacity_cross_section_area_m2": capacity_area,
             "capacity_m3": capacity_m3,
             "capacity_l": capacity_l,
         },
@@ -77,7 +101,7 @@ def calculate_reservoir_volume_from_level(
         },
         "limitations": [
             "Dimensions must be internal dimensions and water level must be measured from the internal bottom.",
-            "The calculation assumes vertical walls, a horizontal bottom, and a uniform cross-section.",
+            "The calculation assumes a horizontal cylinder or vertical walls and a horizontal bottom for other shapes.",
             "Pipework, fittings, dead storage, sloped walls, and irregular tank shapes are not included.",
             "Use a calibrated level measurement. For irregular reservoirs, use a measured level-volume calibration table.",
         ],
