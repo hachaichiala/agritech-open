@@ -23,6 +23,7 @@ The irrigation package provides engineering calculations and an integrated workf
 - Daily sequential irrigation scheduling from user-supplied water volumes, with runtime and available-hours checks.
 - Filter differential-pressure monitoring against manufacturer maintenance thresholds.
 - Irrigation-water ECw salinity, FAO ECw-SAR infiltration, and specific-ion toxicity screening for sodium, chloride, and boron.
+- Conversion of common irrigation-water ion concentrations between mg/L and meq/L.
 - JSON command-line interface.
 
 ## Run a design
@@ -177,3 +178,10 @@ python -m irrigation crop-salinity-plan examples/crop_salinity_plan.json --outpu
 ```
 
 The example uses Arabic and French common names: النخيل, oranger, خوخ, vigne, and طماطم.
+
+
+### Irrigation-water ion concentration units
+
+Use `convert_irrigation_ion_concentration` to convert laboratory ion concentrations between mg/L and meq/L. Supported ions are sodium (Na), potassium (K), calcium (Ca), magnesium (Mg), chloride (Cl), bicarbonate (HCO3), carbonate (CO3), sulfate (SO4), and nitrate (NO3). Set `to_unit="meq_l"` for mg/L to meq/L, or `to_unit="mg_l"` for the reverse conversion.
+
+The conversion uses the ion molar mass divided by its absolute charge. Enter concentration on the named ion basis. For example, a result reported as nitrate-nitrogen (NO3-N) is not the same as mg/L nitrate ion (NO3). Convert the reporting basis before using this function. The utility performs unit conversion only. It does not assess water quality or crop suitability.
