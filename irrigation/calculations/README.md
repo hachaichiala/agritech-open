@@ -401,3 +401,10 @@ Pass `irrigation_method="drip"` to avoid applying conventional surface/sprinkler
 This function does not estimate yield from ECw alone. It calculates a screening leaching fraction and reports when the equation reaches or exceeds 1. Adequate drainage is a prerequisite. The FAO fruit-tree tolerance values are based on tree growth rather than fruit yield. Crop and cultivar response also depends on climate, soil, rootstock, and management.
 
 Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 4 and Section 2.4.5. https://www.fao.org/4/T0234e/T0234E03.htm
+
+
+## تحضير محلول التسميد المركز
+
+توفر \`calculate_fertigation_stock_solution\` حساب تركيز المحلول المركز وكتلة السماد اللازمة لتحضير خزان الحقن. أدخل التركيز الغذائي المستهدف في مياه الري، وتركيز العنصر الموجود في المصدر، وتدفق الري، وتدفق الحاقن، وحجم خزان المحلول، ونسبة العنصر في السماد. تخصم الدالة تركيز المصدر من الهدف، ثم تحسب تركيز العنصر المطلوب في الخزان وكتلة السماد ومدة الحقن التقديرية.
+
+يجب أن تطابق نسبة العنصر بيانات ملصق السماد. يفترض الحساب ثبات تدفق الري والحاقن أثناء الحقن. لا يحسب ذوبانية السماد أو توافقه الكيميائي أو احتمالات الترسيب. تحقق من معايرة الحاقن وقياس التركيز النهائي قبل التطبيق.
