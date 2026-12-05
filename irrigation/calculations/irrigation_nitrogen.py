@@ -1,0 +1,69 @@
+"""Estimate nitrogen delivered with irrigation water from nitrate-N analysis.
+
+Concentrations are expressed as mg/L of nitrogen (NO3-N), not mg/L of
+nitrate ion (NO3-). The estimate is a nutrient-accounting aid, not a
+prediction of plant-available nitrogen.
+"""
+
+import math
+
+
+def _finite_non_negative(value, name, *, allow_zero=True):
+    if (
+        not isinstance(value, (int, float))
+        or isinstance(value, bool)
+        or not math.isfinite(value)
+        or value < 0
+        or (not allow_zero and value == 0)
+    ):
+        qualifier = "positive" if not allow_zero else "non-negative"
+        raise ValueError(f"{name} must be a finite {qualifier} number.")
+    return float(value)
+
+
+def calculate_irrigation_nitrogen_contribution(
+    nitrate_n_mg_l,
+    irrigation_depth_mm,
+    irrigated_area_m2,
+):
+    """Estimate nitrogen mass applied in irrigation water.
+
+    Args:
+        nitrate_n_mg_l: Laboratory nitrate concentration reported as NO3-N,
+            in mg/L. Do not pass nitrate-ion (NO3-) concentration unchanged.
+        irrigation_depth_mm: Cumulative gross irrigation depth applied to
+            the stated area, in mm.
+        irrigated_area_m2: Irrigated area receiving that depth, in m².
+
+    Returns:
+        Applied water volume in m³, nitrogen mass in kg, and nitrogen
+        contribution in kg/ha.
+    """
+    concentration = _finite_non_negative(nitrate_n_mg_l, "Nitrate-N")
+    depth = _finite_non_negative(
+        irrigation_depth_mm, "Irrigation depth", allow_zero=False
+    )
+    area = _finite_non_negative(
+        irrigated_area_m2, "Irrigated area", allow_zero=False
+    )
+
+    water_volume_m3 = depth * area / 1000.0
+    nitrogen_mass_kg = concentration * water_volume_m3 / 1000.0
+    nitrogen_kg_ha = nitrogen_mass_kg * 10000.0 / area
+
+    return {
+        "nitrate_n_mg_l": concentration,
+        "irrigation_depth_mm": depth,
+        "irrigated_area_m2": area,
+        "irrigation_water_volume_m3": water_volume_m3,
+        "nitrogen_applied_kg": nitrogen_mass_kg,
+        "nitrogen_applied_kg_ha": nitrogen_kg_ha,
+        "concentration_basis": "nitrate_n_as_nitrogen",
+        "method": "nitrate_n_concentration_times_applied_irrigation_volume",
+        "limitations": [
+            "Input concentration must be reported as nitrate-N (NO3-N), not nitrate ion (NO3-).",
+            "The estimate assumes the measured concentration represents all irrigation water applied over the stated depth.",
+            "Applied nitrogen is not equal to plant-available nitrogen; account for soil processes, drainage, uptake, and other nitrogen sources separately.",
+            "Do not add this amount to a fertilizer plan without accounting for the crop nitrogen budget and local recommendations.",
+        ],
+    }
