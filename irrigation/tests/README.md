@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات أس استجابة النقاطات للضغط موجودة في \`test_emitter_pressure_fit.py\`. تشمل استرجاع الأس المعروف والاستجابة شبه المعوضة وترتيب القياسات ورفض البيانات غير الصالحة.
