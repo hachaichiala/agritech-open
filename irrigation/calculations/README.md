@@ -401,3 +401,10 @@ Pass `irrigation_method="drip"` to avoid applying conventional surface/sprinkler
 This function does not estimate yield from ECw alone. It calculates a screening leaching fraction and reports when the equation reaches or exceeds 1. Adequate drainage is a prerequisite. The FAO fruit-tree tolerance values are based on tree growth rather than fruit yield. Crop and cultivar response also depends on climate, soil, rootstock, and management.
 
 Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 4 and Section 2.4.5. https://www.fao.org/4/T0234e/T0234E03.htm
+
+
+## تقييم فعالية تنظيف المرشح
+
+توفر \`assess_filter_cleaning_effectiveness\` مقارنة فرق الضغط عبر المرشح قبل التنظيف وبعده. أدخل القراءتين عند تدفق تشغيل متقارب، وحد فرق الضغط المقبول للمرشح النظيف من بيانات الشركة المصنعة أو خط أساس صيانة موثق. تحسب الدالة مقدار الانخفاض ونسبته والضغط المتبقي، ثم تصنف التنظيف إلى فعال أو غير مكتمل أو ارتفاع إضافي في فرق الضغط.
+
+يجب قياس الضغطين عند تدفق مستقر ومقارب حتى تكون المقارنة عادلة. انخفاض فرق الضغط لا يثبت وحده إزالة جميع الرواسب. لا تشخص الدالة نوع المادة العالقة أو سبب الانسداد.

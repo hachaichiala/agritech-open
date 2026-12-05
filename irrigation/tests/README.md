@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات فعالية تنظيف المرشح موجودة في \`test_filter_cleaning.py\`. تشمل انخفاض فرق الضغط والحد المقبول والتنظيف غير المكتمل وارتفاع الفقد بعد التنظيف.
