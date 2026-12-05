@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات الكثافة الظاهرية للتربة موجودة في \`test_bulk_density.py\`. تشمل حساب الكثافة والمسامية وغياب كثافة الحبيبات وكشف القيم غير المتسقة.
