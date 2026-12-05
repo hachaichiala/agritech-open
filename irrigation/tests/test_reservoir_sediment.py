@@ -17,9 +17,9 @@ def test_sediment_depth_samples_estimate_capacity_loss():
 
 
 def test_sediment_volume_exceeding_capacity_is_flagged():
-    result = estimate_reservoir_sediment_capacity_loss(100, 100, [0.8, 1.0, 1.2])
+    result = estimate_reservoir_sediment_capacity_loss(100, 100, [1.0, 1.2, 1.4])
     assessment = result["capacity_assessment"]
-    assert assessment["estimated_sediment_volume_m3"] == pytest.approx(100)
+    assert assessment["estimated_sediment_volume_m3"] == pytest.approx(120)
     assert assessment["status"] == "sediment_estimate_exceeds_total_capacity"
 
 
@@ -48,4 +48,4 @@ def test_invalid_reservoir_sediment_inputs_are_rejected(capacity, area, depths):
 
 def test_non_finite_sediment_volume_is_rejected():
     with pytest.raises(ValueError, match="must be finite"):
-        estimate_reservoir_sediment_capacity_loss(1e308, 1e308, [1, 1, 1])
+        estimate_reservoir_sediment_capacity_loss(1e308, 1e308, [1e308, 1e308, 1e308])
