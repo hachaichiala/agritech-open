@@ -88,7 +88,7 @@ def test_non_finite_reservoir_balance_is_rejected():
     with pytest.raises(ValueError, match="must be finite"):
         simulate_reservoir_daily_operation(
             1e308,
-            0,
+            1e308,
             [{
                 "inflow_m3": 1e308,
                 "irrigation_demand_m3": 0,
