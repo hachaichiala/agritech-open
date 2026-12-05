@@ -85,6 +85,7 @@ def test_blend_calculates_residual_sodium_carbonate_at_classification_boundaries
         1.0,
         0.5,
         {
+            "sodium_meq_l": 1.0,
             "calcium_meq_l": 1.0,
             "magnesium_meq_l": 1.0,
             "carbonate_meq_l": rsc + 2.0,
@@ -104,7 +105,9 @@ def test_blend_calculates_residual_sodium_carbonate_at_classification_boundaries
 
 def test_rsc_is_not_assessed_when_required_ions_are_missing():
     result = calculate_blended_water_chemistry(
-        0.5, 1.0, 0.5, {"calcium_meq_l": 2}, {"calcium_meq_l": 2}
+        0.5, 1.0, 0.5,
+        {"sodium_meq_l": 1, "calcium_meq_l": 2, "magnesium_meq_l": 2},
+        {"sodium_meq_l": 1, "calcium_meq_l": 2, "magnesium_meq_l": 2},
     )
     assessment = result["residual_sodium_carbonate_assessment"]
     assert assessment["rsc_meq_l"] is None
