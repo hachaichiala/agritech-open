@@ -71,6 +71,7 @@ def simulate_reservoir_daily_operation(
             raise ValueError(f"Available reservoir water for day {index} must be finite.")
         overflow = max(0.0, available_after_inflow - capacity)
         storage_after_inflow = min(capacity, available_after_inflow)
+        storage_values.append(storage_after_inflow)
 
         evaporation_demand = evaporation_depth * surface_area / 1000.0
         if not math.isfinite(evaporation_demand):
