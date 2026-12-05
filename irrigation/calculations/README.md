@@ -401,3 +401,10 @@ Pass `irrigation_method="drip"` to avoid applying conventional surface/sprinkler
 This function does not estimate yield from ECw alone. It calculates a screening leaching fraction and reports when the equation reaches or exceeds 1. Adequate drainage is a prerequisite. The FAO fruit-tree tolerance values are based on tree growth rather than fruit yield. Crop and cultivar response also depends on climate, soil, rootstock, and management.
 
 Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 4 and Section 2.4.5. https://www.fao.org/4/T0234e/T0234E03.htm
+
+
+## تقدير حصاد مياه الأمطار
+
+توفر \`estimate_rainwater_harvesting_yield\` تقديراً لحجم الجريان الممكن جمعه من سطح تجميع خلال حدث مطري. أدخل كمية المطر بالملليمتر، ومساحة السطح بالمتر المربع، ومعامل الجريان بين صفر وواحد، وكفاءة الجمع كنسبة مئوية. يحسب البرنامج الجريان النظري ثم يخصم خسائر النقل والجمع وفق الكفاءة المدخلة. يمكن إدخال سعة الخزان لحساب الحجم المخزن والفائض.
+
+كل 1 مم من المطر فوق 1 م² يساوي 1 لتر قبل تطبيق معامل الجريان. يجب اختيار معامل الجريان وفق مادة السطح وميله وحالته، واختيار كفاءة الجمع وفق خسائر النظام. لا يحاكي الحساب شدة المطر أو منحنى الجريان أو جودة المياه أو تصميم تحويل الدفعة الأولى والرواسب.
