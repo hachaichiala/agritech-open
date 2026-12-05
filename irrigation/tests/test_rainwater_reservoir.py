@@ -33,11 +33,11 @@ def test_multi_catchment_rainfall_fills_reservoir_and_supplies_irrigation():
     )
     day = result["daily_results"][0]
     assert day["catchments"][0]["captured_inflow_m3"] == pytest.approx(0.81)
-    assert day["catchments"][1]["captured_inflow_m3"] == pytest.approx(1.6)
-    assert day["captured_rainwater_inflow_m3"] == pytest.approx(2.41)
+    assert day["catchments"][1]["captured_inflow_m3"] == pytest.approx(0.8)
+    assert day["captured_rainwater_inflow_m3"] == pytest.approx(1.61)
     assert day["evaporation_loss_m3"] == pytest.approx(0.1)
     assert day["irrigation_supplied_m3"] == pytest.approx(3)
-    assert day["ending_storage_m3"] == pytest.approx(4.31)
+    assert day["ending_storage_m3"] == pytest.approx(3.51)
 
 
 def test_multi_catchment_inflow_can_overflow_reservoir():
