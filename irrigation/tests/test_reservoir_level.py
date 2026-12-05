@@ -71,3 +71,35 @@ def test_overflowing_geometry_is_rejected():
         calculate_reservoir_volume_from_level(
             "rectangular", 1e308, 1e308, length_m=1e308, width_m=1e308
         )
+
+
+def test_horizontal_cylinder_half_full_volume_is_half_capacity():
+    result = calculate_reservoir_volume_from_level(
+        "horizontal_cylinder",
+        water_level_m=1,
+        reservoir_height_m=2,
+        diameter_m=2,
+        length_m=5,
+    )
+    assert result["storage"]["fill_percent"] == pytest.approx(50)
+    assert result["storage"]["stored_volume_m3"] == pytest.approx(math.pi * 5)
+    assert result["geometry"]["capacity_m3"] == pytest.approx(math.pi * 5)
+
+
+def test_horizontal_cylinder_partial_fill_uses_circular_segment_geometry():
+    result = calculate_reservoir_volume_from_level(
+        "horizontal_cylinder",
+        water_level_m=0.5,
+        reservoir_height_m=2,
+        diameter_m=2,
+        length_m=5,
+    )
+    assert 0 < result["storage"]["fill_percent"] < 50
+    assert result["storage"]["stored_volume_m3"] < math.pi * 5
+
+
+def test_horizontal_cylinder_requires_height_equal_to_diameter():
+    with pytest.raises(ValueError, match="must equal"):
+        calculate_reservoir_volume_from_level(
+            "horizontal_cylinder", 1, 3, diameter_m=2, length_m=5
+        )
