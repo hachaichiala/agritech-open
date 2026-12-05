@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات وارد حصاد مياه الأمطار موجودة في \`test_rainwater_harvesting.py\`. تشمل الجريان الإجمالي والحجم المجموع وكفاءة الجمع والمدخلات غير الصالحة.
