@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات توقع تصريف النقاطة عند ضغط مختلف موجودة في \`test_emitter_flow_prediction.py\`. تشمل زيادة الضغط وخفضه وحالة الأس الصفري والمدخلات غير الصالحة.
