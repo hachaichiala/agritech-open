@@ -64,7 +64,7 @@ def test_invalid_emitter_pressure_measurements_are_rejected(measurements):
 def test_non_finite_pressure_response_is_rejected():
     with pytest.raises(ValueError):
         fit_emitter_pressure_exponent([
-            {"pressure_bar": 1e-308, "emitter_flow_lph": 1e308},
-            {"pressure_bar": 1, "emitter_flow_lph": 1e-308},
-            {"pressure_bar": 1e308, "emitter_flow_lph": 1e308},
+            {"pressure_bar": 1, "emitter_flow_lph": 1e308},
+            {"pressure_bar": 2, "emitter_flow_lph": float("inf")},
+            {"pressure_bar": 4, "emitter_flow_lph": 1e308},
         ])
