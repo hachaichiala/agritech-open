@@ -177,3 +177,18 @@ python -m irrigation crop-salinity-plan examples/crop_salinity_plan.json --outpu
 ```
 
 The example uses Arabic and French common names: النخيل, oranger, خوخ, vigne, and طماطم.
+
+
+### Irrigation-water EC temperature correction
+
+Use `correct_irrigation_ec_temperature` to convert an electrical-conductivity reading measured at the sample temperature to a reference temperature, normally 25 °C. The function applies the linear relation:
+
+`EC_ref = EC_measured / (1 + alpha × (T_measured - T_ref))`
+
+The default temperature coefficient is 0.02 per °C, an approximate 2% change per degree. Supply the coefficient documented by the conductivity meter or determined for the sample when available. The output includes the correction factor and the original measurement details.
+
+Do not apply this correction twice when the meter already reports temperature-compensated EC. The linear approximation becomes less reliable as the sample temperature moves farther from the reference temperature. EC values used in irrigation-water salinity screening should be reported at 25 °C.
+
+References:
+- FAO, Wastewater characteristics and effluent quality parameters, electrical conductivity section: https://www.fao.org/4/T0551E/t0551e03.htm
+- ISO 7888:1985, Water quality, determination of electrical conductivity.
