@@ -27,11 +27,11 @@ def test_sensor_calibration_supports_negative_slope():
 
 def test_predictions_outside_physical_range_are_reported_not_clipped():
     result = calibrate_soil_moisture_sensor([
-        {"sensor_reading": 1, "reference_vwc": 0.1},
-        {"sensor_reading": 2, "reference_vwc": 0.2},
-        {"sensor_reading": 3, "reference_vwc": 0.3},
+        {"sensor_reading": 0, "reference_vwc": 0.0},
+        {"sensor_reading": 1, "reference_vwc": 0.0},
+        {"sensor_reading": 2, "reference_vwc": 1.0},
     ])
-    assert result["fit"]["predictions_outside_physical_vwc_range_count"] == 0
+    assert result["fit"]["predictions_outside_physical_vwc_range_count"] == 1
 
 
 def test_constant_reference_vwc_has_no_r_squared_value():
