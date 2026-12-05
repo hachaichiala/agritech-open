@@ -48,7 +48,14 @@ def calculate_reservoir_volume_from_level(
 
     volume_m3 = cross_section_area * level
     capacity_m3 = cross_section_area * height
-    if not math.isfinite(volume_m3) or not math.isfinite(capacity_m3):
+    capacity_l = capacity_m3 * 1000.0
+    volume_l = volume_m3 * 1000.0
+    remaining_m3 = capacity_m3 - volume_m3
+    remaining_l = remaining_m3 * 1000.0
+    fill_percent = level / height * 100.0
+    if not all(math.isfinite(value) for value in (
+        volume_m3, capacity_m3, capacity_l, volume_l, remaining_m3, remaining_l, fill_percent
+    )):
         raise ValueError("Calculated reservoir volume must be finite.")
 
     return {
@@ -59,14 +66,14 @@ def calculate_reservoir_volume_from_level(
             "measured_water_level_m": level,
             "cross_section_area_m2": cross_section_area,
             "capacity_m3": capacity_m3,
-            "capacity_l": capacity_m3 * 1000.0,
+            "capacity_l": capacity_l,
         },
         "storage": {
             "stored_volume_m3": volume_m3,
-            "stored_volume_l": volume_m3 * 1000.0,
-            "fill_percent": level / height * 100.0,
-            "remaining_capacity_m3": capacity_m3 - volume_m3,
-            "remaining_capacity_l": (capacity_m3 - volume_m3) * 1000.0,
+            "stored_volume_l": volume_l,
+            "fill_percent": fill_percent,
+            "remaining_capacity_m3": remaining_m3,
+            "remaining_capacity_l": remaining_l,
         },
         "limitations": [
             "Dimensions must be internal dimensions and water level must be measured from the internal bottom.",
