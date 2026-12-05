@@ -194,3 +194,9 @@ from .component_losses import (
 from .crop_salinity import (
     calculate_crop_specific_drip_leaching_plan,
 )
+
+
+from .effective_rainfall import (
+    estimate_monthly_effective_rainfall,
+    calculate_monthly_irrigation_from_rainfall,
+)
