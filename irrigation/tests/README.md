@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات نموذج كوستياكوف موجودة في \`test_kostiakov.py\`. تشمل استرجاع المعاملات من بيانات معروفة وترتيب القياسات ورفض البيانات غير الصالحة.
