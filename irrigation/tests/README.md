@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات حجم الخزان القابل للاستخدام موجودة في \`test_reservoir_usable_storage.py\`. تشمل طرح الرواسب والتخزين الميت والاحتياط وحدود السعة والمدخلات غير الصالحة.
