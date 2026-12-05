@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات معدل تراكم الرواسب موجودة في \`test_reservoir_sediment_trend.py\`. تشمل معدل التراكم السنوي والتوقع الزمني وحد الصيانة وحالة عدم التراكم والمدخلات غير الصالحة.
