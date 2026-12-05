@@ -401,3 +401,10 @@ Pass `irrigation_method="drip"` to avoid applying conventional surface/sprinkler
 This function does not estimate yield from ECw alone. It calculates a screening leaching fraction and reports when the equation reaches or exceeds 1. Adequate drainage is a prerequisite. The FAO fruit-tree tolerance values are based on tree growth rather than fruit yield. Crop and cultivar response also depends on climate, soil, rootstock, and management.
 
 Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 4 and Section 2.4.5. https://www.fao.org/4/T0234e/T0234E03.htm
+
+
+## تقدير تبخر خزان المياه من قياسات حوض التبخر
+
+توفر \`estimate_reservoir_evaporation\` تقديراً لعمق وحجم التبخر اليومي من الخزان باستخدام قراءة حوض التبخر ومعامل تحويل يدخله المستخدم. تحسب عمق تبخر الخزان من ضرب تبخر الحوض في المعامل، ثم تحسب الحجم من مساحة سطح الخزان.
+
+يجب أن يمثل المعامل نوع الحوض وظروف التعرض والرياح والرطوبة وظروف الخزان. لا تستخدم معاملاً من موقع مختلف دون تحقق. يفترض الحساب ثبات مساحة سطح الماء خلال اليوم، ولا يحسب التسرب أو المطر أو تغير المنسوب.
