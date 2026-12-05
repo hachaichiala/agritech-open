@@ -401,3 +401,10 @@ Pass `irrigation_method="drip"` to avoid applying conventional surface/sprinkler
 This function does not estimate yield from ECw alone. It calculates a screening leaching fraction and reports when the equation reaches or exceeds 1. Adequate drainage is a prerequisite. The FAO fruit-tree tolerance values are based on tree growth rather than fruit yield. Crop and cultivar response also depends on climate, soil, rootstock, and management.
 
 Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 4 and Section 2.4.5. https://www.fao.org/4/T0234e/T0234E03.htm
+
+
+## توقع تصريف النقاطة عند ضغط تشغيل مختلف
+
+توفر \`predict_emitter_flow_at_pressure\` تقديراً لتصريف النقاطة عند ضغط مستهدف انطلاقاً من نقطة مرجعية ومعامل الأس x. تستخدم العلاقة \`q2 = q1 × (P2/P1)^x\`. أدخل تصريف النقاطة عند الضغط المرجعي والضغطين والأس المستمد من بيانات الشركة المصنعة أو القياسات الميدانية.
+
+يجب أن يبقى الضغط المستهدف ضمن مجال التشغيل الذي تم التحقق منه. التوقع لا يحاكي الانسداد أو تقادم النقاطة أو التغيرات العابرة للضغط. تحقق من التصريف المقاس قبل اعتماد التوقع في التصميم.
