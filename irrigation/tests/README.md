@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات التحقق من سعة المفيض موجودة في \`test_spillway_capacity.py\`. تشمل كفاية السعة والعجز والفائض وحد السعة المطلوب والمدخلات غير الصالحة.
