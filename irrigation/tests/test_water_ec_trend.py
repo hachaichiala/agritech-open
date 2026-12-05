@@ -72,6 +72,6 @@ def test_non_finite_ec_trend_is_rejected():
     with pytest.raises(ValueError):
         analyze_irrigation_water_ec_trend([
             {"date": "2025-01-01", "ec25_ds_m": 1e308},
-            {"date": "2025-06-01", "ec25_ds_m": 1e308},
+            {"date": "2025-06-01", "ec25_ds_m": 1e-308},
             {"date": "2026-01-01", "ec25_ds_m": 1e308},
         ])
