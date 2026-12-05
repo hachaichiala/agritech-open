@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات تجميع أحداث الجريان موجودة في \`test_runoff_events.py\`. تشمل المعامل الموزون والمتوسط والوسيط وتصحيح كفاءة الجمع ورفض الأحداث غير الصالحة.
