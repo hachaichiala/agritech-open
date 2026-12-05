@@ -8,6 +8,7 @@ def _finite(value, label, positive=False, maximum=None):
         raise ValueError(f"{label} must be a finite number.")
     number = float(value)
     if not math.isfinite(number) or number < 0 or (positive and number == 0):
+        qualifier = "positive" if positive else "non-negative"
         raise ValueError(f"{label} must be finite and {qualifier}.")
     if maximum is not None and number > maximum:
         raise ValueError(f"{label} must not exceed {maximum}.")
