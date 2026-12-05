@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات كفاءة المضخة المقاسة موجودة في \`test_measured_pump_efficiency.py\`. تشمل القدرة الهيدروليكية والكفاءة والطاقة النوعية وحالة تجاوز الكفاءة 100% والمدخلات غير الصالحة.
