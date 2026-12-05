@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات حجم الخزان من الأبعاد موجودة في \`test_reservoir_geometry.py\`. تشمل الجدران العمودية والجوانب المائلة والخزان الفارغ والمدخلات الهندسية غير الصالحة.
