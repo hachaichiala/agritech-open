@@ -401,3 +401,10 @@ Pass `irrigation_method="drip"` to avoid applying conventional surface/sprinkler
 This function does not estimate yield from ECw alone. It calculates a screening leaching fraction and reports when the equation reaches or exceeds 1. Adequate drainage is a prerequisite. The FAO fruit-tree tolerance values are based on tree growth rather than fruit yield. Crop and cultivar response also depends on climate, soil, rootstock, and management.
 
 Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 4 and Section 2.4.5. https://www.fao.org/4/T0234e/T0234E03.htm
+
+
+## تحويل منسوب الماء إلى حجم داخل الخزان
+
+توفر \`calculate_reservoir_volume_from_level\` حساب حجم الماء من قراءة المنسوب لخزان أسطواني رأسي أو أفقي أو خزان مستطيل. أدخل المنسوب من القاع الداخلي، والارتفاع الداخلي، ثم القطر للخزان الأسطواني، والطول أيضاً للأسطواني الأفقي، أو الطول والعرض للخزان المستطيل. في الأسطواني الأفقي يجب أن يساوي الارتفاع الداخلي القطر. تعرض النتيجة الحجم باللتر والمتر المكعب، ونسبة الامتلاء، والسعة المتبقية.
+
+يجب قياس الأبعاد الداخلية. يفترض الحساب جدراناً رأسية وقاعاً أفقياً ومقطعاً ثابتاً. لا يشمل حجم الأنابيب أو الحيز الميت أو الأشكال غير المنتظمة. استخدم جدول معايرة منسوب-حجم للخزانات ذات الشكل غير المنتظم.
