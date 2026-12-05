@@ -82,7 +82,7 @@ def test_horizontal_cylinder_half_full_volume_is_half_capacity():
         length_m=5,
     )
     assert result["storage"]["fill_percent"] == pytest.approx(50)
-    assert result["storage"]["stored_volume_m3"] == pytest.approx(math.pi * 5)
+    assert result["storage"]["stored_volume_m3"] == pytest.approx(math.pi * 2.5)
     assert result["geometry"]["capacity_m3"] == pytest.approx(math.pi * 5)
 
 
