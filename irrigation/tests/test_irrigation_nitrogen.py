@@ -60,3 +60,21 @@ def test_rejects_invalid_inputs(field, value):
     inputs[field] = value
     with pytest.raises(ValueError):
         calculate_irrigation_nitrogen_contribution(**inputs)
+
+
+def test_converts_nitrate_ion_to_nitrate_n():
+    from irrigation.calculations.irrigation_nitrogen import (
+        convert_nitrate_ion_to_nitrate_n,
+    )
+
+    assert convert_nitrate_ion_to_nitrate_n(62.0) == pytest.approx(14.0)
+
+
+@pytest.mark.parametrize("value", [-1.0, math.inf, True])
+def test_nitrate_ion_conversion_rejects_invalid_input(value):
+    from irrigation.calculations.irrigation_nitrogen import (
+        convert_nitrate_ion_to_nitrate_n,
+    )
+
+    with pytest.raises(ValueError, match="Nitrate ion"):
+        convert_nitrate_ion_to_nitrate_n(value)
