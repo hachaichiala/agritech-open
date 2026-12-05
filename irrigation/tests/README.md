@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات انتظام تصريف النقاطات موجودة في \`test_emitter_uniformity.py\`. تشمل التدفقات المتجانسة وغير المتجانسة وحساب الربع الأدنى وحجم العينة والمدخلات غير الصالحة.
