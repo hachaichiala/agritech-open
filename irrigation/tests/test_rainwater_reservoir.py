@@ -93,7 +93,7 @@ def test_non_finite_reservoir_balance_is_rejected():
         simulate_rainwater_reservoir_supply(
             1e308,
             1e308,
-            [{"area_m2": 1, "runoff_coefficient": 1, "collection_efficiency_percent": 100}],
+            [{"area_m2": 1000, "runoff_coefficient": 1, "collection_efficiency_percent": 100}],
             [{
                 "rainfall_mm": 1e308,
                 "irrigation_demand_m3": 0,
