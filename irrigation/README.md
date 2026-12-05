@@ -194,3 +194,6 @@ result = calculate_irrigation_nitrogen_contribution(
 ```
 
 The example represents 100 m³ of irrigation water and 1 kg of nitrogen applied over 1,000 m², equivalent to 10 kg N/ha. If a laboratory reports nitrate ion (NO3-) rather than nitrate-N, convert the result to nitrogen before supplying the input. The calculator does not estimate plant availability or replace a crop nitrogen budget. Consider leaching, soil transformations, crop uptake, and other fertilizer sources separately.
+
+
+When the laboratory reports nitrate ion (NO3-) in mg/L, convert it to nitrate-N before calculating the nitrogen contribution. Use `convert_nitrate_ion_to_nitrate_n`. The conversion is `NO3-N = NO3- × 14/62`. For example, 62 mg/L of nitrate ion equals 14 mg/L as nitrogen.
