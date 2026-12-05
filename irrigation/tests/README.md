@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات استيفاء Kc موجودة في \`test_crop_coefficient.py\`. تشمل الاستيفاء بين المراحل والقيم الدقيقة عند نقاط المراحل والرفض خارج المجال والمدخلات غير الصالحة.
