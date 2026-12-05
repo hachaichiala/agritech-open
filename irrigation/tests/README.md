@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات زمن التشغيل من العمق المستهدف موجودة في \`test_runtime_from_depth.py\`. تشمل الحجم الصافي والإجمالي وزمن التشغيل وكفاءة التطبيق والمدخلات غير الصالحة.
