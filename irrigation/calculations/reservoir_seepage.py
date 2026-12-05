@@ -40,8 +40,9 @@ def estimate_reservoir_seepage_loss(
     residual_depth = observed_drop - evaporation + rainfall
     seepage_depth = max(0.0, residual_depth)
     seepage_volume = seepage_depth * area / 1000.0
+    seepage_volume_l = seepage_volume * 1000.0
     seepage_rate = seepage_depth / duration
-    values = (residual_depth, seepage_depth, seepage_volume, seepage_rate)
+    values = (residual_depth, seepage_depth, seepage_volume, seepage_volume_l, seepage_rate)
     if not all(math.isfinite(value) for value in values):
         raise ValueError("Calculated reservoir seepage results must be finite.")
 
@@ -63,7 +64,7 @@ def estimate_reservoir_seepage_loss(
             "uncorrected_water_balance_residual_mm": residual_depth,
             "estimated_seepage_loss_depth_mm": seepage_depth,
             "estimated_seepage_loss_volume_m3": seepage_volume,
-            "estimated_seepage_loss_l": seepage_volume * 1000.0,
+            "estimated_seepage_loss_l": seepage_volume_l,
             "average_seepage_rate_mm_day": seepage_rate,
             "status": status,
         },
