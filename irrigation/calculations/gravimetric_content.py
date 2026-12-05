@@ -38,7 +38,8 @@ def calculate_gravimetric_water_content(
         raise ValueError("Dry soil mass after container tare must be positive.")
 
     gravimetric = water_mass / dry_soil_mass
-    if not math.isfinite(gravimetric):
+    gravimetric_percent = gravimetric * 100.0
+    if not math.isfinite(gravimetric) or not math.isfinite(gravimetric_percent):
         raise ValueError("Calculated gravimetric water content must be finite.")
 
     return {
@@ -53,7 +54,7 @@ def calculate_gravimetric_water_content(
         },
         "water_content": {
             "gravimetric_water_content_kg_kg": gravimetric,
-            "gravimetric_water_content_percent": gravimetric * 100.0,
+            "gravimetric_water_content_percent": gravimetric_percent,
         },
         "limitations": [
             "The oven-dry mass must be measured after drying to constant mass using a suitable soil laboratory procedure.",
