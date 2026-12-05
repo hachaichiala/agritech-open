@@ -61,7 +61,9 @@ def calculate_reservoir_volume_from_geometry(
     )
     current_surface_area = current_top_length * current_top_width
     full_surface_area = full_top_length * full_top_width
-    values = (current_surface_area, full_surface_area)
+    current_volume_l = current_volume * 1000.0
+    capacity_l = capacity * 1000.0
+    values = (current_surface_area, full_surface_area, current_volume_l, capacity_l)
     if not all(math.isfinite(value) for value in values):
         raise ValueError("Calculated reservoir surface area must be finite.")
 
@@ -87,9 +89,9 @@ def calculate_reservoir_volume_from_geometry(
         },
         "storage": {
             "current_water_volume_m3": current_volume,
-            "current_water_volume_l": current_volume * 1000.0,
+            "current_water_volume_l": current_volume_l,
             "full_reservoir_capacity_m3": capacity,
-            "full_reservoir_capacity_l": capacity * 1000.0,
+            "full_reservoir_capacity_l": capacity_l,
             "freeboard_m": freeboard,
             "full_water_depth_m": full_depth,
         },
