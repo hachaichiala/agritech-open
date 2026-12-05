@@ -191,3 +191,7 @@ from .crop_salinity import (
 from .irrigation_nitrogen import (
     calculate_irrigation_nitrogen_contribution,
 )
+
+from .irrigation_nitrogen import (
+    convert_nitrate_ion_to_nitrate_n,
+)
