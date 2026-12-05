@@ -46,7 +46,7 @@ def analyze_reservoir_sediment_accumulation(
     annual_rate = accumulation / years
     annual_capacity_loss_percent = annual_rate / capacity * 100.0
     current_loss_percent = current / capacity * 100.0
-    threshold_volume = capacity * threshold_percent / 100.0
+    threshold_volume = capacity * (threshold_percent / 100.0)
     if current >= threshold_volume:
         years_to_threshold = 0.0
         status = "maintenance_threshold_reached"
