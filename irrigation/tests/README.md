@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات تقدير TDS من EC موجودة في \`test_tds_estimation.py\`. تشمل معامل التحويل المدخل وحالة الصفر والمدخلات غير الصالحة والنتائج غير المحدودة.
