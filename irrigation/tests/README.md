@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات تقدير إزالة رواسب الخزان موجودة في \`test_reservoir_dredging.py\`. تشمل حجم الإزالة والانتفاش والكلفة المباشرة والتخلص والتجهيز والمدخلات غير الصالحة.

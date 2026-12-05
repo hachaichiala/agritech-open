@@ -401,3 +401,10 @@ Pass `irrigation_method="drip"` to avoid applying conventional surface/sprinkler
 This function does not estimate yield from ECw alone. It calculates a screening leaching fraction and reports when the equation reaches or exceeds 1. Adequate drainage is a prerequisite. The FAO fruit-tree tolerance values are based on tree growth rather than fruit yield. Crop and cultivar response also depends on climate, soil, rootstock, and management.
 
 Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 4 and Section 2.4.5. https://www.fao.org/4/T0234e/T0234E03.htm
+
+
+## تقدير حجم وكلفة إزالة رواسب الخزان
+
+توفر \`estimate_reservoir_dredging_cost\` تقديراً لحجم الرواسب المطلوب إزالته وحجمها بعد الانتفاش وكلفة أعمال الإزالة والتخلص منها. أدخل حجم الرواسب المقدر ونسبة الإزالة ومعامل الانتفاش وكلفة التجريف لكل متر مكعب في الموقع وكلفة التخلص لكل متر مكعب مفكك وكلفة التجهيز الثابتة.
+
+تطبق كلفة التجريف على الحجم الأصلي داخل الخزان، بينما تطبق كلفة التخلص على الحجم بعد الانتفاش. يجب أن تستخدم جميع التكاليف العملة نفسها، وأن يمثل معامل الانتفاش نوع الرواسب وطريقة الإزالة. لا يشمل التقدير نزع المياه أو تهيئة الوصول أو التحاليل البيئية أو التراخيص أو الضرائب ما لم تدرج ضمن الأسعار المدخلة.
