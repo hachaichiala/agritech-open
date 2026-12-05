@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات تحضير محلول التسميد المركز موجودة في \`test_fertigation_stock.py\`. تشمل تركيز المصدر وتدفق الحاقن وكتلة السماد ومدة الحقن والمدخلات غير الصالحة.
