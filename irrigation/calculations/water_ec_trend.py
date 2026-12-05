@@ -57,6 +57,8 @@ def analyze_irrigation_water_ec_trend(
     mean_ec = math.fsum(item["ec"] / len(records) for item in records)
     centered_days = [value - mean_days for value in elapsed_days]
     centered_ec = [item["ec"] - mean_ec for item in records]
+    if any(abs(value) > 1e154 for value in centered_ec):
+        raise ValueError("EC trend values exceed the supported numeric range.")
     sum_xx = math.fsum(value * value for value in centered_days)
     sum_xy = math.fsum(
         x * y for x, y in zip(centered_days, centered_ec)
