@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات تحويل منسوب الخزان إلى حجم موجودة في \`test_reservoir_level.py\`. تشمل الخزان الأسطواني والمستطيل وحالتي الفراغ والامتلاء والأبعاد غير الصالحة.
