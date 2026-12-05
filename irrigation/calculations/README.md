@@ -401,3 +401,10 @@ Pass `irrigation_method="drip"` to avoid applying conventional surface/sprinkler
 This function does not estimate yield from ECw alone. It calculates a screening leaching fraction and reports when the equation reaches or exceeds 1. Adequate drainage is a prerequisite. The FAO fruit-tree tolerance values are based on tree growth rather than fruit yield. Crop and cultivar response also depends on climate, soil, rootstock, and management.
 
 Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 4 and Section 2.4.5. https://www.fao.org/4/T0234e/T0234E03.htm
+
+
+## متابعة تغير السعة النوعية للبئر عبر اختبارات متكررة
+
+توفر \`assess_well_specific_capacity_trend\` مقارنة السعة النوعية بين اختبارين أو أكثر للبئر نفسه. أدخل تاريخ كل اختبار بصيغة YYYY-MM-DD، والتدفق والهبوط المقاس. تحسب الدالة السعة النوعية لكل اختبار، وترتب النتائج زمنياً، ثم تقارن أول اختبار بآخر اختبار لتحديد التغير النسبي.
+
+يشترط تقارب معدلات الضخ ضمن حد يحدده المستخدم، لأن السعة النوعية تتأثر بمعدل الضخ أيضاً. يعرض البرنامج اتجاهاً متراجعاً أو متحسناً أو مستقراً وفق عتبة التغير المدخلة. التراجع مؤشر للمراجعة وليس دليلاً منفرداً على انسداد البئر أو تدهور الخزان الجوفي.
