@@ -55,9 +55,15 @@ def convert_irrigation_ion_concentration(
     if (
         not isinstance(concentration, (int, float))
         or isinstance(concentration, bool)
-        or not math.isfinite(concentration)
-        or concentration < 0
     ):
+        raise ValueError("Concentration must be a finite non-negative number.")
+    try:
+        concentration = float(concentration)
+    except (OverflowError, ValueError):
+        raise ValueError(
+            "Concentration must be a finite non-negative number."
+        ) from None
+    if not math.isfinite(concentration) or concentration < 0:
         raise ValueError("Concentration must be a finite non-negative number.")
 
     if not isinstance(ion, str) or not ion.strip():
