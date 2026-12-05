@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات كتلة الأملاح المحمولة مع مياه الري موجودة في \`test_salt_load.py\`. تشمل تحويل الكتلة والحمل المساحي والمدخلات غير الصالحة والنتائج غير المحدودة.
