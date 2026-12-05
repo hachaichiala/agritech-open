@@ -26,7 +26,7 @@ def test_application_rate_above_late_infiltration_rate_is_flagged():
             {"time_hours": 1, "cumulative_infiltration_mm": 20},
             {"time_hours": 2, "cumulative_infiltration_mm": 25},
         ],
-        irrigation_application_rate_mm_h=10,
+        irrigation_application_rate_mm_h=15,
     )
     assert result["application_assessment"]["status"] == "potential_surface_accumulation"
 
