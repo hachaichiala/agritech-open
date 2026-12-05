@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات عمق منطقة البلل موجودة في \`test_drip_wetted_depth.py\`. تشمل تحويل الحجم إلى عمق على المساحة الكلية والمبتلة وحدود نسبة البلل.
