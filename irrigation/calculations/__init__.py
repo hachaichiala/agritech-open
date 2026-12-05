@@ -194,3 +194,7 @@ from .component_losses import (
 from .crop_salinity import (
     calculate_crop_specific_drip_leaching_plan,
 )
+
+from .reservoir_geometry import (
+    calculate_reservoir_volume_from_geometry,
+)
