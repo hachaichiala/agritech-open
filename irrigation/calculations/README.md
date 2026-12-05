@@ -14,7 +14,7 @@
 | الأنابيب | `pipe_specifications.py`, `pipe_velocity.py` | القطر الداخلي، تصنيف الضغط، سرعة الجريان |
 | اختيار الأقطار | `pipe_diameter_comparison.py`, `pipe_diameter_decision.py` | مقارنة الأقطار ودعم قرار الاختيار |
 | اقتصاديات الأنابيب | `pipe_economic_comparison.py`, `pipe_economic_sensitivity.py`, `pipe_lifecycle_cost.py`, `pipe_diameter_payback.py` | مقارنة التكلفة ودورة الحياة وفترة الاسترداد |
-| المضخات | `pump_data.py`, `pump_curve.py`, `pump_head.py`, `pump_power.py`, `npsh.py` | التحقق من بيانات المضخة، نقطة التشغيل، HMT والقدرة وحساب NPSHa |
+| المضخات | `pump_data.py`, `pump_curve.py`, `pump_head.py`, `pump_power.py`, `pumping_energy.py`, `npsh.py` | التحقق من بيانات المضخة، نقطة التشغيل، HMT والقدرة والطاقة وتكلفة التشغيل وحساب NPSHa |
 | منحنى النظام | `system_curve.py` | إنشاء منحنى النظام من الارتفاع وفواقد الأنبوب والفواقد الموضعية وفواقد وحدات الترشيح الاختيارية |
 | التوافق | `sector_pump_compatibility.py`, `operating_analysis.py` | تحليل توافق المضخة مع القطاع ونقطة التشغيل |
 | التبخر والنتح المرجعي | `eto.py` | حساب ET₀ اليومي بمعادلة FAO-56 Penman-Monteith من بيانات الطقس |
@@ -401,3 +401,10 @@ Pass `irrigation_method="drip"` to avoid applying conventional surface/sprinkler
 This function does not estimate yield from ECw alone. It calculates a screening leaching fraction and reports when the equation reaches or exceeds 1. Adequate drainage is a prerequisite. The FAO fruit-tree tolerance values are based on tree growth rather than fruit yield. Crop and cultivar response also depends on climate, soil, rootstock, and management.
 
 Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 4 and Section 2.4.5. https://www.fao.org/4/T0234e/T0234E03.htm
+
+
+## استهلاك طاقة الضخ وتكلفة التشغيل
+
+تتوفر الدالة `calculate_pumping_energy_cost` لتحويل القدرة الكهربائية الداخلة للمضخة بالكيلوواط وزمن التشغيل بالساعات إلى طاقة مستهلكة بالكيلوواط ساعة وتكلفة وفق تعريفة الكهرباء المدخلة لكل كيلوواط ساعة. عند إدخال حجم المياه المضخوخة بالمتر المكعب، تحسب الدالة الطاقة والتكلفة لكل متر مكعب.
+
+أدخل القدرة الكهربائية عند التغذية، لا القدرة الهيدروليكية ولا قدرة عمود المضخة. إذا لم تتوفر كفاءة المحرك أو قياس القدرة الكهربائية، لا تستنتج الدالة استهلاك الشبكة من القدرة الهيدروليكية. تعريفة الكهرباء مدخل يحدده المستخدم، ولا تفترض الدالة شرائح التعريفة أو الرسوم الثابتة أو أوقات الذروة. إذا كان حجم المياه صفراً أو غير مدخل، تترك مؤشرات الوحدة دون قيمة.
