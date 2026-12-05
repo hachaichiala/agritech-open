@@ -32,6 +32,8 @@ def analyze_step_drawdown_test(pumping_steps):
         drawdown = _positive_finite(
             step.get("drawdown_m"), f"Drawdown for step {index}"
         )
+        if not math.isfinite(flow * flow):
+            raise ValueError("Squared pumping flow must be finite.")
         flows.append(flow)
         drawdowns.append(drawdown)
 
