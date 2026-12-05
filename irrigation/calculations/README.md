@@ -19,6 +19,7 @@
 | التوافق | `sector_pump_compatibility.py`, `operating_analysis.py` | تحليل توافق المضخة مع القطاع ونقطة التشغيل |
 | التبخر والنتح المرجعي | `eto.py` | حساب ET₀ اليومي بمعادلة FAO-56 Penman-Monteith من بيانات الطقس |
 | الاحتياجات المائية | `crop_water.py` | حساب الاحتياج الصافي والإجمالي من ET₀ وKc والمساحة وكفاءة التطبيق |
+| انتظام التوزيع الحقلي | `field_uniformity.py` | تقييم تجانس أحجام المياه المجمعة ميدانياً باستخدام DU للربع الأدنى وCU لكريستيانسن ومعامل الاختلاف |
 | ماء التربة | `soil_water.py` | حساب TAW وRAW وفاصل الري التقديري وعمق وكمية إعادة الملء وزمن تشغيل القطاع |
 | غسل خطوط التنقيط | `dripline_flushing.py` | تقدير تدفق الغسل وحجم الماء ومدة غسل الخطوط وفق سرعة يحددها المستخدم |
 | الترشيح | `filtration.py` | تقدير عدد وحدات الترشيح المتطابقة المطلوبة بالتوازي، وتقييم فرق الضغط وموعد التنظيف وفق عتبات الشركة المصنعة |
@@ -401,3 +402,10 @@ Pass `irrigation_method="drip"` to avoid applying conventional surface/sprinkler
 This function does not estimate yield from ECw alone. It calculates a screening leaching fraction and reports when the equation reaches or exceeds 1. Adequate drainage is a prerequisite. The FAO fruit-tree tolerance values are based on tree growth rather than fruit yield. Crop and cultivar response also depends on climate, soil, rootstock, and management.
 
 Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 4 and Section 2.4.5. https://www.fao.org/4/T0234e/T0234E03.htm
+
+
+## تقييم انتظام توزيع مياه الري ميدانياً
+
+توفر `assess_field_distribution_uniformity` حساب DU للربع الأدنى، ومعامل انتظام كريستيانسن CU، ومعامل الاختلاف CV من أحجام المياه المجمعة في أوعية موزعة مكانياً. أدخل أربع عينات على الأقل، وبالوحدة نفسها ومدة التجميع نفسها. يحسب DU بقسمة متوسط أقل ربع من العينات على المتوسط العام، ويحسب CU من متوسط الانحراف المطلق عن المتوسط.
+
+يمثل هذا الاختبار انتظام التوزيع أثناء القياس، ولا يمثل كفاءة تطبيق الماء داخل منطقة الجذور. وزع الأوعية في نقاط ممثلة، وشغّل الشبكة عند ضغط التشغيل المعتاد. لا تحدد المؤشرات وحدها سبب عدم الانتظام.
