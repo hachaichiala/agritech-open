@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات تسرب الماء في التربة موجودة في \`test_infiltration_test.py\`. تشمل معدلات الفترات ومعدل الفترات الأخيرة ومقارنة معدل التطبيق والتحقق من ترتيب القياسات.
