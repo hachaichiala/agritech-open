@@ -8,16 +8,14 @@ prediction of plant-available nitrogen.
 import math
 
 
-def _finite_non_negative(value, name, *, allow_zero=True):
+def _finite_non_negative(value, name):
     if (
         not isinstance(value, (int, float))
         or isinstance(value, bool)
         or not math.isfinite(value)
         or value < 0
-        or (not allow_zero and value == 0)
     ):
-        qualifier = "positive" if not allow_zero else "non-negative"
-        raise ValueError(f"{name} must be a finite {qualifier} number.")
+        raise ValueError(f"{name} must be a finite non-negative number.")
     return float(value)
 
 
@@ -29,27 +27,29 @@ def calculate_irrigation_nitrogen_contribution(
     """Estimate nitrogen mass applied in irrigation water.
 
     Args:
-        nitrate_n_mg_l: Laboratory nitrate concentration reported as NO3-N,
-            in mg/L. Do not pass nitrate-ion (NO3-) concentration unchanged.
-        irrigation_depth_mm: Cumulative gross irrigation depth applied to
-            the stated area, in mm.
+        nitrate_n_mg_l: Laboratory concentration reported as NO3-N, in mg/L.
+        irrigation_depth_mm: Cumulative gross irrigation depth, in mm.
+            Zero is valid when no irrigation water was applied.
         irrigated_area_m2: Irrigated area receiving that depth, in m².
 
     Returns:
-        Applied water volume in m³, nitrogen mass in kg, and nitrogen
-        contribution in kg/ha.
+        Applied water volume in m³, nitrogen mass in kg, and contribution
+        in kg/ha.
     """
     concentration = _finite_non_negative(nitrate_n_mg_l, "Nitrate-N")
-    depth = _finite_non_negative(
-        irrigation_depth_mm, "Irrigation depth", allow_zero=False
-    )
-    area = _finite_non_negative(
-        irrigated_area_m2, "Irrigated area", allow_zero=False
-    )
+    depth = _finite_non_negative(irrigation_depth_mm, "Irrigation depth")
+    area = _finite_non_negative(irrigated_area_m2, "Irrigated area")
+    if area == 0:
+        raise ValueError("Irrigated area must be greater than zero.")
 
     water_volume_m3 = depth * area / 1000.0
     nitrogen_mass_kg = concentration * water_volume_m3 / 1000.0
     nitrogen_kg_ha = nitrogen_mass_kg * 10000.0 / area
+    if not all(
+        math.isfinite(value)
+        for value in (water_volume_m3, nitrogen_mass_kg, nitrogen_kg_ha)
+    ):
+        raise ValueError("Calculated irrigation volume or nitrogen mass exceeds the supported numeric range.")
 
     return {
         "nitrate_n_mg_l": concentration,
@@ -72,4 +72,7 @@ def calculate_irrigation_nitrogen_contribution(
 def convert_nitrate_ion_to_nitrate_n(nitrate_ion_mg_l):
     """Convert nitrate ion (NO3-) mg/L to nitrate-N (NO3-N) mg/L."""
     nitrate = _finite_non_negative(nitrate_ion_mg_l, "Nitrate ion")
-    return nitrate * (14.0 / 62.0)
+    result = nitrate * (14.0 / 62.0)
+    if not math.isfinite(result):
+        raise ValueError("Converted nitrate-N concentration exceeds the supported numeric range.")
+    return result
