@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات تقدير سعة خزان الري موجودة في \`test_reservoir_sizing.py\`. تشمل أيام الاستقلالية والخسائر وهامش الاحتياط والتخزين الميت والمدخلات غير الصالحة.
