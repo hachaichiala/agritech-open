@@ -36,7 +36,8 @@ def estimate_reservoir_evaporation(
 
     evaporation_depth = pan_evaporation * coefficient
     evaporation_volume = evaporation_depth * area / 1000.0
-    if not math.isfinite(evaporation_depth) or not math.isfinite(evaporation_volume):
+    evaporation_volume_l = evaporation_volume * 1000.0
+    if not all(math.isfinite(value) for value in (evaporation_depth, evaporation_volume, evaporation_volume_l)):
         raise ValueError("Calculated reservoir evaporation must be finite.")
 
     return {
@@ -49,7 +50,7 @@ def estimate_reservoir_evaporation(
         "evaporation": {
             "estimated_reservoir_evaporation_mm_day": evaporation_depth,
             "estimated_reservoir_evaporation_volume_m3_day": evaporation_volume,
-            "estimated_reservoir_evaporation_volume_l_day": evaporation_volume * 1000.0,
+            "estimated_reservoir_evaporation_volume_l_day": evaporation_volume_l,
         },
         "limitations": [
             "The coefficient must represent the pan type, exposure, wind, humidity, and reservoir conditions.",
