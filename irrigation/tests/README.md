@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات ترسب الرواسب في الخزان موجودة في \`test_reservoir_sediment_deposition.py\`. تشمل كتلة الرواسب الداخلة والمحتجزة والحجم المترسب وحدود الكفاءة والمدخلات غير الصالحة.

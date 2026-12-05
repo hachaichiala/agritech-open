@@ -401,3 +401,10 @@ Pass `irrigation_method="drip"` to avoid applying conventional surface/sprinkler
 This function does not estimate yield from ECw alone. It calculates a screening leaching fraction and reports when the equation reaches or exceeds 1. Adequate drainage is a prerequisite. The FAO fruit-tree tolerance values are based on tree growth rather than fruit yield. Crop and cultivar response also depends on climate, soil, rootstock, and management.
 
 Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 4 and Section 2.4.5. https://www.fao.org/4/T0234e/T0234E03.htm
+
+
+## تقدير ترسب الرواسب الواصلة إلى الخزان
+
+توفر \`estimate_reservoir_sediment_deposition\` تقديراً لكتلة الرواسب المحمولة مع الجريان وكتلة الرواسب المحتجزة وحجم الترسب المتوقع داخل الخزان. أدخل حجم الجريان وتركيز المواد العالقة وكفاءة احتجاز الخزان والكثافة الظاهرية الجافة للرواسب المستقرة. تحسب الدالة كتلة الرواسب الداخلة ثم الجزء المحتجز وحجمه بعد الترسيب.
+
+يجب أن يمثل تركيز المواد العالقة عينة مرجحة بالتدفق خلال الحدث. كفاءة الاحتجاز تتغير مع حجم الخزان وزمن المكوث وحجم الحبيبات وظروف التشغيل. الكثافة الظاهرية يجب أن تمثل الرواسب بعد الاستقرار والتراص. لا يحسب النموذج الحمولة القاعية أو إعادة التعليق أو الغسل أو الانضغاط بمرور الزمن.
