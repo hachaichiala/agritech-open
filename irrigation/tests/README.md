@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات معايرة تدفق حاقن السماد موجودة في \`test_fertigation_injector.py\`. تشمل التدفق المطابق والحقن الناقص والزائد وحدود الانحراف والمدخلات غير الصالحة.
