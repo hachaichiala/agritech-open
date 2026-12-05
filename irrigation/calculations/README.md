@@ -18,7 +18,7 @@
 | منحنى النظام | `system_curve.py` | إنشاء منحنى النظام من الارتفاع وفواقد الأنبوب والفواقد الموضعية وفواقد وحدات الترشيح الاختيارية |
 | التوافق | `sector_pump_compatibility.py`, `operating_analysis.py` | تحليل توافق المضخة مع القطاع ونقطة التشغيل |
 | التبخر والنتح المرجعي | `eto.py` | حساب ET₀ اليومي بمعادلة FAO-56 Penman-Monteith من بيانات الطقس |
-| الاحتياجات المائية | `crop_water.py` | حساب الاحتياج الصافي والإجمالي من ET₀ وKc والمساحة وكفاءة التطبيق |
+| الاحتياجات المائية | `crop_water.py`, `effective_rainfall.py` | الاحتياج اليومي من ET₀ وKc، والتخطيط الشهري بعد تقدير المطر الفعال بمعادلة USDA-SCS |
 | ماء التربة | `soil_water.py` | حساب TAW وRAW وفاصل الري التقديري وعمق وكمية إعادة الملء وزمن تشغيل القطاع |
 | غسل خطوط التنقيط | `dripline_flushing.py` | تقدير تدفق الغسل وحجم الماء ومدة غسل الخطوط وفق سرعة يحددها المستخدم |
 | الترشيح | `filtration.py` | تقدير عدد وحدات الترشيح المتطابقة المطلوبة بالتوازي، وتقييم فرق الضغط وموعد التنظيف وفق عتبات الشركة المصنعة |
@@ -401,3 +401,10 @@ Pass `irrigation_method="drip"` to avoid applying conventional surface/sprinkler
 This function does not estimate yield from ECw alone. It calculates a screening leaching fraction and reports when the equation reaches or exceeds 1. Adequate drainage is a prerequisite. The FAO fruit-tree tolerance values are based on tree growth rather than fruit yield. Crop and cultivar response also depends on climate, soil, rootstock, and management.
 
 Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 4 and Section 2.4.5. https://www.fao.org/4/T0234e/T0234E03.htm
+
+
+## التخطيط الشهري مع المطر الفعال
+
+توفر `estimate_monthly_effective_rainfall` تقديراً للمطر الفعال الشهري بمعادلة USDA-SCS التجريبية. عند هطول شهري P لا يتجاوز 250 مم: Pe = P × (125 − 0.2P) ÷ 125. وعند تجاوز 250 مم: Pe = 125 + 0.1P. تستخدم `calculate_monthly_irrigation_from_rainfall` هذا التقدير لخصم المطر الفعال من ETc الشهري، ثم تحسب عمق وحجم الري الصافي والإجمالي وفق كفاءة التطبيق والمساحة.
+
+أدخل مجموع المطر وETc للفترة الشهرية نفسها وبوحدة مم. هذه معادلة تخطيط شهرية تجريبية، ولا تحاكي تسرب كل عاصفة أو الجريان أو تخزين ماء التربة أو توزيع المطر خلال الشهر. لا تستخدم الناتج بديلاً عن جدولة يومية قائمة على رطوبة التربة، خصوصاً في الري بالتنقيط.
