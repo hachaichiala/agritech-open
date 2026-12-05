@@ -194,3 +194,8 @@ from .component_losses import (
 from .crop_salinity import (
     calculate_crop_specific_drip_leaching_plan,
 )
+
+
+from .daily_water_balance import (
+    calculate_daily_root_zone_water_balance,
+)
