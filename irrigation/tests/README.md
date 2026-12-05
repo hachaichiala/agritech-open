@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات تقييم اختبار ضخ البئر موجودة في \`test_borehole_test.py\`. تشمل الهبوط والسعة النوعية والحجم المضخوخ واسترداد المنسوب وحالات المدخلات غير الصالحة.
