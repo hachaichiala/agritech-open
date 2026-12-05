@@ -8,7 +8,7 @@ def test_emitter_samples_are_compared_with_nominal_flow():
         nominal_emitter_flow_lph=4,
         measured_emitter_flows_lph=[3.0, 3.2, 3.5, 4.0],
         acceptable_mean_deviation_percent=10,
-        minimum_individual_flow_percent=75,
+        minimum_individual_flow_percent=85,
     )
     measurements = result["measurements"]
     assert measurements["mean_measured_flow_lph"] == pytest.approx(3.425)
