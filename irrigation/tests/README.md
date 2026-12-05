@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات تركيز التسميد الفعلي موجودة في \`test_actual_fertigation.py\`. تشمل التركيز المضاف وتركيز المصدر وتغير تدفق الري والمدخلات غير الصالحة.
