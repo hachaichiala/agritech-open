@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات نموذج FAO-56 ثنائي Kc موجودة في \`test_dual_kc.py\`. تشمل فصل النتح وتبخر التربة وتصحيح الإجهاد وحالات المدخلات غير الصالحة.
