@@ -35,7 +35,7 @@ def test_reports_storage_greater_than_applied_without_clipping_efficiency():
     result = assess_field_irrigation_application(
         1,
         10,
-        [{"depth_m": 0.2, "moisture_before_m3_m3": 0.1,
+        [{"depth_m": 2.0, "moisture_before_m3_m3": 0.1,
           "moisture_after_m3_m3": 0.2}],
     )
     assert result["apparent_application_efficiency_percentage"] == pytest.approx(200)
