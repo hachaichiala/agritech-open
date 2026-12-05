@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات تصريف المفيض المستطيل موجودة في \`test_spillway.py\`. تشمل معادلة التصريف وتأثير عرض المفيض وارتفاع الماء والمدخلات غير الصالحة.
