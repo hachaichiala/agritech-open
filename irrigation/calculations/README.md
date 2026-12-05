@@ -401,3 +401,10 @@ Pass `irrigation_method="drip"` to avoid applying conventional surface/sprinkler
 This function does not estimate yield from ECw alone. It calculates a screening leaching fraction and reports when the equation reaches or exceeds 1. Adequate drainage is a prerequisite. The FAO fruit-tree tolerance values are based on tree growth rather than fruit yield. Crop and cultivar response also depends on climate, soil, rootstock, and management.
 
 Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 4 and Section 2.4.5. https://www.fao.org/4/T0234e/T0234E03.htm
+
+
+## معامل الإجهاد المائي للمحصول وفق FAO-56
+
+توفر \`calculate_fao56_water_stress_coefficient\` حساب معامل الإجهاد Ks من استنزاف ماء منطقة الجذور. عندما يكون الاستنزاف دون RAW يكون Ks = 1. بين RAW وTAW ينخفض Ks خطياً وفق العلاقة FAO-56. عند بلوغ TAW يصبح Ks = 0. تحسب الدالة ETc المحتمل من Kc × ET₀ ثم تعدله باستخدام Ks.
+
+يجب أن تمثل TAW وRAW وقياس الاستنزاف منطقة الجذور الفعلية للمحصول ومرحلة نموه. القياس النقطي للحساس لا يمثل متوسط منطقة الجذور دون معايرة. لا يحسب النموذج إجهاد الملوحة أو التغدق أو نقص العناصر.
