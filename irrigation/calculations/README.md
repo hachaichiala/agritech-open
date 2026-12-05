@@ -401,3 +401,10 @@ Pass `irrigation_method="drip"` to avoid applying conventional surface/sprinkler
 This function does not estimate yield from ECw alone. It calculates a screening leaching fraction and reports when the equation reaches or exceeds 1. Adequate drainage is a prerequisite. The FAO fruit-tree tolerance values are based on tree growth rather than fruit yield. Crop and cultivar response also depends on climate, soil, rootstock, and management.
 
 Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 4 and Section 2.4.5. https://www.fao.org/4/T0234e/T0234E03.htm
+
+
+## معايرة حساس رطوبة التربة من عينات مرجعية
+
+توفر \`calibrate_soil_moisture_sensor\` ملاءمة خطية بين القراءة الخام للحساس ومحتوى الماء الحجمي المرجعي VWC. أدخل ثلاث أزواج قياس على الأقل. كل زوج يحتوي قراءة الحساس وقيمة VWC المرجعية بوحدة m³/m³ بين صفر وواحد. تعرض النتيجة الميل والثابت ومعامل التحديد RMSE وبواقي كل نقطة.
+
+يمكن أن يكون الميل موجباً أو سالباً وفق تقنية الحساس. لا تقص الدالة التنبؤات خارج المجال الفيزيائي، بل تعرض عددها للمراجعة. يجب أخذ القيم المرجعية بطريقة وزنية أو مخبرية موثوقة، وتغطية مجال الرطوبة المتوقع. المعايرة خاصة بنوع الحساس والتربة والملوحة والكثافة الظاهرية ودرجة الحرارة وظروف التركيب.
