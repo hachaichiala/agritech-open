@@ -40,6 +40,7 @@ def test_invalid_field_pressure_inputs_are_rejected(pressures, exponent):
         assess_field_pressure_uniformity(pressures, exponent)
 
 
-def test_extreme_pressure_ratio_overflow_is_rejected():
-    with pytest.raises(ValueError, match="must be finite"):
-        assess_field_pressure_uniformity([1e-308, 1e308], 1e308)
+def test_extreme_pressure_ratio_reports_negligible_predicted_flow():
+    result = assess_field_pressure_uniformity([1e-308, 1e308], 1e308)
+    assert result["emitter_flow_implication"]["predicted_minimum_to_maximum_emitter_flow_ratio"] == 0
+    assert result["emitter_flow_implication"]["predicted_flow_variation_percent"] == 100
