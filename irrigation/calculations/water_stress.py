@@ -49,7 +49,8 @@ def calculate_fao56_water_stress_coefficient(
 
     potential_etc = kc * et0
     adjusted_etc = ks * potential_etc
-    if not all(math.isfinite(value) for value in (ks, potential_etc, adjusted_etc)):
+    depletion_fraction = depletion / taw
+    if not all(math.isfinite(value) for value in (ks, potential_etc, adjusted_etc, depletion_fraction)):
         raise ValueError("Calculated crop water-stress results must be finite.")
 
     return {
@@ -58,7 +59,7 @@ def calculate_fao56_water_stress_coefficient(
             "total_available_water_mm": taw,
             "readily_available_water_mm": raw,
             "current_root_zone_depletion_mm": depletion,
-            "depletion_fraction_of_TAW": depletion / taw,
+            "depletion_fraction_of_TAW": depletion_fraction,
         },
         "crop_water": {
             "et0_mm_day": et0,
