@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات نسبة التربة المبتلة موجودة في \`test_drip_wetted_fraction.py\`. تشمل النسبة الطبيعية وتداخل أشرطة البلل والمدخلات غير الصالحة.
