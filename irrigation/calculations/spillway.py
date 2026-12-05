@@ -22,13 +22,16 @@ def calculate_rectangular_spillway_flow(
     head = _positive_finite(head_over_crest_m, "Head over crest")
     coefficient = _positive_finite(discharge_coefficient, "Discharge coefficient")
 
-    flow_m3_s = (
-        (2.0 / 3.0)
-        * coefficient
-        * width
-        * math.sqrt(2.0 * 9.80665)
-        * head ** 1.5
-    )
+    try:
+        flow_m3_s = (
+            (2.0 / 3.0)
+            * coefficient
+            * width
+            * math.sqrt(2.0 * 9.80665)
+            * head ** 1.5
+        )
+    except OverflowError:
+        raise ValueError("Calculated spillway flow must be finite.") from None
     flow_m3_h = flow_m3_s * 3600.0
     flow_l_s = flow_m3_s * 1000.0
     if not all(math.isfinite(value) for value in (flow_m3_s, flow_m3_h, flow_l_s)):
