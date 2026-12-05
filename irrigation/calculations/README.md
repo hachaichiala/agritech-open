@@ -401,3 +401,10 @@ Pass `irrigation_method="drip"` to avoid applying conventional surface/sprinkler
 This function does not estimate yield from ECw alone. It calculates a screening leaching fraction and reports when the equation reaches or exceeds 1. Adequate drainage is a prerequisite. The FAO fruit-tree tolerance values are based on tree growth rather than fruit yield. Crop and cultivar response also depends on climate, soil, rootstock, and management.
 
 Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 4 and Section 2.4.5. https://www.fao.org/4/T0234e/T0234E03.htm
+
+
+## حساب معدل تطبيق مياه الري على المساحة المبتلة
+
+توفر \`calculate_irrigation_application_rate\` تحويل تدفق القطاع إلى معدل تطبيق متوسط بوحدة مم/ساعة. أدخل تدفق القطاع باللتر في الساعة والمساحة المبتلة الفعلية بالمتر المربع. تحسب الدالة المعدل من قسمة التدفق على المساحة، لأن 1 لتر فوق 1 م² يساوي 1 مم.
+
+يمكن إدخال معدل تسرب التربة المقاس لمقارنته بمعدل التطبيق. إذا تجاوز التطبيق معدل التسرب، تعرض الدالة مؤشراً لاحتمال تراكم الماء على السطح. يجب استخدام مساحة البلل الفعلية، لا مساحة القطعة كلها تلقائياً. المقارنة مؤشر أولي ولا تمثل توزيع البلل ثلاثي الأبعاد تحت النقاطات.

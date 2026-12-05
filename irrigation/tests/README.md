@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات معدل تطبيق الري موجودة في \`test_application_rate.py\`. تشمل التحويل من التدفق والمساحة والمقارنة بمعدل تسرب التربة والمدخلات غير الصالحة.
