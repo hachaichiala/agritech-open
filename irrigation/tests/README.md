@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات تقييم عمق الري المقاس موجودة في \`test_metered_depth.py\`. تشمل تحويل الحجم إلى عمق إجمالي وصافي وتصنيف النقص والزيادة وحدود القبول والمدخلات غير الصالحة.
