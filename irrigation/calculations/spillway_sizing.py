@@ -22,16 +22,21 @@ def calculate_required_rectangular_spillway_width(
     head = _positive_finite(design_head_over_crest_m, "Design head over crest")
     coefficient = _positive_finite(discharge_coefficient, "Discharge coefficient")
 
-    denominator = (
-        (2.0 / 3.0)
-        * coefficient
-        * math.sqrt(2.0 * 9.80665)
-        * head ** 1.5
-    )
+    try:
+        denominator = (
+            (2.0 / 3.0)
+            * coefficient
+            * math.sqrt(2.0 * 9.80665)
+            * head ** 1.5
+        )
+    except OverflowError:
+        raise ValueError("Spillway discharge factor must be finite and positive.") from None
     if not math.isfinite(denominator) or denominator <= 0:
         raise ValueError("Spillway discharge factor must be finite and positive.")
     required_width = target_flow / denominator
-    if not math.isfinite(required_width) or required_width <= 0:
+    target_flow_m3_h = target_flow * 3600.0
+    target_flow_l_s = target_flow * 1000.0
+    if not all(math.isfinite(value) for value in (required_width, target_flow_m3_h, target_flow_l_s)) or required_width <= 0:
         raise ValueError("Calculated spillway width must be finite and positive.")
 
     return {
@@ -45,8 +50,8 @@ def calculate_required_rectangular_spillway_width(
         },
         "design": {
             "required_clear_weir_width_m": required_width,
-            "target_discharge_m3_h": target_flow * 3600.0,
-            "target_discharge_l_s": target_flow * 1000.0,
+            "target_discharge_m3_h": target_flow_m3_h,
+            "target_discharge_l_s": target_flow_l_s,
         },
         "limitations": [
             "The equation assumes free, unsubmerged flow over a rectangular sharp-crested weir.",
