@@ -194,3 +194,7 @@ from .component_losses import (
 from .crop_salinity import (
     calculate_crop_specific_drip_leaching_plan,
 )
+
+from .water_stress import (
+    calculate_fao56_water_stress_coefficient,
+)
