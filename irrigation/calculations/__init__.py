@@ -194,3 +194,7 @@ from .component_losses import (
 from .crop_salinity import (
     calculate_crop_specific_drip_leaching_plan,
 )
+
+from .measured_pump_efficiency import (
+    assess_measured_pump_efficiency,
+)
