@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات حساب تصريف النقاطة من الحجم والزمن موجودة في \`test_emitter_flow_measurement.py\`. تشمل تحويل الوحدات وتغير المدة والمدخلات غير الصالحة.
