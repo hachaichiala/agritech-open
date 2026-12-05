@@ -22,8 +22,9 @@ def calculate_emitter_flow_from_collected_volume(
         collection_duration_minutes, "Collection duration"
     )
     flow_lph = volume_ml * 0.06 / duration
+    flow_ml_min = volume_ml / duration
     volume_l = volume_ml / 1000.0
-    if not math.isfinite(flow_lph) or not math.isfinite(volume_l):
+    if not all(math.isfinite(value) for value in (flow_lph, flow_ml_min, volume_l)):
         raise ValueError("Calculated emitter flow must be finite.")
 
     return {
@@ -36,7 +37,7 @@ def calculate_emitter_flow_from_collected_volume(
             "collected_volume_l": volume_l,
             "collection_duration_minutes": duration,
             "calculated_emitter_flow_lph": flow_lph,
-            "calculated_emitter_flow_ml_min": volume_ml / duration,
+            "calculated_emitter_flow_ml_min": flow_ml_min,
         },
         "limitations": [
             "Collect water from one emitter over a measured duration using a calibrated container.",
