@@ -20,6 +20,7 @@
 | التبخر والنتح المرجعي | `eto.py` | حساب ET₀ اليومي بمعادلة FAO-56 Penman-Monteith من بيانات الطقس |
 | الاحتياجات المائية | `crop_water.py` | حساب الاحتياج الصافي والإجمالي من ET₀ وKc والمساحة وكفاءة التطبيق |
 | ماء التربة | `soil_water.py` | حساب TAW وRAW وفاصل الري التقديري وعمق وكمية إعادة الملء وزمن تشغيل القطاع |
+| تقييم الري الحقلي | `field_irrigation.py` | مقارنة حجم الري المضاف بالزيادة المقاسة في مخزون ماء طبقات منطقة الجذور وتقدير كفاءة التطبيق الظاهرية |
 | غسل خطوط التنقيط | `dripline_flushing.py` | تقدير تدفق الغسل وحجم الماء ومدة غسل الخطوط وفق سرعة يحددها المستخدم |
 | الترشيح | `filtration.py` | تقدير عدد وحدات الترشيح المتطابقة المطلوبة بالتوازي، وتقييم فرق الضغط وموعد التنظيف وفق عتبات الشركة المصنعة |
 | سير التصميم والجدولة | `design_workflow.py` | ربط تحليل القطاع بمنحنى النظام والمضخة، وجدولة القطاعات، وربط احتياجات المحاصيل بأزمنة التشغيل اليومية |
@@ -401,3 +402,12 @@ Pass `irrigation_method="drip"` to avoid applying conventional surface/sprinkler
 This function does not estimate yield from ECw alone. It calculates a screening leaching fraction and reports when the equation reaches or exceeds 1. Adequate drainage is a prerequisite. The FAO fruit-tree tolerance values are based on tree growth rather than fruit yield. Crop and cultivar response also depends on climate, soil, rootstock, and management.
 
 Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 4 and Section 2.4.5. https://www.fao.org/4/T0234e/T0234E03.htm
+
+
+## تقييم كفاءة تطبيق الري من قياسات الحقل
+
+تتوفر الدالة `assess_field_irrigation_application` لتقدير كفاءة تخزين الماء في منطقة الجذور خلال حدث ري واحد. أدخل حجم الماء الواصل إلى الحقل بالمتر المكعب، والمساحة المروية بالمتر المربع، وقياسات المحتوى المائي الحجمي قبل الري وبعده لكل طبقة. أدخل سماكة كل طبقة بالمتر والمحتوى المائي بوحدة m³/m³.
+
+عمق الماء المضاف = حجم الماء ÷ المساحة × 1000. والزيادة المخزنة في طبقة = فرق المحتوى المائي الحجمي × سماكة الطبقة × 1000. كفاءة التطبيق الظاهرية = عمق الماء المخزن في منطقة الجذور ÷ عمق الماء المضاف × 100.
+
+الفرق غير المخزن لا يمثل قياساً مباشراً للرشح العميق. يشمل الجريان السطحي والتبخر وأي ماء لم يظهر ضمن زيادة التخزين المقاسة، كما يتأثر بأخطاء أخذ العينات وتوقيت القياس. إذا تجاوز التخزين المقاس كمية الماء المضافة، تعرض الدالة كفاءة أعلى من 100% وتنبه إلى مراجعة القياسات أو المطر أو حجم الماء. لا تمثل النتيجة كفاءة النقل في الأنابيب أو كفاءة توزيع النقاطات، ولا تعمم على الموسم كله.
