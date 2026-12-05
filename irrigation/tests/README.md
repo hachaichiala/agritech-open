@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات تسرب الخزان موجودة في \`test_reservoir_seepage.py\`. تشمل تصحيح التبخر والمطر وحالة الباقي غير الموجب والتحقق من المدخلات.
