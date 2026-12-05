@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات استجابة المردود لعجز الماء موجودة في \`test_yield_response.py\`. تشمل نقص ET والمردود المتوقع وحدود النموذج والمدخلات غير الصالحة.

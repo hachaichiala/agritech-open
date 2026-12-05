@@ -401,3 +401,10 @@ Pass `irrigation_method="drip"` to avoid applying conventional surface/sprinkler
 This function does not estimate yield from ECw alone. It calculates a screening leaching fraction and reports when the equation reaches or exceeds 1. Adequate drainage is a prerequisite. The FAO fruit-tree tolerance values are based on tree growth rather than fruit yield. Crop and cultivar response also depends on climate, soil, rootstock, and management.
 
 Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 4 and Section 2.4.5. https://www.fao.org/4/T0234e/T0234E03.htm
+
+
+## تقدير استجابة المحصول لعجز الماء وفق FAO
+
+توفر \`estimate_crop_yield_response_to_water_deficit\` تقديراً نظرياً لتأثير نقص التبخر والنتح على المردود باستخدام العلاقة: \`1 − Ya/Ym = Ky × (1 − ETa/ETm)\`. أدخل المردود المحتمل، ومعامل الاستجابة Ky، والتبخر والنتح الفعلي والمحتمل للفترة نفسها. تعرض النتيجة نسبة النقص المائي وتراجع المردود التقديري.
+
+يجب أن يمثل Ky المحصول ومرحلة النمو أو الموسم المدروس. المردود المحتمل يجب أن يكون تقديراً واقعياً للمردود دون إجهاد مائي. عند تجاوز النموذج مجال الاستجابة الخطي، لا تعرض الدالة مردوداً فعلياً سالباً، بل تضع حالة خارج المجال. لا يحسب النموذج أثر الملوحة أو الحرارة أو الآفات أو نقص العناصر.

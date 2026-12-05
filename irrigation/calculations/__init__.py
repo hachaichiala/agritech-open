@@ -194,3 +194,7 @@ from .component_losses import (
 from .crop_salinity import (
     calculate_crop_specific_drip_leaching_plan,
 )
+
+from .yield_response import (
+    estimate_crop_yield_response_to_water_deficit,
+)
