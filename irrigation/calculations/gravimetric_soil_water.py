@@ -60,13 +60,12 @@ def calculate_available_soil_water_from_gravimetric(
     if not math.isfinite(taw_mm) or not math.isfinite(raw_mm):
         raise ValueError("Calculated soil-water storage depths must be finite.")
 
-    taw_volume = raw_mm_volume = None
+    taw_volume = raw_volume = None
     if area is not None:
         taw_volume = taw_mm * area
         raw_volume = raw_mm * area
         if not math.isfinite(taw_volume) or not math.isfinite(raw_volume):
             raise ValueError("Calculated soil-water storage volumes must be finite.")
-        taw_volume, raw_volume = taw_volume, raw_volume
 
     return {
         "method": "gravimetric_to_volumetric_FAO56_TAW_RAW",
