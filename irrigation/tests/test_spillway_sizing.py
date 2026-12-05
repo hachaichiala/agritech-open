@@ -1,9 +1,9 @@
+import math
+
 import pytest
 
-from irrigation.calculations import (
-    calculate_rectangular_spillway_flow,
-    calculate_required_rectangular_spillway_width,
-)
+from irrigation.calculations import calculate_required_rectangular_spillway_width
+
 
 
 def test_required_spillway_width_reverses_discharge_equation():
@@ -14,8 +14,8 @@ def test_required_spillway_width_reverses_discharge_equation():
         target_flow, head, coefficient
     )
     width = result["design"]["required_clear_weir_width_m"]
-    check = calculate_rectangular_spillway_flow(width, head, coefficient)
-    assert check["discharge"]["flow_m3_s"] == pytest.approx(target_flow)
+    check_flow = (2 / 3) * coefficient * width * math.sqrt(2 * 9.80665) * head ** 1.5
+    assert check_flow == pytest.approx(target_flow)
     assert result["design"]["target_discharge_m3_h"] == pytest.approx(900)
 
 
