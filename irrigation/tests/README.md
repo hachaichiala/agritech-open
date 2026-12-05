@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات إنتاجية مياه المحصول موجودة في \`test_water_productivity.py\`. تشمل إنتاجية مياه الري وET والمردود المساحي والمدخلات غير الصالحة.
