@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات ميزان كتلة الأملاح موجودة في \`test_salt_balance.py\`. تشمل صافي الإدخال والتصدير والتوازن والتطبيع المساحي والمدخلات غير الصالحة.

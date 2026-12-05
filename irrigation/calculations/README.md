@@ -401,3 +401,10 @@ Pass `irrigation_method="drip"` to avoid applying conventional surface/sprinkler
 This function does not estimate yield from ECw alone. It calculates a screening leaching fraction and reports when the equation reaches or exceeds 1. Adequate drainage is a prerequisite. The FAO fruit-tree tolerance values are based on tree growth rather than fruit yield. Crop and cultivar response also depends on climate, soil, rootstock, and management.
 
 Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 4 and Section 2.4.5. https://www.fao.org/4/T0234e/T0234E03.htm
+
+
+## ميزان كتلة الأملاح بين مياه الري والصرف
+
+توفر \`calculate_irrigation_salt_balance\` مقارنة كتلة المواد الصلبة الذائبة الداخلة مع مياه الري بكتلتها الخارجة في مياه الصرف المقاسة خلال الفترة نفسها. أدخل تركيز TDS وحجم مياه الري، وتركيز TDS وحجم الصرف. يمكن إدخال المساحة المروية لحساب صافي الميزان بالكيلوغرام لكل هكتار.
+
+تحسب الدالة كتلة الأملاح الداخلة والمصدرة والفرق بينهما. الميزان الموجب يعني أن كتلة الذائبات الداخلة أكبر من الكتلة المقاسة في الصرف. لا يعني ذلك قياساً مباشراً لكمية الأملاح المخزنة في منطقة الجذور. يجب أن تغطي قياسات الري والصرف الفترة والحدود الحقلية نفسها. لا يحسب النموذج أملاح الأسمدة أو المطر أو الصعود الشعري أو الترسيب أو الصرف غير المقاس.
