@@ -15,7 +15,7 @@ The irrigation package provides engineering calculations and an integrated workf
 - Pipe internal diameter, velocity, pressure rating, and diameter comparison.
 - Pipe lifecycle cost, economic sensitivity, and payback analysis.
 - Pump curve validation and operating-point calculation.
-- System curve, total dynamic head, pump power, NPSH availability, and sector-pump compatibility.
+- System curve, total dynamic head, pump power, pumping energy and electricity cost, NPSH availability, and sector-pump compatibility.
 - Manufacturer-data-based filtration-train head losses integrated into the system curve at each flow point.
 - Integrated sector-to-pump design workflow, with sequential analysis of multiple independent irrigation sectors.
 - Daily FAO-56 Penman-Monteith reference evapotranspiration (ET₀) from weather observations.
@@ -177,3 +177,10 @@ python -m irrigation crop-salinity-plan examples/crop_salinity_plan.json --outpu
 ```
 
 The example uses Arabic and French common names: النخيل, oranger, خوخ, vigne, and طماطم.
+
+
+### Pumping energy and electricity cost
+
+Use `calculate_pumping_energy_cost` with electrical input power in kW, operating time in hours, and the electricity tariff per kWh. Optionally supply pumped volume in m³ to calculate kWh/m³ and electricity cost per m³. For example, a 0.75 kW electrical input over 4 hours consumes 3 kWh. At 0.2 currency units/kWh, the energy cost is 0.6 currency units. If the pump delivers 12 m³ during the same period, specific energy is 0.25 kWh/m³ and electricity cost is 0.05 currency units/m³.
+
+Use electrical input power measured at the supply or estimated from a documented motor and pump efficiency. Do not enter hydraulic power or shaft power as electrical input. The calculation excludes fixed charges, tariff tiers, demand charges, and time-of-use pricing.
