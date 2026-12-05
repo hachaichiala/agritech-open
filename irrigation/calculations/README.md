@@ -401,3 +401,10 @@ Pass `irrigation_method="drip"` to avoid applying conventional surface/sprinkler
 This function does not estimate yield from ECw alone. It calculates a screening leaching fraction and reports when the equation reaches or exceeds 1. Adequate drainage is a prerequisite. The FAO fruit-tree tolerance values are based on tree growth rather than fruit yield. Crop and cultivar response also depends on climate, soil, rootstock, and management.
 
 Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 4 and Section 2.4.5. https://www.fao.org/4/T0234e/T0234E03.htm
+
+
+## حساب عمق الماء داخل منطقة البلل في الري بالتنقيط
+
+توفر \`calculate_drip_wetted_zone_application_depth\` تحويل حجم الري الصافي إلى عمق متوسط على كامل القطعة وعمق تقديري داخل المساحة المبتلة. أدخل حجم الماء باللتر ومساحة القطعة بالمتر المربع ونسبة البلل ككسر بين صفر وواحد. تحسب الدالة مساحة البلل ثم تقسم الحجم الصافي عليها لتقدير العمق داخل المنطقة المبتلة.
+
+عندما تكون نسبة البلل 25% مثلاً، يكون العمق داخل المنطقة المبتلة أربعة أضعاف العمق المتوسط على كامل المساحة. يفترض الحساب توزيعاً منتظماً داخل مساحة البلل. لا يحاكي شكل بصيلات البلل أو انتقال الماء بين الطبقات، ويجب أن تمثل نسبة البلل منطقة الجذور لا عرض السطح فقط.
