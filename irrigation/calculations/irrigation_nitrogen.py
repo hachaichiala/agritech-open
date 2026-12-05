@@ -67,3 +67,9 @@ def calculate_irrigation_nitrogen_contribution(
             "Do not add this amount to a fertilizer plan without accounting for the crop nitrogen budget and local recommendations.",
         ],
     }
+
+
+def convert_nitrate_ion_to_nitrate_n(nitrate_ion_mg_l):
+    """Convert nitrate ion (NO3-) mg/L to nitrate-N (NO3-N) mg/L."""
+    nitrate = _finite_non_negative(nitrate_ion_mg_l, "Nitrate ion")
+    return nitrate * (14.0 / 62.0)
