@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات مقارنة تصريف النقاطات بالمعدل الاسمي موجودة في \`test_emitter_nominal.py\`. تشمل نقص التصريف وزيادته والانحراف المقبول وعدد النقاطات دون الحد الفردي.
