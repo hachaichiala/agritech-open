@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات الرطوبة الوزنية من كتل العينات موجودة في \`test_gravimetric_content.py\`. تشمل وزن الوعاء وكتلة الماء والكتلة الجافة وحالات القيم غير الصالحة.
