@@ -54,7 +54,7 @@ def analyze_irrigation_water_ec_trend(
         raise ValueError("EC measurements must span a positive time period.")
 
     mean_days = math.fsum(elapsed_days) / len(elapsed_days)
-    mean_ec = math.fsum(item["ec"] for item in records) / len(records)
+    mean_ec = math.fsum(item["ec"] / len(records) for item in records)
     centered_days = [value - mean_days for value in elapsed_days]
     centered_ec = [item["ec"] - mean_ec for item in records]
     sum_xx = math.fsum(value * value for value in centered_days)
