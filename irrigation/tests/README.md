@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات معايرة معامل جريان الأمطار موجودة في \`test_runoff_calibration.py\`. تشمل استنتاج المعامل من القياس، وتصحيح كفاءة الجمع، وحدود الصلاحية والمدخلات غير الصالحة.
