@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات محاكاة حصاد الأمطار وتشغيل الخزان موجودة في \`test_rainwater_reservoir.py\`. تشمل تعدد أسطح التجميع والفائض والتبخر وتلبية الطلب والعجز والمدخلات غير الصالحة.
