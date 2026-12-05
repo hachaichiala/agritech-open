@@ -56,10 +56,13 @@ def calculate_fertigation_stock_solution(
     nutrient_mass_kg = stock_nutrient_concentration * tank_volume / 1_000_000.0
     fertilizer_mass_kg = nutrient_mass_kg / fraction
     fertilizer_concentration_kg_l = fertilizer_mass_kg / tank_volume
+    fertilizer_mass_g = fertilizer_mass_kg * 1000.0
     injection_duration_hours = tank_volume / injector_flow
+    injection_duration_minutes = injection_duration_hours * 60.0
     values = (
         irrigation_flow_lph, stock_nutrient_concentration, nutrient_mass_kg,
-        fertilizer_mass_kg, fertilizer_concentration_kg_l, injection_duration_hours,
+        fertilizer_mass_kg, fertilizer_mass_g, fertilizer_concentration_kg_l,
+        injection_duration_hours, injection_duration_minutes,
     )
     if not all(math.isfinite(value) for value in values):
         raise ValueError("Calculated fertigation stock solution must be finite.")
@@ -80,10 +83,10 @@ def calculate_fertigation_stock_solution(
             "required_stock_nutrient_concentration_g_l": stock_nutrient_concentration / 1000.0,
             "nutrient_mass_kg": nutrient_mass_kg,
             "fertilizer_product_mass_kg": fertilizer_mass_kg,
-            "fertilizer_product_mass_g": fertilizer_mass_kg * 1000.0,
+            "fertilizer_product_mass_g": fertilizer_mass_g,
             "fertilizer_product_concentration_kg_l": fertilizer_concentration_kg_l,
             "estimated_injection_duration_hours": injection_duration_hours,
-            "estimated_injection_duration_minutes": injection_duration_hours * 60.0,
+            "estimated_injection_duration_minutes": injection_duration_minutes,
         },
         "limitations": [
             "Nutrient mass fraction must match the fertilizer label and the nutrient being calculated.",
