@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات حساب عرض المفيض موجودة في \`test_spillway_sizing.py\`. تشمل عكس معادلة التصريف والتحقق من العرض الناتج والمدخلات غير الصالحة.
