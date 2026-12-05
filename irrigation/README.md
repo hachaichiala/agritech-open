@@ -177,3 +177,12 @@ python -m irrigation crop-salinity-plan examples/crop_salinity_plan.json --outpu
 ```
 
 The example uses Arabic and French common names: النخيل, oranger, خوخ, vigne, and طماطم.
+
+
+### Field-measured irrigation application efficiency
+
+Use `assess_field_irrigation_application` to compare irrigation volume delivered to a field with the measured increase in root-zone soil-water storage for one irrigation event. Supply applied volume in m³, irrigated area in m², and a list of soil layers. Each layer requires its thickness in metres and volumetric water content before and after irrigation in m³/m³.
+
+Applied depth is volume divided by area. Layer storage gain is the change in volumetric water content multiplied by layer thickness. Apparent application efficiency is measured root-zone storage gain divided by applied irrigation depth.
+
+The unaccounted water amount is not a direct deep-percolation measurement. It includes runoff, evaporation, and water not captured by the soil sampling. Values above 100% are retained and flagged for review rather than silently capped. This event-scale estimate does not measure conveyance efficiency, emitter distribution uniformity, or seasonal performance.
