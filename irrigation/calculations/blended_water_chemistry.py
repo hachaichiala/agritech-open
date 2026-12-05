@@ -15,6 +15,8 @@ _ION_FIELDS = (
     "magnesium_meq_l",
     "chloride_meq_l",
     "boron_mg_l",
+    "carbonate_meq_l",
+    "bicarbonate_meq_l",
 )
 
 
@@ -41,7 +43,8 @@ def calculate_blended_water_chemistry(
     """Blend source ion analyses by volume, then recalculate water hazards.
 
     Each chemistry mapping accepts sodium_meq_l, calcium_meq_l,
-    magnesium_meq_l, chloride_meq_l, and boron_mg_l. A field must be
+    magnesium_meq_l, chloride_meq_l, boron_mg_l, carbonate_meq_l, and
+    bicarbonate_meq_l. A field must be
     supplied for both sources or neither. SAR is recalculated from the
     blended cation concentrations, not averaged from source SAR values.
     """
@@ -67,6 +70,33 @@ def calculate_blended_water_chemistry(
         blended[field] = fraction * a + (1.0 - fraction) * b
 
     estimated_ecw = fraction * ec_a + (1.0 - fraction) * ec_b
+    rsc_fields = (
+        blended["carbonate_meq_l"],
+        blended["bicarbonate_meq_l"],
+        blended["calcium_meq_l"],
+        blended["magnesium_meq_l"],
+    )
+    if all(value is not None for value in rsc_fields):
+        carbonate, bicarbonate, calcium, magnesium = rsc_fields
+        rsc = carbonate + bicarbonate - calcium - magnesium
+        if rsc < 1.25:
+            rsc_classification = "suitable"
+        elif rsc <= 2.5:
+            rsc_classification = "marginal"
+        else:
+            rsc_classification = "unsuitable"
+        rsc_assessment = {
+            "rsc_meq_l": rsc,
+            "classification": rsc_classification,
+            "method": "traditional_rsc_screening",
+        }
+    else:
+        rsc_assessment = {
+            "rsc_meq_l": None,
+            "classification": "not_assessed_missing_carbonate_bicarbonate_calcium_magnesium",
+            "method": "traditional_rsc_screening",
+        }
+
     quality = calculate_irrigation_water_quality(
         ecw_ds_m=estimated_ecw,
         sodium_meq_l=blended["sodium_meq_l"],
@@ -83,10 +113,12 @@ def calculate_blended_water_chemistry(
         "estimated_blended_ecw_ds_m_at_25_c": estimated_ecw,
         "blended_ion_concentrations": blended,
         "water_quality_assessment": quality,
+        "residual_sodium_carbonate_assessment": rsc_assessment,
         "limitations": [
             "Ion concentrations are estimated by volume-weighted mass balance and assume no precipitation, dissolution, or chemical reaction during mixing.",
             "ECw is estimated by linear interpolation and is not a substitute for measuring the prepared blend.",
-            "The assessment does not calculate residual sodium carbonate or predict soil response.",
+            "Residual sodium carbonate uses the traditional screening bands: below 1.25 meq/L suitable, 1.25 to 2.5 meq/L marginal, and above 2.5 meq/L unsuitable. Local guidance and soil conditions take precedence.",
+            "RSC is a screening indicator and does not model carbonate precipitation, calcium availability, or long-term soil response.",
             "Analyze the prepared blend in a laboratory before operational use.",
         ],
     }
