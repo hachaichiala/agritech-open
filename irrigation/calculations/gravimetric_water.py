@@ -46,6 +46,12 @@ def convert_gravimetric_to_volumetric_water_content(
     if not math.isfinite(vwc):
         raise ValueError("Calculated volumetric water content must be finite.")
 
+    saturation_fraction = vwc / porosity if porosity is not None and porosity > 0 else None
+    if saturation_fraction is not None and not math.isfinite(saturation_fraction):
+        raise ValueError("Calculated saturation fraction must be finite.")
+    if not math.isfinite(vwc * 100.0):
+        raise ValueError("Calculated volumetric water content percent must be finite.")
+
     if vwc > 1.0:
         physical_status = "above_physical_volume_fraction_limit"
     elif porosity is not None and vwc > porosity:
@@ -64,9 +70,7 @@ def convert_gravimetric_to_volumetric_water_content(
         "water_content": {
             "volumetric_water_content_m3_m3": vwc,
             "volumetric_water_content_percent": vwc * 100.0,
-            "saturation_fraction_of_porosity": (
-                vwc / porosity if porosity is not None and porosity > 0 else None
-            ),
+            "saturation_fraction_of_porosity": saturation_fraction,
             "physical_status": physical_status,
         },
         "limitations": [
