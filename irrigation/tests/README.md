@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات ميزان تشغيل الخزان موجودة في \`test_reservoir_operation.py\`. تشمل الفائض والتبخر والطلب والعجز وتحديد حدود التخزين والمدخلات غير الصالحة.
