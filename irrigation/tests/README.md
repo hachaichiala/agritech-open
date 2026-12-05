@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات معايرة حساس رطوبة التربة موجودة في \`test_sensor_calibration.py\`. تشمل استرجاع العلاقة الخطية والميل السالب ومؤشرات الملاءمة ورفض القراءات المرجعية غير الصالحة.
