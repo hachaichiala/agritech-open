@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات كثافة حبيبات التربة موجودة في \`test_particle_density.py\`. تشمل حساب الحجم المزاح والكثافة وتأثير كثافة الماء ورفض القياسات غير الصالحة.
