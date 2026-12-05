@@ -68,7 +68,7 @@ def calibrate_soil_moisture_sensor(paired_measurements):
     rmse = math.sqrt(sum_squared_error / len(readings))
     r_squared = (
         1.0 - sum_squared_error / sum_total_squares
-        if sum_total_squares > 0 else None
+        if sum_total_squares > 0 and len(set(references)) > 1 else None
     )
     if not math.isfinite(rmse) or (
         r_squared is not None and not math.isfinite(r_squared)
