@@ -177,3 +177,10 @@ python -m irrigation crop-salinity-plan examples/crop_salinity_plan.json --outpu
 ```
 
 The example uses Arabic and French common names: النخيل, oranger, خوخ, vigne, and طماطم.
+
+
+### Drip emitter clogging potential
+
+Use `assess_drip_emitter_clogging_potential` to screen laboratory measurements for physical, chemical, and biological clogging factors. Supported inputs are suspended solids, pH, dissolved solids, manganese, iron, hydrogen sulfide, and bacterial population. Concentrations use mg/L except pH and bacterial count per mL. Supply only measured parameters. The result reports each restriction class and the highest individual class.
+
+Thresholds follow FAO Water Quality for Agriculture, Table 24, adapted from Nakayama (1982): [FAO Table 24](https://www.fao.org/4/t0234e/T0234E06.htm). FAO describes these values as a first approximation, not firm criteria. Factors interact, and the highest individual class is not a combined-risk probability. Obtain a representative laboratory analysis and assess local conditions before selecting filtration or treatment. The calculator does not prescribe chemical doses or size filters.
