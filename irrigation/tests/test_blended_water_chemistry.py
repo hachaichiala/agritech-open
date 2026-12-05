@@ -66,3 +66,68 @@ def test_invalid_irrigation_method_is_rejected():
         calculate_blended_water_chemistry(
             0.4, 1.0, 0.5, {}, {}, irrigation_method="unknown"
         )
+
+
+@pytest.mark.parametrize(
+    ("rsc", "classification"),
+    [
+        (1.24, "suitable"),
+        (1.25, "marginal"),
+        (2.5, "marginal"),
+        (2.51, "unsuitable"),
+    ],
+)
+def test_blend_calculates_residual_sodium_carbonate_at_classification_boundaries(
+    rsc, classification
+):
+    result = calculate_blended_water_chemistry(
+        0.5,
+        1.0,
+        0.5,
+        {
+            "calcium_meq_l": 1.0,
+            "magnesium_meq_l": 1.0,
+            "carbonate_meq_l": rsc + 2.0,
+            "bicarbonate_meq_l": 0.0,
+        },
+        {
+            "calcium_meq_l": 1.0,
+            "magnesium_meq_l": 1.0,
+            "carbonate_meq_l": rsc + 2.0,
+            "bicarbonate_meq_l": 0.0,
+        },
+    )
+    assessment = result["residual_sodium_carbonate_assessment"]
+    assert assessment["rsc_meq_l"] == pytest.approx(rsc)
+    assert assessment["classification"] == classification
+
+
+def test_rsc_is_not_assessed_when_required_ions_are_missing():
+    result = calculate_blended_water_chemistry(
+        0.5, 1.0, 0.5, {"calcium_meq_l": 2}, {"calcium_meq_l": 2}
+    )
+    assessment = result["residual_sodium_carbonate_assessment"]
+    assert assessment["rsc_meq_l"] is None
+    assert assessment["classification"].startswith("not_assessed")
+
+
+def test_rsc_requires_carbonate_and_bicarbonate_from_both_sources():
+    with pytest.raises(ValueError, match="carbonate_meq_l"):
+        calculate_blended_water_chemistry(
+            0.5,
+            1.0,
+            0.5,
+            {"carbonate_meq_l": 1.0},
+            {},
+        )
+
+
+def test_negative_carbonate_concentration_is_rejected():
+    with pytest.raises(ValueError, match="carbonate_meq_l"):
+        calculate_blended_water_chemistry(
+            0.5,
+            1.0,
+            0.5,
+            {"carbonate_meq_l": -0.1},
+            {"carbonate_meq_l": 0.1},
+        )
