@@ -194,3 +194,7 @@ from .component_losses import (
 from .crop_salinity import (
     calculate_crop_specific_drip_leaching_plan,
 )
+
+from .drip_wetted_depth import (
+    calculate_drip_wetted_zone_application_depth,
+)
