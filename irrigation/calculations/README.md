@@ -401,3 +401,10 @@ Pass `irrigation_method="drip"` to avoid applying conventional surface/sprinkler
 This function does not estimate yield from ECw alone. It calculates a screening leaching fraction and reports when the equation reaches or exceeds 1. Adequate drainage is a prerequisite. The FAO fruit-tree tolerance values are based on tree growth rather than fruit yield. Crop and cultivar response also depends on climate, soil, rootstock, and management.
 
 Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 4 and Section 2.4.5. https://www.fao.org/4/T0234e/T0234E03.htm
+
+
+## تحليل اختبار الضخ متعدد المراحل للبئر
+
+توفر \`analyze_step_drawdown_test\` ملاءمة تجريبية لعلاقة جاكوب: \`s/Q = B + C Q\`. أدخل مرحلتين أو أكثر من الضخ بمعدلات تدفق مختلفة، مع الهبوط المستقر المقاس لكل مرحلة. يقدر النموذج معامل الفواقد الخطية B ومعامل الفواقد غير الخطية C، ثم يفصل الهبوط المحسوب إلى مساهمة خطية مرتبطة بالخزان الجوفي ومساهمة غير خطية مرتبطة بالبئر وفق النموذج.
+
+يجب أن تمثل القياسات حالات مستقرة ومعدلات ضخ ثابتة، وأن تكون ظروف الاختبار متقاربة. يرفض الحساب المعاملات السالبة. النتائج لا تعوض اختبار ضخ طويل المدة ولا تحدد التصرف المستدام أو معاملات الخزان الجوفي. كفاءة البئر المعروضة مؤشر تجريبي وليست كفاءة المضخة.

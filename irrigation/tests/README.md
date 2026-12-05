@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات تحليل الضخ متعدد المراحل موجودة في \`test_step_drawdown.py\`. تغطي استرجاع معاملات جاكوب، وملاءمة ثلاث مراحل، ورفض بيانات المراحل غير الصالحة والمعاملات السالبة.
