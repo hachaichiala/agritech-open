@@ -92,6 +92,7 @@ def test_blend_calculates_residual_sodium_carbonate_at_classification_boundaries
             "bicarbonate_meq_l": 0.0,
         },
         {
+            "sodium_meq_l": 1.0,
             "calcium_meq_l": 1.0,
             "magnesium_meq_l": 1.0,
             "carbonate_meq_l": rsc + 2.0,
