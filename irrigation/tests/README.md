@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات الماء المتاح من القياسات الوزنية موجودة في \`test_gravimetric_soil_water.py\`. تشمل تحويل FC وWP وحساب TAW وRAW والحجوم والتحقق من المسامية والمدخلات.
