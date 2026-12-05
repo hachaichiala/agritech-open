@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات اتجاه EC لمياه الري موجودة في \`test_water_ec_trend.py\`. تشمل ترتيب القياسات وتصنيف الارتفاع والانخفاض والاستقرار والتحقق من التواريخ والمدخلات.
