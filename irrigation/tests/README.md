@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات متابعة السعة النوعية للبئر موجودة في \`test_well_specific_capacity.py\`. تشمل ترتيب الاختبارات زمنياً واتجاه التغير وتوافق معدلات الضخ ورفض البيانات غير الصالحة.
