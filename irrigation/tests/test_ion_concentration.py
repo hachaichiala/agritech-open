@@ -58,3 +58,8 @@ def test_rejects_unknown_output_unit():
 def test_rejects_empty_ion():
     with pytest.raises(ValueError, match="Ion"):
         convert_irrigation_ion_concentration(10, " ")
+
+
+def test_rejects_integer_too_large_for_finite_float():
+    with pytest.raises(ValueError, match="finite non-negative"):
+        convert_irrigation_ion_concentration(10**1000, "Na")
