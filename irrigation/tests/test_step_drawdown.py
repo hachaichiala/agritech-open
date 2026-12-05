@@ -59,3 +59,11 @@ def test_negative_regression_coefficients_are_rejected():
             {"flow_m3_h": 1, "drawdown_m": 4},
             {"flow_m3_h": 2, "drawdown_m": 5},
         ])
+
+
+def test_extreme_finite_flow_that_overflows_squared_term_is_rejected():
+    with pytest.raises(ValueError, match="Squared pumping flow"):
+        analyze_step_drawdown_test([
+            {"flow_m3_h": 1e308, "drawdown_m": 1},
+            {"flow_m3_h": 1e307, "drawdown_m": 2},
+        ])
