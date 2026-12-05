@@ -401,3 +401,10 @@ Pass `irrigation_method="drip"` to avoid applying conventional surface/sprinkler
 This function does not estimate yield from ECw alone. It calculates a screening leaching fraction and reports when the equation reaches or exceeds 1. Adequate drainage is a prerequisite. The FAO fruit-tree tolerance values are based on tree growth rather than fruit yield. Crop and cultivar response also depends on climate, soil, rootstock, and management.
 
 Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 4 and Section 2.4.5. https://www.fao.org/4/T0234e/T0234E03.htm
+
+
+## تقييم كفاءة المضخة من القياسات الحقلية
+
+توفر \`assess_measured_pump_efficiency\` تقديراً لكفاءة الماء إلى السلك عند نقطة تشغيل مقاسة. أدخل التدفق الفعلي بالمتر المكعب في الساعة، والارتفاع الديناميكي الكلي بالمتر، والقدرة الكهربائية الداخلة المقاسة بالكيلوواط. يحسب البرنامج القدرة الهيدروليكية، والكفاءة الإجمالية، والطاقة النوعية المستهلكة لكل متر مكعب.
+
+يجب قياس التدفق والضغط والقدرة في الحالة التشغيلية نفسها. استخدم القدرة الكهربائية المقاسة عند مدخل منظومة المضخة، لا قدرة لوحة المحرك الاسمية. يفترض الحساب كثافة ماء 1000 كغ/م³. إذا تجاوزت الكفاءة 100%، يعرض البرنامج حالة عدم اتساق تستدعي مراجعة الوحدات والقياسات وحدود النظام.
