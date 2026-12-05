@@ -33,7 +33,7 @@ def test_initial_content_above_field_capacity_is_counted_as_initial_excess():
 
 @pytest.mark.parametrize("bad", [-0.1, 1.1, float("nan"), float("inf"), True])
 def test_invalid_initial_vwc_is_rejected(bad):
-    with pytest.raises(ValueError, match="Soil-water contents"):
+    with pytest.raises(ValueError, match="Initial soil-water content|Soil-water contents"):
         calculate_daily_root_zone_water_balance(bad, 0.3, 0.1, 0.5, 2)
 
 def test_invalid_water_flux_and_area_are_rejected():
