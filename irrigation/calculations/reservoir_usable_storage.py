@@ -39,8 +39,9 @@ def calculate_reservoir_usable_storage(
         raise ValueError("Sediment, dead storage, and reserve must not exceed total capacity.")
 
     usable = capacity - excluded_volume
+    usable_l = usable * 1000.0
     usable_percent = usable / capacity * 100.0 if capacity > 0 else 0.0
-    values = (usable, usable_percent)
+    values = (usable, usable_l, usable_percent)
     if not all(math.isfinite(value) for value in values):
         raise ValueError("Calculated usable reservoir storage must be finite.")
 
@@ -55,7 +56,7 @@ def calculate_reservoir_usable_storage(
         "storage": {
             "total_excluded_volume_m3": excluded_volume,
             "usable_storage_m3": usable,
-            "usable_storage_l": usable * 1000.0,
+            "usable_storage_l": usable_l,
             "usable_storage_percent_of_total": usable_percent,
         },
         "limitations": [
