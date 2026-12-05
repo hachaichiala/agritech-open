@@ -38,7 +38,9 @@ def calculate_irrigation_runtime_from_target_depth(
     net_volume_l = depth * area
     gross_volume_l = net_volume_l / (efficiency / 100.0)
     runtime_hours = gross_volume_l / flow
-    values = (net_volume_l, gross_volume_l, runtime_hours)
+    runtime_minutes = runtime_hours * 60.0
+    gross_volume_m3 = gross_volume_l / 1000.0
+    values = (net_volume_l, gross_volume_l, gross_volume_m3, runtime_hours, runtime_minutes)
     if not all(math.isfinite(value) for value in values):
         raise ValueError("Calculated irrigation runtime results must be finite.")
 
@@ -54,10 +56,10 @@ def calculate_irrigation_runtime_from_target_depth(
             "target_net_depth_mm": depth,
             "net_refill_volume_l": net_volume_l,
             "gross_application_volume_l": gross_volume_l,
-            "gross_application_volume_m3": gross_volume_l / 1000.0,
+            "gross_application_volume_m3": gross_volume_m3,
             "sector_flow_lph": flow,
             "estimated_runtime_hours": runtime_hours,
-            "estimated_runtime_minutes": runtime_hours * 60.0,
+            "estimated_runtime_minutes": runtime_minutes,
         },
         "limitations": [
             "The target depth is net water required at the root-zone boundary.",
