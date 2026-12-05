@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات فقد سعة الخزان بسبب الرواسب موجودة في \`test_reservoir_sediment.py\`. تشمل المتوسط والحجم المفقود والسعة المتبقية وتجاوز السعة والمدخلات غير الصالحة.
