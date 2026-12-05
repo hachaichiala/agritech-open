@@ -37,3 +37,8 @@ def test_invalid_emitter_collection_measurements_are_rejected(volume, duration):
 def test_non_finite_emitter_flow_is_rejected():
     with pytest.raises(ValueError, match="must be finite"):
         calculate_emitter_flow_from_collected_volume(1e308, 1e-308)
+
+
+def test_non_finite_ml_per_minute_result_is_rejected():
+    with pytest.raises(ValueError, match="must be finite"):
+        calculate_emitter_flow_from_collected_volume(1e308, 0.5)
