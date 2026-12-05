@@ -32,7 +32,7 @@ def calculate_daily_root_zone_water_balance(
     irrigation = _number(net_irrigation_mm, "Net irrigation")
     area = None if irrigated_area_m2 is None else _number(irrigated_area_m2, "Irrigated area", positive=True)
     taw = (fc - wp) * depth * 1000.0
-    initial_available = max(0.0, (initial - wp) * depth * 1000.0)
+    initial_available = min(taw, max(0.0, (initial - wp) * depth * 1000.0))
     initial_excess = max(0.0, (initial - fc) * depth * 1000.0)
     balance_before_limits = initial_available + rain + irrigation - etc
     unmet_et = max(0.0, -balance_before_limits)
