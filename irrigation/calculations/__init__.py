@@ -153,7 +153,6 @@ from .design_workflow import (
     build_irrigation_decision_summary,
 )
 
-
 from .soil_water import (
     calculate_irrigation_trigger,
     assess_soil_moisture_trigger,
@@ -163,34 +162,36 @@ from .soil_water import (
     map_soil_moisture_assessments_to_sector_decisions,
 )
 
-
 from .leaching import (
     calculate_drip_leaching_requirement,
 )
 
-
 from .dripline_flushing import (
     calculate_dripline_flushing_requirement,
 )
-
 
 from .filtration import (
     calculate_filter_capacity_requirement,
     assess_filter_pressure_drop,
 )
 
-
 from .water_quality import (
     calculate_irrigation_water_quality,
 )
-
 
 from .component_losses import (
     calculate_component_head_loss,
     calculate_filtration_train_head_loss,
 )
 
-
 from .crop_salinity import (
     calculate_crop_specific_drip_leaching_plan,
+)
+
+from .irrigation_nitrogen import (
+    calculate_irrigation_nitrogen_contribution,
+)
+
+from .irrigation_nitrogen import (
+    convert_nitrate_ion_to_nitrate_n,
 )
