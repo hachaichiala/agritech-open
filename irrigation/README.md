@@ -177,3 +177,20 @@ python -m irrigation crop-salinity-plan examples/crop_salinity_plan.json --outpu
 ```
 
 The example uses Arabic and French common names: النخيل, oranger, خوخ, vigne, and طماطم.
+
+
+### Nitrogen supplied by irrigation water
+
+Use `calculate_irrigation_nitrogen_contribution` to estimate nitrogen delivered with irrigation water from a laboratory nitrate-N result, cumulative irrigation depth, and irrigated area. Supply nitrate concentration as mg/L of nitrogen (NO3-N), irrigation depth in mm, and area in m².
+
+```python
+from irrigation.calculations import calculate_irrigation_nitrogen_contribution
+
+result = calculate_irrigation_nitrogen_contribution(
+    nitrate_n_mg_l=10.0,
+    irrigation_depth_mm=100.0,
+    irrigated_area_m2=1000.0,
+)
+```
+
+The example represents 100 m³ of irrigation water and 1 kg of nitrogen applied over 1,000 m², equivalent to 10 kg N/ha. If a laboratory reports nitrate ion (NO3-) rather than nitrate-N, convert the result to nitrogen before supplying the input. The calculator does not estimate plant availability or replace a crop nitrogen budget. Consider leaching, soil transformations, crop uptake, and other fertilizer sources separately.
