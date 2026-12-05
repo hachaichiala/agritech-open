@@ -65,7 +65,10 @@ def analyze_step_drawdown_test(pumping_steps):
     residuals = []
     sum_total_squares = math.fsum(value * value for value in centered_ratio)
     for flow, observed_drawdown in zip(flows, drawdowns):
-        predicted = coefficient_b * flow + coefficient_c * flow ** 2
+        flow_squared = flow * flow
+        if not math.isfinite(flow_squared):
+            raise ValueError("Squared pumping flow must be finite.")
+        predicted = coefficient_b * flow + coefficient_c * flow_squared
         aquifer_loss = coefficient_b * flow
         well_loss = coefficient_c * flow ** 2
         residual = observed_drawdown - predicted
