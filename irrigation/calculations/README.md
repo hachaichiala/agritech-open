@@ -401,3 +401,10 @@ Pass `irrigation_method="drip"` to avoid applying conventional surface/sprinkler
 This function does not estimate yield from ECw alone. It calculates a screening leaching fraction and reports when the equation reaches or exceeds 1. Adequate drainage is a prerequisite. The FAO fruit-tree tolerance values are based on tree growth rather than fruit yield. Crop and cultivar response also depends on climate, soil, rootstock, and management.
 
 Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 4 and Section 2.4.5. https://www.fao.org/4/T0234e/T0234E03.htm
+
+
+## حساب الكثافة الظاهرية الجافة للتربة
+
+توفر \`calculate_soil_bulk_density\` حساب الكثافة الظاهرية من كتلة عينة التربة بعد التجفيف وحجم الأسطوانة أو القلب الحجمي المعروف. أدخل الكتلة بالغرام والحجم بالسنتيمتر المكعب. يمكن إدخال كثافة الحبيبات لحساب المسامية الكلية وفق العلاقة: المسامية = 1 − الكثافة الظاهرية ÷ كثافة الحبيبات.
+
+يجب أخذ عينة غير مضطربة ذات حجم معروف وتجفيفها إلى كتلة ثابتة. إذا تجاوزت الكثافة الظاهرية كثافة الحبيبات، تعرض الدالة حالة عدم اتساق ولا تحسب مسامية سالبة. تعتمد دقة المسامية على تمثيل كثافة الحبيبات للعينة الفعلية.
