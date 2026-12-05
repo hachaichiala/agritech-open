@@ -53,3 +53,6 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+
+اختبارات تبخر الخزان موجودة في \`test_reservoir_evaporation.py\`. تشمل تحويل عمق التبخر إلى حجم ومدخلات المعامل والمساحة وحالات القيم غير الصالحة.
