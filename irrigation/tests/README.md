@@ -55,3 +55,6 @@ def test_invalid_nan_rate():
 
 
 Network flushing plans use `test_network_flushing.py`. The tests cover mixed pipe dimensions, sequential and simultaneous demand, source-flow screening, and invalid inputs.
+
+
+تقييم أحداث الري المقاسة بعداد المياه موثق في \`test_irrigation_event.py\`. تغطي الاختبارات فرق القراءات وحجم المياه والانحراف وزمن التشغيل وتصنيف النقص والزيادة والمدخلات غير الصالحة.
