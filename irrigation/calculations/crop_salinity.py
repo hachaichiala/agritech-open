@@ -6,6 +6,7 @@ LR = ECw / (2 * target ECe). This is a planning estimate, not a field model.
 """
 
 import math
+import unicodedata
 
 
 # ECe (dS/m) targets at 100%, 90%, 75%, and 50% yield potential.
@@ -44,6 +45,7 @@ _CROP_ALIASES = {
     "نخيل التمر": "date_palm",
     "النخيل": "date_palm",
     "برتقال": "orange",
+    "البرتقال": "orange",
     "orange tree": "orange",
     "oranger": "orange",
     "جريب فروت": "grapefruit",
@@ -95,9 +97,33 @@ def _finite_non_negative(value, label):
     return number
 
 
+def _normalize_crop_name(name):
+    """Normalize Arabic and French spelling variants without guessing crops."""
+    normalized = unicodedata.normalize("NFKD", unicodedata.normalize("NFKC", name).casefold())
+    normalized = "".join(
+        character
+        for character in normalized
+        if unicodedata.category(character) not in ("Mn", "Me") and character != "ـ"
+    )
+    normalized = normalized.translate(str.maketrans({
+        "أ": "ا",
+        "إ": "ا",
+        "آ": "ا",
+        "ٱ": "ا",
+        "ى": "ي",
+    }))
+    return " ".join(normalized.replace("-", " ").split())
+
+
+_NORMALIZED_CROP_ALIASES = {
+    _normalize_crop_name(alias): crop_key
+    for alias, crop_key in _CROP_ALIASES.items()
+}
+
+
 def _crop_key(name):
-    normalized = " ".join(name.strip().lower().replace("-", " ").split())
-    return _CROP_ALIASES.get(normalized, normalized.replace(" ", "_"))
+    normalized = _normalize_crop_name(name)
+    return _NORMALIZED_CROP_ALIASES.get(normalized, normalized.replace(" ", "_"))
 
 
 def calculate_crop_specific_drip_leaching_plan(
