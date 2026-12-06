@@ -461,3 +461,10 @@ Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*
 \`calculate_network_flushing_plan(segments, available_flow_lph=None)\` estimates flushing water and flow requirements for non-identical mainline, manifold, and other pipe segments. Each segment supplies its measured internal diameter, length, and selected flushing velocity. The optional pipe-volume exchange count defaults to 2.0.
 
 The result reports per-segment flow, water volume, and runtime, plus network totals for sequential and simultaneous flushing. An optional available source flow is checked against each segment and the combined simultaneous demand. This is a flow-only screen. It does not confirm adequate pressure or prescribe flushing velocity. Follow project requirements and manufacturer instructions.
+
+
+## تقييم حدث ري من قراءة عداد المياه
+
+تتوفر الدالة \`assess_metered_irrigation_event\` لمقارنة حجم الري المستهدف بالحجم المقاس من فرق قراءتي عداد المياه قبل التشغيل وبعده. تستقبل الحجم المستهدف والمقروء بالمتر المكعب، ومدة التشغيل بالدقائق، وحد الانحراف المقبول كنسبة مئوية. تعرض الحجم الفعلي ومتوسط التدفق والانحراف وحالة نقص أو زيادة التطبيق، مع زمن التشغيل التقديري اللازم لتحقيق الحجم المستهدف عند ثبات التدفق المقاس.
+
+يمكن تمرير \`planned_sector_flow_m3_h\` لمقارنة التدفق المتوسط المقاس بالتدفق التصميمي للقطاع. يتطلب التقييم قراءة عداد موثوقاً ووحدة موحدة. لا يحدد سبب الانحراف ولا يقيس انتظام توزيع المياه أو ضغط النقاطات. افحص التسربات والمرشحات والصمامات والضغط قبل تعديل برنامج الري. زمن التصحيح تقديري ويفترض ثبات التدفق.

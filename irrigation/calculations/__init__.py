@@ -265,3 +265,8 @@ from .daily_water_balance import (
 from .network_flushing import (
     calculate_network_flushing_plan,
 )
+
+
+from .irrigation_event import (
+    assess_metered_irrigation_event,
+)
