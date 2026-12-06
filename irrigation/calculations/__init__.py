@@ -260,3 +260,8 @@ from .fertigation import (
 from .daily_water_balance import (
     calculate_daily_root_zone_water_balance,
 )
+
+
+from .network_flushing import (
+    calculate_network_flushing_plan,
+)

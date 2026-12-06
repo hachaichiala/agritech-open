@@ -53,3 +53,5 @@ def test_invalid_nan_rate():
     with pytest.raises(ValueError):
         calculate_total_flow(10, float("nan"))
 
+
+Network flushing plans use `test_network_flushing.py`. The tests cover mixed pipe dimensions, sequential and simultaneous demand, source-flow screening, and invalid inputs.

@@ -454,3 +454,10 @@ Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*
 توفر `calculate_daily_root_zone_water_balance` نموذج خزان يومي مبسطاً. أدخل رطوبة التربة الحجمية الابتدائية والسعة الحقلية ونقطة الذبول وعمق الجذور، ثم ETc اليومي والمطر الفعال والري الصافي الداخل إلى منطقة الجذور. يحسب النموذج الرطوبة النهائية، والماء المتاح، والعجز المائي، والصرف الذي يتجاوز السعة الحقلية. يمكن إدخال المساحة للحصول على أحجام المياه باللتر.
 
 الري المدخل عمق صافٍ متسرب إلى منطقة الجذور، وليس عمق الضخ الإجمالي. النموذج يفترض تربة متجانسة ولا يحاكي الطبقات أو الجريان السطحي أو صعود الماء الشعري. الصرف تقدير لفائض الماء فوق السعة الحقلية، وليس قياساً مباشراً للرشح العميق.
+
+
+## Network flushing plan
+
+\`calculate_network_flushing_plan(segments, available_flow_lph=None)\` estimates flushing water and flow requirements for non-identical mainline, manifold, and other pipe segments. Each segment supplies its measured internal diameter, length, and selected flushing velocity. The optional pipe-volume exchange count defaults to 2.0.
+
+The result reports per-segment flow, water volume, and runtime, plus network totals for sequential and simultaneous flushing. An optional available source flow is checked against each segment and the combined simultaneous demand. This is a flow-only screen. It does not confirm adequate pressure or prescribe flushing velocity. Follow project requirements and manufacturer instructions.
