@@ -20,6 +20,7 @@ The irrigation package provides engineering calculations and an integrated workf
 - Integrated sector-to-pump design workflow, with sequential analysis of multiple independent irrigation sectors.
 - Daily FAO-56 Penman-Monteith reference evapotranspiration (ET₀) from weather observations.
 - Daily crop-water requirement calculation from ET₀, crop coefficient (Kc), planted area, and application efficiency.
+- Monthly effective-rainfall estimation with the USDA-SCS empirical method and monthly irrigation-volume planning.
 - Daily sequential irrigation scheduling from user-supplied water volumes, with runtime and available-hours checks.
 - Filter differential-pressure monitoring against manufacturer maintenance thresholds.
 - Irrigation-water ECw salinity, FAO ECw-SAR infiltration, and specific-ion toxicity screening for sodium, chloride, and boron.
@@ -240,3 +241,8 @@ Use `assess_field_irrigation_application` to compare irrigation volume delivered
 Applied depth is volume divided by area. Layer storage gain is the change in volumetric water content multiplied by layer thickness. Apparent application efficiency is measured root-zone storage gain divided by applied irrigation depth.
 
 The unaccounted water amount is not a direct deep-percolation measurement. It includes runoff, evaporation, and water not captured by soil sampling. Values above 100% are retained and flagged for review. This event-scale estimate does not measure conveyance efficiency, emitter distribution uniformity, or seasonal performance.
+
+
+### Monthly irrigation planning with effective rainfall
+
+Use `estimate_monthly_effective_rainfall` to estimate effective rainfall from a monthly rainfall total, or `calculate_monthly_irrigation_from_rainfall` to subtract estimated effective rainfall from monthly crop ETc and calculate net and gross irrigation volumes. Supply rainfall and crop ETc in mm for the same month, area in m², and application efficiency as a percentage. The USDA-SCS equation is an empirical monthly estimate. It does not model storm timing, runoff, soil-water storage, or drip-wetted area, so retain field soil-moisture checks for operational scheduling.

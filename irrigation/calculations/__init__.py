@@ -239,3 +239,9 @@ from .ec_temperature import (
 from .field_irrigation import (
     assess_field_irrigation_application,
 )
+
+
+from .effective_rainfall import (
+    estimate_monthly_effective_rainfall,
+    calculate_monthly_irrigation_from_rainfall,
+)
