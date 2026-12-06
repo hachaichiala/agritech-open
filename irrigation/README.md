@@ -204,3 +204,9 @@ The example represents 100 m³ of irrigation water and 1 kg of nitrogen applied 
 
 
 When the laboratory reports nitrate ion (NO3-) in mg/L, convert it to nitrate-N before calculating the nitrogen contribution. Use `convert_nitrate_ion_to_nitrate_n`. The conversion is `NO3-N = NO3- × 14/62`. For example, 62 mg/L of nitrate ion equals 14 mg/L as nitrogen.
+
+### Drip emitter clogging potential
+
+Use `assess_drip_emitter_clogging_potential` to screen measured suspended solids, pH, dissolved solids, manganese, iron, hydrogen sulfide, and bacterial population for physical, chemical, and biological clogging factors. Supply only parameters supported by laboratory or field measurements.
+
+Thresholds follow FAO Water Quality for Agriculture, Table 24, adapted from Nakayama (1982). These values provide preliminary screening, not firm criteria. Factors interact, and the highest individual class is not a combined-risk probability. Confirm the assessment with water analysis and emitter-manufacturer guidance.
