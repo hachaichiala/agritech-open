@@ -250,3 +250,8 @@ from .effective_rainfall import (
 from .field_uniformity import (
     assess_field_distribution_uniformity,
 )
+
+
+from .fertigation import (
+    calculate_fertigation_injection_rate,
+)
