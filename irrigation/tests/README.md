@@ -61,3 +61,6 @@ Network flushing plans use `test_network_flushing.py`. The tests cover mixed pip
 
 
 اختبارات توزيع المياه المحدودة موجودة في \`test_limited_water_allocation.py\`. تشمل تقاسم المياه بالأوزان، وإعادة توزيع الفائض بعد إشباع قطاع، وكفاية المصدر، والتحقق من المدخلات.
+
+
+اختبارات توازن الخزان اليومية موجودة في \`test_reservoir_balance.py\`. تغطي الوارد والطلب والتخزين والفيض والتبخر والعجز والتحقق من المدخلات.

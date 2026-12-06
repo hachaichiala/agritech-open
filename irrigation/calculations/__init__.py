@@ -275,3 +275,8 @@ from .irrigation_event import (
 from .limited_water_allocation import (
     allocate_limited_irrigation_water,
 )
+
+
+from .reservoir_balance import (
+    simulate_irrigation_reservoir_balance,
+)
