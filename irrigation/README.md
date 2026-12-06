@@ -217,3 +217,18 @@ Thresholds follow FAO Water Quality for Agriculture, Table 24, adapted from Naka
 Use `convert_irrigation_ion_concentration` to convert laboratory ion concentrations between mg/L and meq/L. Supported ions are sodium (Na), potassium (K), calcium (Ca), magnesium (Mg), chloride (Cl), bicarbonate (HCO3), carbonate (CO3), sulfate (SO4), and nitrate (NO3). Set `to_unit="meq_l"` for mg/L to meq/L, or `to_unit="mg_l"` for the reverse conversion.
 
 The conversion uses the ion molar mass divided by its absolute charge. Enter concentration on the named ion basis. For example, a result reported as nitrate-nitrogen (NO3-N) is not the same as mg/L nitrate ion (NO3). Convert the reporting basis before using this function. The utility performs unit conversion only. It does not assess water quality or crop suitability.
+
+
+### Irrigation-water EC temperature correction
+
+Use `correct_irrigation_ec_temperature` to convert an electrical-conductivity reading measured at the sample temperature to a reference temperature, normally 25 °C. The function applies the linear relation:
+
+`EC_ref = EC_measured / (1 + alpha × (T_measured - T_ref))`
+
+The default temperature coefficient is 0.02 per °C, an approximate 2% change per degree. Supply the coefficient documented by the conductivity meter or determined for the sample when available. The output includes the correction factor and the original measurement details.
+
+Do not apply this correction twice when the meter already reports temperature-compensated EC. The linear approximation becomes less reliable as the sample temperature moves farther from the reference temperature. EC values used in irrigation-water salinity screening should be reported at 25 °C.
+
+References:
+- FAO, Wastewater characteristics and effluent quality parameters, electrical conductivity section: https://www.fao.org/4/T0551E/t0551e03.htm
+- ISO 7888:1985, Water quality, determination of electrical conductivity.
