@@ -50,6 +50,30 @@ def test_crop_specific_plan_reports_lr_outside_equation_range():
     )
 
 
+def test_crop_specific_leaching_fraction_avoids_denominator_overflow():
+    result = calculate_crop_specific_drip_leaching_plan(
+        ecw_ds_m=1e308,
+        crops=[{"name": "custom crop", "target_ece_ds_m": 1e308}],
+    )
+    crop = result["crops"][0]
+    assert crop["required_leaching_fraction"] == pytest.approx(0.5)
+    assert crop["required_leaching_percent"] == pytest.approx(50.0)
+    assert crop["screening_status"] == "within_equation_range"
+
+
+def test_crop_specific_leaching_fraction_does_not_divide_outside_valid_range():
+    result = calculate_crop_specific_drip_leaching_plan(
+        ecw_ds_m=1e308,
+        crops=[{"name": "custom crop", "target_ece_ds_m": 1e-300}],
+    )
+    crop = result["crops"][0]
+    assert crop["required_leaching_fraction"] is None
+    assert crop["required_leaching_percent"] is None
+    assert crop["screening_status"] == (
+        "outside_equation_range_requires_alternative_assessment"
+    )
+
+
 @pytest.mark.parametrize("target", [0, 80, 110, True])
 def test_crop_specific_plan_rejects_unsupported_yield_targets(target):
     with pytest.raises(ValueError, match="100, 90, 75, or 50"):
