@@ -280,3 +280,8 @@ from .limited_water_allocation import (
 from .reservoir_balance import (
     simulate_irrigation_reservoir_balance,
 )
+
+
+from .water_meter import (
+    assess_water_meter_accuracy,
+)
