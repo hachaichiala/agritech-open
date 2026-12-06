@@ -223,3 +223,8 @@ from .irrigation_nitrogen import (
 from .drip_clogging import (
     assess_drip_emitter_clogging_potential,
 )
+
+
+from .ion_concentration import (
+    convert_irrigation_ion_concentration,
+)
