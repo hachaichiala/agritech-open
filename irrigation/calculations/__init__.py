@@ -193,6 +193,11 @@ from .water_blending import (
 )
 
 
+from .blend_volume import (
+    calculate_irrigation_blend_volumes,
+)
+
+
 from .component_losses import (
     calculate_component_head_loss,
     calculate_filtration_train_head_loss,
