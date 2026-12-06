@@ -233,3 +233,8 @@ from .ion_concentration import (
 from .ec_temperature import (
     correct_irrigation_ec_temperature,
 )
+
+
+from .field_irrigation import (
+    assess_field_irrigation_application,
+)
