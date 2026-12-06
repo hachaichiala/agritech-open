@@ -245,3 +245,8 @@ from .effective_rainfall import (
     estimate_monthly_effective_rainfall,
     calculate_monthly_irrigation_from_rainfall,
 )
+
+
+from .field_uniformity import (
+    assess_field_distribution_uniformity,
+)

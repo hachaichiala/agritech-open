@@ -20,6 +20,7 @@ The irrigation package provides engineering calculations and an integrated workf
 - Integrated sector-to-pump design workflow, with sequential analysis of multiple independent irrigation sectors.
 - Daily FAO-56 Penman-Monteith reference evapotranspiration (ET₀) from weather observations.
 - Daily crop-water requirement calculation from ET₀, crop coefficient (Kc), planted area, and application efficiency.
+- Field-measured irrigation distribution uniformity using low-quarter DU, Christiansen CU, and coefficient of variation.
 - Monthly effective-rainfall estimation with the USDA-SCS empirical method and monthly irrigation-volume planning.
 - Daily sequential irrigation scheduling from user-supplied water volumes, with runtime and available-hours checks.
 - Filter differential-pressure monitoring against manufacturer maintenance thresholds.
