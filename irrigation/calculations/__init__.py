@@ -228,3 +228,8 @@ from .drip_clogging import (
 from .ion_concentration import (
     convert_irrigation_ion_concentration,
 )
+
+
+from .ec_temperature import (
+    correct_irrigation_ec_temperature,
+)
