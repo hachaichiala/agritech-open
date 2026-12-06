@@ -270,3 +270,8 @@ from .network_flushing import (
 from .irrigation_event import (
     assess_metered_irrigation_event,
 )
+
+
+from .limited_water_allocation import (
+    allocate_limited_irrigation_water,
+)
