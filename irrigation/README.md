@@ -210,3 +210,10 @@ When the laboratory reports nitrate ion (NO3-) in mg/L, convert it to nitrate-N 
 Use `assess_drip_emitter_clogging_potential` to screen measured suspended solids, pH, dissolved solids, manganese, iron, hydrogen sulfide, and bacterial population for physical, chemical, and biological clogging factors. Supply only parameters supported by laboratory or field measurements.
 
 Thresholds follow FAO Water Quality for Agriculture, Table 24, adapted from Nakayama (1982). These values provide preliminary screening, not firm criteria. Factors interact, and the highest individual class is not a combined-risk probability. Confirm the assessment with water analysis and emitter-manufacturer guidance.
+
+
+### Irrigation-water ion concentration units
+
+Use `convert_irrigation_ion_concentration` to convert laboratory ion concentrations between mg/L and meq/L. Supported ions are sodium (Na), potassium (K), calcium (Ca), magnesium (Mg), chloride (Cl), bicarbonate (HCO3), carbonate (CO3), sulfate (SO4), and nitrate (NO3). Set `to_unit="meq_l"` for mg/L to meq/L, or `to_unit="mg_l"` for the reverse conversion.
+
+The conversion uses the ion molar mass divided by its absolute charge. Enter concentration on the named ion basis. For example, a result reported as nitrate-nitrogen (NO3-N) is not the same as mg/L nitrate ion (NO3). Convert the reporting basis before using this function. The utility performs unit conversion only. It does not assess water quality or crop suitability.
