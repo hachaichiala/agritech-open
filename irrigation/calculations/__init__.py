@@ -255,3 +255,8 @@ from .field_uniformity import (
 from .fertigation import (
     calculate_fertigation_injection_rate,
 )
+
+
+from .daily_water_balance import (
+    calculate_daily_root_zone_water_balance,
+)
