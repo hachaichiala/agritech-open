@@ -64,3 +64,6 @@ Network flushing plans use `test_network_flushing.py`. The tests cover mixed pip
 
 
 اختبارات توازن الخزان اليومية موجودة في \`test_reservoir_balance.py\`. تغطي الوارد والطلب والتخزين والفيض والتبخر والعجز والتحقق من المدخلات.
+
+
+اختبارات دقة عداد المياه موجودة في \`test_water_meter.py\`. تشمل حساب الخطأ ومعامل التصحيح وحدود القبول واتجاه خطأ التسجيل والتحقق من المدخلات.
