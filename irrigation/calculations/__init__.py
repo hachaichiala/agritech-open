@@ -181,6 +181,7 @@ from .dripline_flushing import (
 from .filtration import (
     calculate_filter_capacity_requirement,
     assess_filter_pressure_drop,
+    calculate_filter_backwash_water_demand,
 )
 
 

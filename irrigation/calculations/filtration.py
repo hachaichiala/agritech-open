@@ -149,3 +149,79 @@ def assess_filter_pressure_drop(
             "This assessment does not identify the cause of pressure loss or replace filter inspection.",
         ],
     }
+
+
+def calculate_filter_backwash_water_demand(
+    backwash_flow_per_filter_lph,
+    backwash_duration_minutes,
+    number_of_filters,
+    backwash_mode="sequential",
+    cycles_per_day=1,
+    available_makeup_flow_lph=None,
+):
+    """Estimate filter backwash water demand from manufacturer-specified data."""
+    values = (
+        ("Backwash flow per filter", backwash_flow_per_filter_lph),
+        ("Backwash duration", backwash_duration_minutes),
+        ("Cycles per day", cycles_per_day),
+    )
+    for name, value in values:
+        if not _is_finite_number(value) or value <= 0:
+            raise ValueError(f"{name} must be a finite positive number.")
+    if not isinstance(number_of_filters, int) or isinstance(number_of_filters, bool) or number_of_filters <= 0:
+        raise ValueError("Number of filters must be a positive integer.")
+    if backwash_mode not in ("sequential", "simultaneous"):
+        raise ValueError("Backwash mode must be 'sequential' or 'simultaneous'.")
+
+    makeup_flow = None
+    if available_makeup_flow_lph is not None:
+        if not _is_finite_number(available_makeup_flow_lph) or available_makeup_flow_lph <= 0:
+            raise ValueError("Available makeup flow must be finite and positive.")
+        makeup_flow = float(available_makeup_flow_lph)
+
+    per_filter_volume_l = float(backwash_flow_per_filter_lph) * float(backwash_duration_minutes) / 60.0
+    cycle_volume_l = per_filter_volume_l * number_of_filters
+    daily_volume_l = cycle_volume_l * float(cycles_per_day)
+    if backwash_mode == "sequential":
+        peak_flow_lph = float(backwash_flow_per_filter_lph)
+        elapsed_minutes = float(backwash_duration_minutes) * number_of_filters
+    else:
+        peak_flow_lph = float(backwash_flow_per_filter_lph) * number_of_filters
+        elapsed_minutes = float(backwash_duration_minutes)
+
+    outputs = (per_filter_volume_l, cycle_volume_l, daily_volume_l, peak_flow_lph, elapsed_minutes)
+    if not all(math.isfinite(value) for value in outputs):
+        raise ValueError("Backwash demand calculation produced a non-finite result.")
+
+    return {
+        "method": "manufacturer_backwash_flow_and_duration",
+        "inputs": {
+            "backwash_flow_per_filter_lph": float(backwash_flow_per_filter_lph),
+            "backwash_duration_minutes": float(backwash_duration_minutes),
+            "number_of_filters": number_of_filters,
+            "backwash_mode": backwash_mode,
+            "cycles_per_day": float(cycles_per_day),
+            "available_makeup_flow_lph": makeup_flow,
+        },
+        "per_filter": {"backwash_water_volume_l": per_filter_volume_l},
+        "per_cycle": {
+            "total_backwash_water_volume_l": cycle_volume_l,
+            "peak_backwash_flow_lph": peak_flow_lph,
+            "elapsed_backwash_time_minutes": elapsed_minutes,
+        },
+        "daily": {
+            "backwash_water_volume_l": daily_volume_l,
+            "backwash_water_volume_m3": daily_volume_l / 1000.0,
+        },
+        "makeup_supply": None if makeup_flow is None else {
+            "available_makeup_flow_lph": makeup_flow,
+            "estimated_refill_time_minutes": daily_volume_l / makeup_flow * 60.0,
+            "basis": "daily backwash volume divided by available makeup flow",
+        },
+        "limitations": [
+            "Use the filter manufacturer's backwash flow and duration at the actual operating pressure.",
+            "Assumes every filter completes the stated duration on every cycle.",
+            "Does not estimate backwash trigger frequency, waste-water treatment, or storage losses.",
+            "The makeup refill estimate assumes a constant available flow and does not model concurrent irrigation demand.",
+        ],
+    }
