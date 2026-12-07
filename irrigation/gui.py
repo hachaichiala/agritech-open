@@ -1,4 +1,4 @@
-"""Optional Streamlit dashboard for integrated drip-irrigation planning.
+"""Optional Streamlit dashboard for AgriTech Open irrigation workflows.
 
 Install with: python -m pip install -e ".[gui]"
 Run with: streamlit run irrigation/gui.py
@@ -7,18 +7,30 @@ Run with: streamlit run irrigation/gui.py
 import json
 from pathlib import Path
 
-from .__main__ import _run_complete_plan
+from .__main__ import _run_complete_plan, _run_network, _run_network_pump
 from .calculations.complete_plan_report import build_complete_plan_report
 
 
-_EXAMPLE_PATH = Path(__file__).resolve().parent.parent / "examples" / "complete_irrigation_plan.json"
+_EXAMPLES = {
+    "complete-plan": "complete_irrigation_plan.json",
+    "network": "branched_network.json",
+    "network-pump": "branched_network_pump.json",
+}
+_RUNNERS = {
+    "complete-plan": _run_complete_plan,
+    "network": _run_network,
+    "network-pump": _run_network_pump,
+}
+_EXAMPLE_DIRECTORY = Path(__file__).resolve().parent.parent / "examples"
 
 _LABELS = {
     "ar": {
         "title": "AgriTech Open | تخطيط الري",
-        "intro": "واجهة أولية لتصميم القطاعات الهيدروليكية وجدولة الري وإعداد التقرير الفني.",
+        "intro": "واجهة لتصميم القطاعات الهيدروليكية وتحليل الشبكات والمضخات وإعداد تقارير الري.",
         "language": "لغة التقرير",
-        "input": "مدخلات خطة الري بصيغة JSON",
+        "workflow": "سير العمل",
+        "workflows": {"complete-plan": "التصميم والجدولة المتكاملة", "network": "تحليل شبكة الأنابيب المتفرعة", "network-pump": "تحليل الشبكة ونقطة تشغيل المضخة"},
+        "input": "مدخلات التحليل بصيغة JSON",
         "run": "تنفيذ التحليل",
         "result": "نتائج التحليل",
         "report": "التقرير الفني",
@@ -35,9 +47,11 @@ _LABELS = {
     },
     "fr": {
         "title": "AgriTech Open | Planification de l’irrigation",
-        "intro": "Interface initiale pour concevoir les secteurs hydrauliques, planifier l’irrigation et produire un rapport.",
+        "intro": "Interface de conception des secteurs, d’analyse des réseaux et pompes, et de génération des rapports.",
         "language": "Langue du rapport",
-        "input": "Données du plan d’irrigation au format JSON",
+        "workflow": "Flux de travail",
+        "workflows": {"complete-plan": "Conception et planification intégrées", "network": "Analyse du réseau ramifié", "network-pump": "Réseau et point de fonctionnement de la pompe"},
+        "input": "Données d’analyse au format JSON",
         "run": "Exécuter l’analyse",
         "result": "Résultats de l’analyse",
         "report": "Rapport technique",
@@ -54,9 +68,11 @@ _LABELS = {
     },
     "en": {
         "title": "AgriTech Open | Irrigation planning",
-        "intro": "Initial interface for hydraulic sector design, irrigation scheduling, and technical reporting.",
+        "intro": "Interface for hydraulic sector design, branched-network and pump analysis, and irrigation reporting.",
         "language": "Report language",
-        "input": "Irrigation plan input (JSON)",
+        "workflow": "Workflow",
+        "workflows": {"complete-plan": "Integrated design and scheduling", "network": "Branched pipe network analysis", "network-pump": "Network and pump operating point"},
+        "input": "Analysis input (JSON)",
         "run": "Run analysis",
         "result": "Analysis results",
         "report": "Technical report",
@@ -74,18 +90,32 @@ _LABELS = {
 }
 
 
-def load_example_payload():
-    """Load the repository's maintained complete-plan example."""
-    return json.loads(_EXAMPLE_PATH.read_text(encoding="utf-8"))
+def load_example_payload(workflow="complete-plan"):
+    """Load a maintained example for a supported dashboard workflow."""
+    if workflow not in _EXAMPLES:
+        raise ValueError(f"Unsupported dashboard workflow: {workflow}")
+    path = _EXAMPLE_DIRECTORY / _EXAMPLES[workflow]
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def run_workflow(payload, workflow="complete-plan", language="ar"):
+    """Run an existing calculation workflow without duplicating its formulas."""
+    if not isinstance(payload, dict):
+        raise ValueError("Workflow input must be a JSON object.")
+    if workflow not in _RUNNERS:
+        raise ValueError(f"Unsupported dashboard workflow: {workflow}")
+    result = _RUNNERS[workflow](payload)
+    report = (
+        build_complete_plan_report(result, language=language)
+        if workflow == "complete-plan"
+        else None
+    )
+    return {"result": result, "report": report, "workflow": workflow}
 
 
 def run_complete_plan(payload, language="ar"):
-    """Run the existing calculation workflow and summarize its unchanged results."""
-    if not isinstance(payload, dict):
-        raise ValueError("Complete-plan input must be a JSON object.")
-    result = _run_complete_plan(payload)
-    report = build_complete_plan_report(result, language=language)
-    return {"result": result, "report": report}
+    """Backward-compatible adapter for the integrated complete-plan workflow."""
+    return run_workflow(payload, workflow="complete-plan", language=language)
 
 
 def main():
@@ -104,26 +134,33 @@ def main():
     st.title(labels["title"])
     st.write(labels["intro"])
 
-    if "complete_plan_json" not in st.session_state:
-        st.session_state.complete_plan_json = json.dumps(
-            load_example_payload(), ensure_ascii=False, indent=2
+    workflow = st.sidebar.selectbox(
+        labels["workflow"],
+        options=tuple(_RUNNERS),
+        format_func=lambda value: labels["workflows"][value],
+        key="selected_workflow",
+    )
+    if st.session_state.get("loaded_workflow") != workflow:
+        st.session_state.workflow_input_json = json.dumps(
+            load_example_payload(workflow), ensure_ascii=False, indent=2
         )
+        st.session_state.loaded_workflow = workflow
 
     if st.button(labels["example"]):
-        st.session_state.complete_plan_json = json.dumps(
-            load_example_payload(), ensure_ascii=False, indent=2
+        st.session_state.workflow_input_json = json.dumps(
+            load_example_payload(workflow), ensure_ascii=False, indent=2
         )
 
     source = st.text_area(
         labels["input"],
-        key="complete_plan_json",
+        key="workflow_input_json",
         height=520,
     )
 
     if st.button(labels["run"], type="primary"):
         try:
             payload = json.loads(source)
-            output = run_complete_plan(payload, language=language)
+            output = run_workflow(payload, workflow=workflow, language=language)
         except (json.JSONDecodeError, OSError, TypeError, ValueError) as exc:
             st.error(f"{labels['error']}: {exc}")
             return
@@ -131,37 +168,37 @@ def main():
         result = output["result"]
         report = output["report"]
         st.success(labels["success"])
-        left, right = st.columns(2)
-        left.metric(labels["status"], str(report["overall_hydraulic_status"] or "n/a"))
-        right.metric(labels["sectors"], report["sector_count"])
 
-        warnings = report.get("warnings") or []
-        if warnings:
-            st.subheader(labels["warnings"])
-            for warning in warnings:
-                st.warning(warning)
+        if report is not None:
+            left, right = st.columns(2)
+            left.metric(labels["status"], str(report["overall_hydraulic_status"] or "n/a"))
+            right.metric(labels["sectors"], report["sector_count"])
+            warnings = report.get("warnings") or []
+            if warnings:
+                st.subheader(labels["warnings"])
+                for warning in warnings:
+                    st.warning(warning)
+            st.subheader(labels["report"])
+            st.markdown(report["markdown"])
+            st.download_button(
+                labels["html"],
+                data=report["html"],
+                file_name=f"agritech-complete-plan-{language}.html",
+                mime="text/html",
+            )
+            st.download_button(
+                labels["markdown"],
+                data=report["markdown"],
+                file_name=f"agritech-complete-plan-{language}.md",
+                mime="text/markdown",
+            )
 
         st.subheader(labels["result"])
         st.json(result, expanded=False)
-        st.subheader(labels["report"])
-        st.markdown(report["markdown"])
-
-        st.download_button(
-            labels["html"],
-            data=report["html"],
-            file_name=f"agritech-complete-plan-{language}.html",
-            mime="text/html",
-        )
-        st.download_button(
-            labels["markdown"],
-            data=report["markdown"],
-            file_name=f"agritech-complete-plan-{language}.md",
-            mime="text/markdown",
-        )
         st.download_button(
             labels["json"],
             data=json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False),
-            file_name="agritech-complete-plan-result.json",
+            file_name=f"agritech-{workflow}-result.json",
             mime="application/json",
         )
 
