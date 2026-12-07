@@ -407,6 +407,85 @@ def calculate_root_zone_average_vwc(sensor_readings, root_depth_m):
     }
 
 
+
+def calculate_volume_weighted_root_zone_vwc(
+    sensor_readings,
+    effective_root_zone_volume_m3,
+):
+    """
+    Estimate representative VWC from spatial sensor control volumes.
+
+    Each reading must represent a distinct, non-overlapping portion of the
+    effective wetted root-zone volume. The caller supplies each represented
+    volume; the function does not infer geometry from sensor spacing.
+    """
+    root_volume = _positive_finite(
+        effective_root_zone_volume_m3, "Effective root-zone volume"
+    )
+    if not isinstance(sensor_readings, (list, tuple)) or not sensor_readings:
+        raise ValueError("Spatial sensor readings must be a non-empty list or tuple.")
+
+    weighted_water = 0.0
+    represented_volume = 0.0
+    normalized_readings = []
+    for index, reading in enumerate(sensor_readings):
+        if not isinstance(reading, dict):
+            raise ValueError(f"Spatial sensor reading {index} must be a mapping.")
+        required = {"measured_vwc", "represented_volume_m3", "position"}
+        if not required.issubset(reading):
+            raise ValueError(
+                f"Spatial sensor reading {index} must include measured_vwc, "
+                "represented_volume_m3, and position."
+            )
+        vwc = _positive_finite(
+            reading["measured_vwc"],
+            f"Spatial sensor reading {index} VWC",
+            allow_zero=True,
+        )
+        if vwc > 1:
+            raise ValueError(f"Spatial sensor reading {index} VWC must not exceed 1.")
+        volume = _positive_finite(
+            reading["represented_volume_m3"],
+            f"Spatial sensor reading {index} represented volume",
+        )
+        position = reading["position"]
+        if not isinstance(position, str) or not position.strip():
+            raise ValueError(
+                f"Spatial sensor reading {index} position must be a non-empty string."
+            )
+        weighted_water += vwc * volume
+        represented_volume += volume
+        normalized_readings.append({
+            "position": position.strip(),
+            "measured_vwc": vwc,
+            "represented_volume_m3": volume,
+        })
+
+    tolerance = max(1e-9, root_volume * 1e-6)
+    if not math.isclose(
+        represented_volume, root_volume, rel_tol=0.0, abs_tol=tolerance
+    ):
+        raise ValueError(
+            "Sensor represented volumes must sum to the effective root-zone volume "
+            "within 1e-6 relative tolerance. Check field geometry separately for gaps or overlap."
+        )
+
+    return {
+        "method": "volume_weighted_spatial_root_zone_vwc",
+        "effective_root_zone_volume_m3": root_volume,
+        "represented_volume_m3": represented_volume,
+        "measured_root_zone_average_vwc": weighted_water / represented_volume,
+        "sensor_control_volumes": normalized_readings,
+        "limitations": [
+            "Each sensor value must represent the average VWC of its assigned three-dimensional control volume.",
+            "Control volumes must be distinct and non-overlapping and together cover the effective root-zone volume.",
+            "The effective wetted root-zone geometry and sensor representativeness require field assessment.",
+            "Do not infer represented volumes from sensor spacing alone.",
+            "A spatial average can conceal local wet or dry zones; review individual readings before sector-wide irrigation decisions.",
+        ],
+    }
+
+
 def plan_irrigation_from_sensor_layers(
     sensor_readings,
     field_capacity_vwc,

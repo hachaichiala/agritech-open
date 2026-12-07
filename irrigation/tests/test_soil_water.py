@@ -472,3 +472,67 @@ def test_sensor_layer_plan_flags_local_wet_and_dry_layers_hidden_by_average():
     assert result["sensor_aggregation"]["spatial_review_required"] is True
     assert result["decision"]["status"] == "irrigate"
     assert any("conceal locally wet or dry layers" in limitation for limitation in result["sensor_aggregation"]["limitations"])
+
+
+def test_spatial_root_zone_vwc_uses_represented_volume_weights():
+    from irrigation.calculations import calculate_volume_weighted_root_zone_vwc
+
+    result = calculate_volume_weighted_root_zone_vwc(
+        sensor_readings=[
+            {
+                "position": "near_emitter_upper_root_zone",
+                "measured_vwc": 0.30,
+                "represented_volume_m3": 0.02,
+            },
+            {
+                "position": "between_emitters_lower_root_zone",
+                "measured_vwc": 0.18,
+                "represented_volume_m3": 0.08,
+            },
+        ],
+        effective_root_zone_volume_m3=0.10,
+    )
+
+    assert result["measured_root_zone_average_vwc"] == pytest.approx(0.204)
+    assert result["represented_volume_m3"] == pytest.approx(0.10)
+    assert len(result["sensor_control_volumes"]) == 2
+
+
+@pytest.mark.parametrize(
+    "readings, root_volume, message",
+    [
+        ([], 0.1, "non-empty"),
+        (
+            [{"position": "near emitter", "measured_vwc": 0.2, "represented_volume_m3": 0.05}],
+            0.1,
+            "sum to the effective root-zone volume",
+        ),
+        (
+            [{"position": "near emitter", "measured_vwc": 0.2, "represented_volume_m3": 0.11}],
+            0.1,
+            "sum to the effective root-zone volume",
+        ),
+        (
+            [{"position": "near emitter", "measured_vwc": 1.1, "represented_volume_m3": 0.1}],
+            0.1,
+            "must not exceed 1",
+        ),
+        (
+            [{"position": "", "measured_vwc": 0.2, "represented_volume_m3": 0.1}],
+            0.1,
+            "position must be a non-empty string",
+        ),
+        (
+            [{"position": "near emitter", "measured_vwc": 0.2, "represented_volume_m3": 0}],
+            0.1,
+            "represented volume",
+        ),
+    ],
+)
+def test_spatial_root_zone_vwc_rejects_invalid_control_volumes(
+    readings, root_volume, message
+):
+    from irrigation.calculations import calculate_volume_weighted_root_zone_vwc
+
+    with pytest.raises(ValueError, match=message):
+        calculate_volume_weighted_root_zone_vwc(readings, root_volume)
