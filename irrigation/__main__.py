@@ -37,6 +37,7 @@ from .calculations import (
     calculate_irrigation_water_quality,
     calculate_crop_specific_drip_leaching_plan,
     map_soil_moisture_assessments_to_sector_decisions,
+    assess_drip_wetted_root_zone,
 )
 
 
@@ -408,6 +409,7 @@ def _run_complete_plan(payload):
         "soil_moisture_assessments_by_sector",
         "salinity_parameters",
         "water_quality_parameters",
+        "drip_wetted_root_zone_parameters",
     }
     unknown = set(payload) - allowed
     if unknown:
@@ -436,6 +438,54 @@ def _run_complete_plan(payload):
         soil_water_plan=soil_water_plan,
         irrigation_calendar=irrigation_calendar,
     )
+
+    drip_wetted_root_zone_assessment = None
+    if "drip_wetted_root_zone_parameters" in payload:
+        wetted_parameters = payload["drip_wetted_root_zone_parameters"]
+        if not isinstance(wetted_parameters, dict):
+            raise ValueError("drip_wetted_root_zone_parameters must be a JSON object.")
+        wetted_required = {
+            "total_represented_field_area_m2",
+            "wetted_fraction",
+            "effective_wetted_root_zone_volume_m3",
+            "sensor_readings",
+            "field_capacity_vwc",
+            "wilting_point_vwc",
+        }
+        missing_wetted = sorted(wetted_required - set(wetted_parameters))
+        if missing_wetted:
+            raise ValueError(
+                "Missing required drip_wetted_root_zone_parameters fields: "
+                + ", ".join(missing_wetted)
+            )
+        unknown_wetted = set(wetted_parameters) - wetted_required
+        if unknown_wetted:
+            raise ValueError(
+                "Unknown drip_wetted_root_zone_parameters fields: "
+                + ", ".join(sorted(unknown_wetted))
+            )
+        drip_wetted_root_zone_assessment = assess_drip_wetted_root_zone(
+            **wetted_parameters
+        )
+        geometry = drip_wetted_root_zone_assessment["geometry"]
+        spatial = drip_wetted_root_zone_assessment["spatial_sensor_assessment"]
+        decision_summary["drip_wetted_root_zone_assessment"] = {
+            "status": "diagnostic_only",
+            "irrigation_decision": "not_assessed",
+            "estimated_wetted_ground_area_m2": geometry[
+                "estimated_wetted_ground_area_m2"
+            ],
+            "effective_wetted_root_zone_volume_m3": geometry[
+                "effective_wetted_root_zone_volume_m3"
+            ],
+            "implied_mean_wetted_root_zone_depth_m": geometry[
+                "implied_mean_wetted_root_zone_depth_m"
+            ],
+            "average_condition": spatial["average_condition"],
+            "has_local_wet_zone": spatial["has_local_wet_zone"],
+            "has_local_dry_zone": spatial["has_local_dry_zone"],
+            "spatial_review_required": spatial["spatial_review_required"],
+        }
 
     salinity_plan = None
     if "salinity_parameters" in payload:
@@ -708,6 +758,7 @@ def _run_complete_plan(payload):
         "salinity_plan": salinity_plan,
         "soil_water_salinity_reconciliation": reconciliation if salinity_plan is not None else None,
         "water_quality_assessment": water_quality_assessment,
+        "drip_wetted_root_zone_assessment": drip_wetted_root_zone_assessment,
     }
 
 def _run_network(payload):
