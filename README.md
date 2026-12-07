@@ -329,6 +329,11 @@ Use the returned `measured_root_zone_average_vwc` as the measured VWC input to t
 
 Use `plan_irrigation_from_sensor_layers` to calculate a layer-thickness-weighted root-zone VWC average and pass it directly into the FAO-56 trigger and irrigation-volume calculation. The helper returns both the sensor aggregation details and the irrigation assessment. Sensor layer assignments still require field knowledge and calibration. The aggregation output also reports each layer's moisture condition and sets `spatial_review_required` when any layer is above field capacity or at/below wilting point. A normal root-zone average does not remove the need to inspect these local differences.
 
+### Spatial Sensor Assessment in a Localized Wetted Root Zone
+
+Use `assess_spatial_root_zone_sensor_distribution` to compare each sensor control volume with field capacity (FC) and wilting point (WP). The function reports local wet and dry zones, their volume-weighted mean, and whether spatial review is required. This is diagnostic only and returns `irrigation_decision: not_assessed`. Do not use a wetted-zone average in a field-area ET schedule without a separately validated relationship between wetted fraction, root uptake, and the field-area water balance. Define non-overlapping control volumes from field observations. Sensor spacing alone does not establish represented volume.
+
+
 
 ## Sensor-informed Irrigation Calendar
 

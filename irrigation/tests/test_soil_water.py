@@ -536,3 +536,60 @@ def test_spatial_root_zone_vwc_rejects_invalid_control_volumes(
 
     with pytest.raises(ValueError, match=message):
         calculate_volume_weighted_root_zone_vwc(readings, root_volume)
+
+
+def test_spatial_sensor_assessment_flags_local_wet_and_dry_zones():
+    from irrigation.calculations import assess_spatial_root_zone_sensor_distribution
+
+    result = assess_spatial_root_zone_sensor_distribution(
+        sensor_readings=[
+            {"position": "near_emitter", "measured_vwc": 0.36, "represented_volume_m3": 0.02},
+            {"position": "outer_root_zone", "measured_vwc": 0.12, "represented_volume_m3": 0.08},
+        ],
+        effective_root_zone_volume_m3=0.10,
+        field_capacity_vwc=0.30,
+        wilting_point_vwc=0.15,
+    )
+
+    assert result["measured_root_zone_average_vwc"] == pytest.approx(0.168)
+    assert result["average_condition"] == "within_available_water"
+    assert result["has_local_wet_zone"] is True
+    assert result["has_local_dry_zone"] is True
+    assert result["spatial_review_required"] is True
+    assert result["irrigation_decision"] == "not_assessed"
+    assert [x["condition"] for x in result["sensor_control_volumes"]] == [
+        "above_field_capacity", "at_or_below_wilting_point"
+    ]
+
+
+def test_spatial_sensor_assessment_accepts_uniform_available_zone():
+    from irrigation.calculations import assess_spatial_root_zone_sensor_distribution
+
+    result = assess_spatial_root_zone_sensor_distribution(
+        sensor_readings=[
+            {"position": "near_emitter", "measured_vwc": 0.24, "represented_volume_m3": 0.04},
+            {"position": "outer_root_zone", "measured_vwc": 0.22, "represented_volume_m3": 0.06},
+        ],
+        effective_root_zone_volume_m3=0.10,
+        field_capacity_vwc=0.30,
+        wilting_point_vwc=0.15,
+    )
+
+    assert result["average_condition"] == "within_available_water"
+    assert result["spatial_review_required"] is False
+    assert result["has_local_wet_zone"] is False
+    assert result["has_local_dry_zone"] is False
+
+
+def test_spatial_sensor_assessment_rejects_invalid_soil_water_limits():
+    from irrigation.calculations import assess_spatial_root_zone_sensor_distribution
+
+    with pytest.raises(ValueError, match="wilting point < field capacity"):
+        assess_spatial_root_zone_sensor_distribution(
+            sensor_readings=[
+                {"position": "near_emitter", "measured_vwc": 0.24, "represented_volume_m3": 0.10},
+            ],
+            effective_root_zone_volume_m3=0.10,
+            field_capacity_vwc=0.15,
+            wilting_point_vwc=0.30,
+        )
