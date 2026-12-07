@@ -154,3 +154,17 @@ def test_pipe_diameter_report_supports_arabic_french_and_english(language, expec
 def test_pipe_diameter_report_rejects_unsupported_language():
     with pytest.raises(ValueError, match="language must be one of"):
         build_pipe_diameter_report(_decision(), language="es")
+
+def test_pipe_diameter_report_generates_printable_html_in_selected_language():
+    report = build_pipe_diameter_report(_decision(), language="fr")
+    assert report["html"].startswith("<!doctype html>")
+    assert 'lang="fr" dir="ltr"' in report["html"]
+    assert "Recommandation" in report["html"]
+
+
+def test_pipe_diameter_report_html_escapes_user_supplied_notes():
+    data = _decision()
+    data["decision_notes"] = ["<script>alert(1)</script>"]
+    report = build_pipe_diameter_report(data)
+    assert "<script>alert(1)</script>" not in report["html"]
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in report["html"]
