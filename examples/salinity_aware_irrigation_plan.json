@@ -1,0 +1,35 @@
+{
+  "sector_design": {
+    "sectors": [
+      {
+        "name": "orchard",
+        "analysis": {
+          "design_duty": {
+            "sector_design_flow_lph": 2000.0
+          }
+        }
+      }
+    ]
+  },
+  "crops_by_sector": {
+    "orchard": [
+      {
+        "name": "برتقال",
+        "kc": 1.0,
+        "area_m2": 100.0
+      },
+      {
+        "name": "tomate",
+        "kc": 1.1,
+        "area_m2": 50.0
+      }
+    ]
+  },
+  "et0_mm_day": 5.0,
+  "irrigation_water_ec_ds_m": 1.2,
+  "available_runtime_hours_per_day": 4.0,
+  "application_efficiency_percent": 90.0,
+  "effective_rainfall_mm_day": 0.0,
+  "crop_specific_thresholds": true,
+  "target_yield_percent": 90
+}
