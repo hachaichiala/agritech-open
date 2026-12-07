@@ -495,3 +495,14 @@ streamlit run irrigation/gui.py
 ```
 
 Le tableau de bord prend en charge la conception d’un secteur, le plan intégré, les réseaux ramifiés, le couplage réseau-pompe, la qualité de l’eau, le lessivage par culture et le bilan hydrique du sol. Il réutilise le moteur existant et exporte les résultats JSON, ainsi que les rapports HTML et Markdown du plan intégré.
+
+
+## Guided soil-water dashboard form
+
+The optional Streamlit dashboard provides an editable multi-sector form for the
+`soil-water-plan` workflow. Each row maps to the existing sector flow and soil
+water schema: field capacity, wilting point, root depth, depletion fraction,
+crop ETc, irrigated area, and application efficiency. The form also sets daily
+runtime availability and the planning horizon. Add or remove sector rows in the
+table. The calculation engine and irrigation-calendar logic remain the source
+of all calculated results.
