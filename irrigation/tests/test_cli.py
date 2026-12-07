@@ -1424,7 +1424,7 @@ def test_complete_plan_validates_depth_resolved_wetted_root_zone_parameters(
 
 
 
-def test_complete_plan_report_cli_returns_markdown_and_json(monkeypatch, capsys):
+def test_complete_plan_report_cli_returns_markdown_and_json(monkeypatch, capsys, tmp_path):
     monkeypatch.setattr(
         irrigation_cli,
         "build_complete_plan_report",
@@ -1432,6 +1432,7 @@ def test_complete_plan_report_cli_returns_markdown_and_json(monkeypatch, capsys)
             "title": "Integrated Irrigation Technical Report",
             "markdown": "# تقرير فني متكامل",
             "json": '{"sector_count": 1}',
+            "html": "<!doctype html><html lang='ar' dir='rtl'></html>",
         },
     )
     monkeypatch.setattr(
@@ -1440,7 +1441,12 @@ def test_complete_plan_report_cli_returns_markdown_and_json(monkeypatch, capsys)
         lambda source: {"sector_design": {}, "soil_water_plan": {},
                         "irrigation_calendar": {}, "decision_summary": {}},
     )
-    assert irrigation_cli.main(["complete-plan-report", "complete-result.json"]) == 0
+    html_path = tmp_path / "technical-report.html"
+    assert irrigation_cli.main([
+        "complete-plan-report", "complete-result.json",
+        "--html-output", str(html_path),
+    ]) == 0
+    assert html_path.read_text(encoding="utf-8").startswith("<!doctype html>")
     output = capsys.readouterr().out
     assert '"markdown": "# تقرير فني متكامل"' in output
     assert '"json": "{\\\"sector_count\\\": 1}"' in output
