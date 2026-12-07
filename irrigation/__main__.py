@@ -1,6 +1,7 @@
 """Command-line entry point for AgriTech Open irrigation workflows."""
 
 import argparse
+import math
 
 from . import calculations as calculation_api
 import json
@@ -405,6 +406,7 @@ def _run_complete_plan(payload):
         "sensor_based_sector_decisions",
         "soil_moisture_assessments_by_sector",
         "salinity_parameters",
+        "water_quality_parameters",
     }
     unknown = set(payload) - allowed
     if unknown:
@@ -506,6 +508,65 @@ def _run_complete_plan(payload):
                 "Salinity-adjusted daily irrigation demand exceeds available runtime."
             )
 
+    water_quality_assessment = None
+    if "water_quality_parameters" in payload:
+        water_quality_parameters = payload["water_quality_parameters"]
+        if not isinstance(water_quality_parameters, dict):
+            raise ValueError("water_quality_parameters must be a JSON object.")
+        water_quality_required = {"ecw_ds_m"}
+        missing_water_quality = sorted(water_quality_required - set(water_quality_parameters))
+        if missing_water_quality:
+            raise ValueError(
+                "Missing required water_quality_parameters fields: "
+                + ", ".join(missing_water_quality)
+            )
+        water_quality_allowed = water_quality_required | {
+            "sodium_meq_l",
+            "calcium_meq_l",
+            "magnesium_meq_l",
+            "chloride_meq_l",
+            "boron_mg_l",
+            "irrigation_method",
+        }
+        unknown_water_quality = set(water_quality_parameters) - water_quality_allowed
+        if unknown_water_quality:
+            raise ValueError(
+                "Unknown water_quality_parameters fields: "
+                + ", ".join(sorted(unknown_water_quality))
+            )
+        water_quality_inputs = dict(water_quality_parameters)
+        # complete-plan describes a drip system, so do not apply surface or
+        # sprinkler infiltration/toxicity thresholds by default.
+        water_quality_inputs.setdefault("irrigation_method", "drip")
+        water_quality_assessment = calculate_irrigation_water_quality(
+            **water_quality_inputs
+        )
+        if "salinity_parameters" in payload:
+            salinity_ecw = payload["salinity_parameters"]["irrigation_water_ec_ds_m"]
+            quality_ecw = water_quality_assessment["ecw_ds_m_at_25_c"]
+            if not math.isclose(float(salinity_ecw), quality_ecw, rel_tol=1e-9, abs_tol=1e-12):
+                raise ValueError(
+                    "water_quality_parameters.ecw_ds_m must match "
+                    "salinity_parameters.irrigation_water_ec_ds_m."
+                )
+        decision_summary["water_quality_assessment"] = {
+            "salinity_restriction": water_quality_assessment["salinity_restriction"],
+            "sar": water_quality_assessment["sar"],
+            "infiltration_restriction": water_quality_assessment["infiltration_restriction"],
+            "infiltration_assessment_basis": water_quality_assessment[
+                "infiltration_assessment_basis"
+            ],
+            "specific_ion_toxicity": water_quality_assessment["specific_ion_toxicity"],
+        }
+        if water_quality_assessment["salinity_restriction"] != "none":
+            decision_summary.setdefault("warnings", []).append(
+                "Irrigation-water ECw has a salinity restriction under the general FAO screening."
+            )
+        if water_quality_assessment["sar"] is None:
+            decision_summary.setdefault("warnings", []).append(
+                "Water infiltration hazard was not assessed because complete sodium, calcium, and magnesium data were not supplied."
+            )
+
     network_pump_analysis = None
     if "network_pump_parameters" in payload:
         network_pump_parameters = payload["network_pump_parameters"]
@@ -603,6 +664,7 @@ def _run_complete_plan(payload):
         "decision_summary": decision_summary,
         "network_pump_analysis": network_pump_analysis,
         "salinity_plan": salinity_plan,
+        "water_quality_assessment": water_quality_assessment,
     }
 
 def _run_network(payload):
