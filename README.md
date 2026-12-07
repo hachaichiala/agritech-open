@@ -472,7 +472,7 @@ python -m pip install -e ".[gui]"
 streamlit run irrigation/gui.py
 ```
 
-The initial dashboard accepts the same JSON structure as `complete-plan`, loads `examples/complete_irrigation_plan.json` as a starting point, displays the calculation result and warnings, and exports HTML, Markdown, and JSON. Report language options are Arabic, French, and English. The dashboard calls the existing calculation and reporting functions. It does not implement separate hydraulic formulas.
+The dashboard supports `complete-plan`, `network`, and `network-pump`. It loads the matching maintained example JSON for each workflow. The integrated complete-plan workflow displays its technical report and warnings, and exports HTML, Markdown, and JSON. Network workflows display and export their calculation results as JSON. Report language options are Arabic, French, and English. The dashboard calls the existing calculation and reporting functions. It does not implement separate hydraulic formulas.
 
 ### واجهة الاستخدام الرسومية الاختيارية
 
@@ -483,7 +483,7 @@ python -m pip install -e ".[gui]"
 streamlit run irrigation/gui.py
 ```
 
-تستخدم الواجهة مدخلات complete-plan نفسها، وتعرض النتائج والتنبيهات، وتصدر التقارير بصيغ HTML وMarkdown وJSON. تبقى Streamlit اعتماداً اختيارياً ولا تدخل ضمن متطلبات المحرك الأساسية.
+تدعم الواجهة التصميم والجدولة المتكاملة، وتحليل الشبكات المتفرعة، وربط الشبكة بنقطة تشغيل المضخة. تعرض النتائج وتتيح تصدير JSON، كما تصدر تقرير HTML وMarkdown للخطة المتكاملة. تبقى Streamlit اعتماداً اختيارياً ولا تدخل ضمن متطلبات المحرك الأساسية.
 
 ### Interface graphique facultative
 
@@ -494,4 +494,4 @@ python -m pip install -e ".[gui]"
 streamlit run irrigation/gui.py
 ```
 
-Le tableau de bord réutilise le moteur de calcul existant et exporte les résultats en HTML, Markdown et JSON.
+Le tableau de bord prend en charge le plan intégré, l’analyse des réseaux ramifiés et le couplage réseau-pompe. Il réutilise le moteur existant et exporte les résultats JSON, ainsi que les rapports HTML et Markdown du plan intégré.
