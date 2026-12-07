@@ -7,7 +7,7 @@ Run with: streamlit run irrigation/gui.py
 import json
 from pathlib import Path
 
-from .__main__ import _run_complete_plan, _run_network, _run_network_pump
+from .__main__ import (\n    _run_complete_plan,\n    _run_network,\n    _run_network_pump,\n    _run_crop_salinity_plan,\n    _run_water_quality,\n    _run_soil_water_plan,\n)
 from .calculations.complete_plan_report import build_complete_plan_report
 
 
@@ -29,7 +29,7 @@ _LABELS = {
         "intro": "واجهة لتصميم القطاعات الهيدروليكية وتحليل الشبكات والمضخات وإعداد تقارير الري.",
         "language": "لغة التقرير",
         "workflow": "سير العمل",
-        "workflows": {"complete-plan": "التصميم والجدولة المتكاملة", "network": "تحليل شبكة الأنابيب المتفرعة", "network-pump": "تحليل الشبكة ونقطة تشغيل المضخة"},
+        "workflows": {"complete-plan": "التصميم والجدولة المتكاملة", "network": "تحليل شبكة الأنابيب المتفرعة", "network-pump": "تحليل الشبكة ونقطة تشغيل المضخة", "crop-salinity-plan": "احتياجات الغسيل حسب المحصول", "water-quality": "تقييم جودة مياه الري", "soil-water-plan": "خطة مياه التربة والجدولة"},
         "input": "مدخلات التحليل بصيغة JSON",
         "run": "تنفيذ التحليل",
         "result": "نتائج التحليل",
@@ -50,7 +50,7 @@ _LABELS = {
         "intro": "Interface de conception des secteurs, d’analyse des réseaux et pompes, et de génération des rapports.",
         "language": "Langue du rapport",
         "workflow": "Flux de travail",
-        "workflows": {"complete-plan": "Conception et planification intégrées", "network": "Analyse du réseau ramifié", "network-pump": "Réseau et point de fonctionnement de la pompe"},
+        "workflows": {"complete-plan": "Conception et planification intégrées", "network": "Analyse du réseau ramifié", "network-pump": "Réseau et point de fonctionnement de la pompe", "crop-salinity-plan": "Besoins de lessivage par culture", "water-quality": "Qualité de l’eau d’irrigation", "soil-water-plan": "Plan hydrique du sol et calendrier"},
         "input": "Données d’analyse au format JSON",
         "run": "Exécuter l’analyse",
         "result": "Résultats de l’analyse",
@@ -71,7 +71,7 @@ _LABELS = {
         "intro": "Interface for hydraulic sector design, branched-network and pump analysis, and irrigation reporting.",
         "language": "Report language",
         "workflow": "Workflow",
-        "workflows": {"complete-plan": "Integrated design and scheduling", "network": "Branched pipe network analysis", "network-pump": "Network and pump operating point"},
+        "workflows": {"complete-plan": "Integrated design and scheduling", "network": "Branched pipe network analysis", "network-pump": "Network and pump operating point", "crop-salinity-plan": "Crop-specific leaching plan", "water-quality": "Irrigation water quality", "soil-water-plan": "Soil-water plan and schedule"},
         "input": "Analysis input (JSON)",
         "run": "Run analysis",
         "result": "Analysis results",
