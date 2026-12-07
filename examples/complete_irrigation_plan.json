@@ -100,5 +100,13 @@
     "effective_rainfall_mm_day": 0,
     "crop_specific_thresholds": true,
     "target_yield_percent": 90
+  },
+  "water_quality_parameters": {
+    "ecw_ds_m": 1.2,
+    "sodium_meq_l": 8,
+    "calcium_meq_l": 2,
+    "magnesium_meq_l": 2,
+    "chloride_meq_l": 6,
+    "boron_mg_l": 0.5
   }
 }
