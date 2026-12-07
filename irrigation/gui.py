@@ -105,6 +105,14 @@ _LABELS = {
         "upstream_diameter": "قطر أنبوب التغذية الداخلي (م)",
         "apply_form": "تطبيق المدخلات على JSON",
         "pump_curve_note": "يستعمل النموذج منحنيات المضخة الموجودة في المثال. استبدلها بمنحنى المصنع قبل اعتماد النتائج.",
+        "sw_title": "مدخلات خطة مياه التربة متعددة القطاعات",
+        "sw_note": "عدّل بيانات كل قطاع. السعة الحقلية ونقطة الذبول محتوى مائي حجمي m³/m³، وETc بالملم/يوم.",
+        "sw_name": "اسم القطاع", "sw_flow": "التصريف (لتر/ساعة)",
+        "sw_fc": "السعة الحقلية", "sw_wp": "نقطة الذبول", "sw_root": "عمق الجذور (م)",
+        "sw_depletion": "نسبة الاستنزاف", "sw_etc": "ETc (ملم/يوم)",
+        "sw_area": "المساحة المروية (م²)", "sw_eff": "كفاءة الري (%)",
+        "sw_runtime": "ساعات التشغيل المتاحة يومياً", "sw_horizon": "أفق التخطيط (يوم)",
+        "sw_apply": "تطبيق مدخلات خطة مياه التربة",
         "title": "AgriTech Open | تخطيط الري",
         "intro": "واجهة لتصميم القطاعات الهيدروليكية وتحليل الشبكات والمضخات وإعداد تقارير الري.",
         "language": "لغة التقرير",
@@ -187,6 +195,14 @@ _LABELS = {
         "upstream_diameter": "Diamètre intérieur amont (m)",
         "apply_form": "Appliquer au JSON",
         "pump_curve_note": "Le formulaire conserve la courbe de pompe de l’exemple. Remplacez-la par la courbe fabricant avant validation.",
+        "sw_title": "Paramètres du bilan hydrique par secteur",
+        "sw_note": "Modifiez chaque secteur. FC et WP sont des teneurs volumiques m³/m³, ETc en mm/jour.",
+        "sw_name": "Nom du secteur", "sw_flow": "Débit (L/h)",
+        "sw_fc": "Capacité au champ", "sw_wp": "Point de flétrissement", "sw_root": "Profondeur racinaire (m)",
+        "sw_depletion": "Fraction d'épuisement", "sw_etc": "ETc (mm/jour)",
+        "sw_area": "Surface irriguée (m²)", "sw_eff": "Efficacité (%)",
+        "sw_runtime": "Heures disponibles par jour", "sw_horizon": "Horizon (jours)",
+        "sw_apply": "Appliquer le plan hydrique",
         "title": "AgriTech Open | Planification de l’irrigation",
         "intro": "Interface de conception des secteurs, d’analyse des réseaux et pompes, et de génération des rapports.",
         "language": "Langue du rapport",
@@ -269,6 +285,14 @@ _LABELS = {
         "upstream_diameter": "Upstream pipe internal diameter (m)",
         "apply_form": "Apply inputs to JSON",
         "pump_curve_note": "The form retains the example pump curve. Replace it with the manufacturer curve before relying on results.",
+        "sw_title": "Multi-sector soil-water plan inputs",
+        "sw_note": "Edit each sector. FC and WP are volumetric water contents m³/m³, ETc is mm/day.",
+        "sw_name": "Sector name", "sw_flow": "Flow (L/h)",
+        "sw_fc": "Field capacity", "sw_wp": "Wilting point", "sw_root": "Root depth (m)",
+        "sw_depletion": "Depletion fraction", "sw_etc": "ETc (mm/day)",
+        "sw_area": "Irrigated area (m²)", "sw_eff": "Application efficiency (%)",
+        "sw_runtime": "Available runtime hours per day", "sw_horizon": "Planning horizon (days)",
+        "sw_apply": "Apply soil-water plan inputs",
         "title": "AgriTech Open | Irrigation planning",
         "intro": "Interface for hydraulic sector design, branched-network and pump analysis, and irrigation reporting.",
         "language": "Report language",
@@ -317,6 +341,56 @@ def run_workflow(payload, workflow="complete-plan", language="ar"):
     )
     return {"result": result, "report": report, "workflow": workflow}
 
+
+
+def build_soil_water_payload(
+    base_payload, *, sector_rows, available_runtime_hours_per_day,
+    planning_horizon_days,
+):
+    """Map editable sector rows onto the maintained soil-water CLI schema."""
+    if not isinstance(base_payload, dict):
+        raise ValueError("Base soil-water input must be a JSON object.")
+    payload = json.loads(json.dumps(base_payload))
+    design = payload.get("sector_design")
+    if not isinstance(design, dict) or not isinstance(design.get("sectors"), list):
+        raise ValueError("Base soil-water input must contain sector_design.sectors.")
+    if not isinstance(sector_rows, list) or not sector_rows:
+        raise ValueError("At least one soil-water sector is required.")
+    existing = {item["name"]: item for item in design["sectors"]}
+    soil = {}
+    sectors = []
+    required = {
+        "name", "sector_design_flow_lph", "field_capacity_vwc",
+        "wilting_point_vwc", "root_depth_m", "depletion_fraction",
+        "crop_et_mm_day", "irrigated_area_m2",
+        "application_efficiency_percent",
+    }
+    for row in sector_rows:
+        if not isinstance(row, dict) or required - set(row):
+            raise ValueError("Each sector row must contain all soil-water fields.")
+        name = str(row["name"]).strip()
+        if not name or name in soil:
+            raise ValueError("Sector names must be non-empty and unique.")
+        template = existing.get(name)
+        if template is None:
+            template = {"name": name, "analysis": {"design_duty": {}}}
+        sector = json.loads(json.dumps(template))
+        sector.setdefault("analysis", {}).setdefault("design_duty", {})[
+            "sector_design_flow_lph"
+        ] = row["sector_design_flow_lph"]
+        sectors.append(sector)
+        soil[name] = {
+            key: row[key] for key in (
+                "field_capacity_vwc", "wilting_point_vwc", "root_depth_m",
+                "depletion_fraction", "crop_et_mm_day", "irrigated_area_m2",
+                "application_efficiency_percent",
+            )
+        }
+    design["sectors"] = sectors
+    payload["soil_water_by_sector"] = soil
+    payload["available_runtime_hours_per_day"] = available_runtime_hours_per_day
+    payload["planning_horizon_days"] = planning_horizon_days
+    return payload
 
 
 def build_design_payload(
@@ -620,6 +694,63 @@ def main():
                 calcium_meq_l=calcium, magnesium_meq_l=magnesium,
             )
             st.session_state.workflow_input_json = json.dumps(payload, ensure_ascii=False, indent=2)
+
+
+    if workflow == "soil-water-plan":
+        st.subheader(labels["sw_title"])
+        st.caption(labels["sw_note"])
+        defaults = load_example_payload("soil-water-plan")
+        rows = []
+        for sector in defaults["sector_design"]["sectors"]:
+            name = sector["name"]
+            soil = defaults["soil_water_by_sector"][name]
+            rows.append({
+                "name": name,
+                "sector_design_flow_lph": sector["analysis"]["design_duty"]["sector_design_flow_lph"],
+                **soil,
+            })
+        import pandas as pd
+        with st.form("soil_water_input_form"):
+            edited = st.data_editor(
+                pd.DataFrame(rows),
+                num_rows="dynamic",
+                use_container_width=True,
+                key="soil_water_sector_editor",
+                column_config={
+                    "name": st.column_config.TextColumn(labels["sw_name"], required=True),
+                    "sector_design_flow_lph": st.column_config.NumberColumn(labels["sw_flow"], min_value=0.0),
+                    "field_capacity_vwc": st.column_config.NumberColumn(labels["sw_fc"], min_value=0.0, max_value=1.0, format="%.3f"),
+                    "wilting_point_vwc": st.column_config.NumberColumn(labels["sw_wp"], min_value=0.0, max_value=1.0, format="%.3f"),
+                    "root_depth_m": st.column_config.NumberColumn(labels["sw_root"], min_value=0.001),
+                    "depletion_fraction": st.column_config.NumberColumn(labels["sw_depletion"], min_value=0.0, max_value=1.0, format="%.2f"),
+                    "crop_et_mm_day": st.column_config.NumberColumn(labels["sw_etc"], min_value=0.0),
+                    "irrigated_area_m2": st.column_config.NumberColumn(labels["sw_area"], min_value=0.001),
+                    "application_efficiency_percent": st.column_config.NumberColumn(labels["sw_eff"], min_value=0.01, max_value=100.0),
+                },
+            )
+            c1, c2 = st.columns(2)
+            runtime = c1.number_input(
+                labels["sw_runtime"], min_value=0.01,
+                value=float(defaults["available_runtime_hours_per_day"]), step=0.5,
+            )
+            horizon = c2.number_input(
+                labels["sw_horizon"], min_value=1,
+                value=int(defaults["planning_horizon_days"]), step=1,
+            )
+            apply_soil_water = st.form_submit_button(labels["sw_apply"])
+        if apply_soil_water:
+            try:
+                payload = build_soil_water_payload(
+                    defaults, sector_rows=edited.to_dict(orient="records"),
+                    available_runtime_hours_per_day=runtime,
+                    planning_horizon_days=int(horizon),
+                )
+            except (KeyError, TypeError, ValueError) as exc:
+                st.error(f"{labels['error']}: {exc}")
+            else:
+                st.session_state.workflow_input_json = json.dumps(
+                    payload, ensure_ascii=False, indent=2
+                )
 
     source = st.text_area(
         labels["input"],
