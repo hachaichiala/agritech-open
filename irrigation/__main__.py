@@ -1,6 +1,8 @@
 """Command-line entry point for AgriTech Open irrigation workflows."""
 
 import argparse
+
+from . import calculations as calculation_api
 import json
 import sys
 from pathlib import Path
@@ -34,6 +36,28 @@ from .calculations import (
     calculate_crop_specific_drip_leaching_plan,
     map_soil_moisture_assessments_to_sector_decisions,
 )
+
+
+_CLI_CALCULATIONS = {
+    "predict_emitter_flow_at_pressure": calculation_api.predict_emitter_flow_at_pressure,
+    "calculate_fertigation_stock_solution": calculation_api.calculate_fertigation_stock_solution,
+    "assess_fertigation_injector_flow": calculation_api.assess_fertigation_injector_flow,
+    "calculate_actual_fertigation_concentration": calculation_api.calculate_actual_fertigation_concentration,
+    "simulate_reservoir_daily_operation": calculation_api.simulate_reservoir_daily_operation,
+    "estimate_reservoir_evaporation": calculation_api.estimate_reservoir_evaporation,
+    "calculate_rainwater_harvesting_inflow": calculation_api.calculate_rainwater_harvesting_inflow,
+    "calculate_reservoir_volume_from_geometry": calculation_api.calculate_reservoir_volume_from_geometry,
+    "estimate_reservoir_seepage_loss": calculation_api.estimate_reservoir_seepage_loss,
+    "calculate_rectangular_spillway_flow": calculation_api.calculate_rectangular_spillway_flow,
+    "calculate_required_rectangular_spillway_width": calculation_api.calculate_required_rectangular_spillway_width,
+    "assess_spillway_capacity": calculation_api.assess_spillway_capacity,
+    "estimate_reservoir_sediment_capacity_loss": calculation_api.estimate_reservoir_sediment_capacity_loss,
+    "calculate_reservoir_usable_storage": calculation_api.calculate_reservoir_usable_storage,
+    "simulate_rainwater_reservoir_supply": calculation_api.simulate_rainwater_reservoir_supply,
+    "analyze_reservoir_sediment_accumulation": calculation_api.analyze_reservoir_sediment_accumulation,
+    "estimate_reservoir_dredging_cost": calculation_api.estimate_reservoir_dredging_cost,
+    "estimate_reservoir_sediment_deposition": calculation_api.estimate_reservoir_sediment_deposition,
+}
 
 
 def _load_payload(source):
@@ -598,6 +622,26 @@ def _run_flush(payload):
     return calculate_dripline_flushing_requirement(**payload)
 
 
+def _run_calculation(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Calculation input JSON must contain an object.")
+    if "function" not in payload:
+        raise ValueError("Missing required calculation field: function")
+    unknown = set(payload) - {"function", "parameters"}
+    if unknown:
+        raise ValueError("Unknown calculation fields: " + ", ".join(sorted(unknown)))
+    function_name = payload["function"]
+    if not isinstance(function_name, str) or function_name not in _CLI_CALCULATIONS:
+        raise ValueError(
+            "Unsupported calculation function. Use one of: "
+            + ", ".join(sorted(_CLI_CALCULATIONS))
+        )
+    parameters = payload.get("parameters", {})
+    if not isinstance(parameters, dict):
+        raise ValueError("Calculation parameters must be a JSON object.")
+    return _CLI_CALCULATIONS[function_name](**parameters)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="python -m irrigation",
@@ -806,6 +850,13 @@ def main(argv=None):
         help="Write the JSON report to this path. Standard output is used by default.",
     )
 
+    calculation_parser = subparsers.add_parser(
+        "calculate",
+        help="Run an exposed calculation function using a JSON function name and parameters.",
+    )
+    calculation_parser.add_argument("input", help="Path to calculation JSON, or '-' for standard input.")
+    calculation_parser.add_argument("--output", help="Write the JSON report to this path.")
+
     design_parser.add_argument(
         "input",
         help="Path to a JSON input file, or '-' to read JSON from standard input.",
@@ -865,6 +916,8 @@ def main(argv=None):
             result = _run_pipe_decision(payload)
         elif args.command == "pipe-report":
             result = _run_pipe_report(payload)
+        elif args.command == "calculate":
+            result = _run_calculation(payload)
         else:
             result = _run_flush(payload)
         rendered = json.dumps(

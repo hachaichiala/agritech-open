@@ -796,3 +796,41 @@ def test_complete_plan_cli_maps_soil_moisture_assessments_to_sensor_decisions(mo
     assert irrigation_cli.main(["complete-plan", "complete.json"]) == 0
     assert captured["sensor_based_sector_decisions"] == {"wet_block": "hold"}
     assert '"irrigation_calendar"' in capsys.readouterr().out
+
+
+
+def test_generic_calculate_cli_runs_exported_reservoir_geometry(monkeypatch, capsys):
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_load_payload",
+        lambda source: {
+            "function": "calculate_reservoir_volume_from_geometry",
+            "parameters": {
+                "bottom_length_m": 10,
+                "bottom_width_m": 5,
+                "current_water_depth_m": 2,
+                "freeboard_m": 0.5,
+            },
+        },
+    )
+
+    assert irrigation_cli.main(["calculate", "reservoir.json"]) == 0
+    output = capsys.readouterr().out
+    assert '"current_water_volume_m3": 100.0' in output
+    assert '"full_reservoir_capacity_m3": 125.0' in output
+
+
+def test_generic_calculate_cli_rejects_unregistered_functions():
+    with pytest.raises(ValueError, match="Unsupported calculation function"):
+        irrigation_cli._run_calculation({
+            "function": "__import__",
+            "parameters": {},
+        })
+
+
+def test_generic_calculate_cli_rejects_non_object_parameters():
+    with pytest.raises(ValueError, match="parameters must be a JSON object"):
+        irrigation_cli._run_calculation({
+            "function": "calculate_reservoir_volume_from_geometry",
+            "parameters": [],
+        })
