@@ -472,7 +472,7 @@ python -m pip install -e ".[gui]"
 streamlit run irrigation/gui.py
 ```
 
-The dashboard supports `complete-plan`, `network`, `network-pump`, `crop-salinity-plan`, `water-quality`, and `soil-water-plan`. It loads the matching maintained example JSON for each workflow. The integrated complete-plan workflow displays its technical report and warnings, and exports HTML, Markdown, and JSON. Other workflows display and export their calculation results as JSON. Report language options are Arabic, French, and English. The dashboard calls the existing calculation and reporting functions. It does not implement separate hydraulic formulas.
+The dashboard supports `design`, `complete-plan`, `network`, `network-pump`, `crop-salinity-plan`, `water-quality`, and `soil-water-plan`. It loads the matching maintained example JSON for each workflow. The integrated complete-plan workflow displays its technical report and warnings, and exports HTML, Markdown, and JSON. Other workflows display and export their calculation results as JSON. Report language options are Arabic, French, and English. The dashboard calls the existing calculation and reporting functions. It does not implement separate hydraulic formulas.
 
 ### واجهة الاستخدام الرسومية الاختيارية
 
@@ -483,7 +483,7 @@ python -m pip install -e ".[gui]"
 streamlit run irrigation/gui.py
 ```
 
-تدعم الواجهة التصميم والجدولة المتكاملة، وتحليل الشبكات المتفرعة والمضخات، وتقييم جودة المياه، واحتياجات الغسيل حسب المحصول، وخطة مياه التربة. تعرض النتائج وتتيح تصدير JSON، كما تصدر تقرير HTML وMarkdown للخطة المتكاملة. تبقى Streamlit اعتماداً اختيارياً ولا تدخل ضمن متطلبات المحرك الأساسية.
+تدعم الواجهة تصميم قطاع ري منفرد، والتصميم والجدولة المتكاملة، وتحليل الشبكات المتفرعة والمضخات، وتقييم جودة المياه، واحتياجات الغسيل حسب المحصول، وخطة مياه التربة. تعرض النتائج وتتيح تصدير JSON، كما تصدر تقرير HTML وMarkdown للخطة المتكاملة. تبقى Streamlit اعتماداً اختيارياً ولا تدخل ضمن متطلبات المحرك الأساسية.
 
 ### Interface graphique facultative
 
@@ -494,4 +494,4 @@ python -m pip install -e ".[gui]"
 streamlit run irrigation/gui.py
 ```
 
-Le tableau de bord prend en charge le plan intégré, les réseaux ramifiés, le couplage réseau-pompe, la qualité de l’eau, le lessivage par culture et le bilan hydrique du sol. Il réutilise le moteur existant et exporte les résultats JSON, ainsi que les rapports HTML et Markdown du plan intégré.
+Le tableau de bord prend en charge la conception d’un secteur, le plan intégré, les réseaux ramifiés, le couplage réseau-pompe, la qualité de l’eau, le lessivage par culture et le bilan hydrique du sol. Il réutilise le moteur existant et exporte les résultats JSON, ainsi que les rapports HTML et Markdown du plan intégré.
