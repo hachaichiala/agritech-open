@@ -991,3 +991,30 @@ python -m irrigation network-pump examples/branched_network_pump.json --output n
 ### تقدير نسبة البلل حول النقاطات المنفردة
 
 استخدم `calculate_isolated_emitter_bulb_wetted_fraction` عندما تبقى البصيلات المبتلة حول النقاطات منفصلة عند عمق الجذور النشطة. أدخل عرض البصيلة عمودياً على الصف، وطولها بمحاذاة الصف، وتباعد النقاطات، وتباعد الصفوف. تحسب الدالة مساحة إهليلجية تقريبية وتقسمها على المساحة الأرضية التي تمثلها النقاطة. ترفض الأبعاد التي تتجاوز تباعد شبكة النقاطات، لأن البصيلات المتداخلة تتطلب قياس المساحة المبتلة المشتركة بدلاً من جمع مساحات منفصلة. استخدم دالة الشرائط المبتلة عند اتصال مناطق البلل. يجب قياس الأبعاد ميدانياً عند عمق ممثل للجذور النشطة.
+
+
+## تشخيص مساحة البلل وحجم منطقة الجذور
+
+تربط الدالة `assess_drip_wetted_root_zone` نسبة البلل بمساحة الحقل الممثلة، وتستقبل حجم منطقة الجذور المبتلة بصورة مستقلة مع أحجام التربة التي تمثلها الحساسات. مثال:
+
+```python
+from irrigation.calculations import assess_drip_wetted_root_zone
+
+result = assess_drip_wetted_root_zone(
+    total_represented_field_area_m2=100.0,
+    wetted_fraction=0.30,
+    effective_wetted_root_zone_volume_m3=12.0,
+    sensor_readings=[
+        {"position": "near_emitter", "measured_vwc": 0.24, "represented_volume_m3": 6.0},
+        {"position": "outer_wetted_zone", "measured_vwc": 0.18, "represented_volume_m3": 6.0},
+    ],
+    field_capacity_vwc=0.28,
+    wilting_point_vwc=0.12,
+)
+
+print(result["geometry"]["estimated_wetted_ground_area_m2"])
+print(result["geometry"]["implied_mean_wetted_root_zone_depth_m"])
+print(result["spatial_sensor_assessment"]["spatial_review_required"])
+```
+
+يجب تقدير `effective_wetted_root_zone_volume_m3` من هندسة منطقة الجذور الفعلية بصورة مستقلة. يجب أن يساوي مجموع `represented_volume_m3` لأحجام الحساسات هذا الحجم. لا تستنتج الأحجام من تباعد الحساسات وحده. العمق الضمني مؤشر مراجعة هندسية، وليس قياساً لعمق جبهة البلل. النتيجة تشخيصية ولا تطبق نسبة البلل على ETc أو TAW ولا تصدر قرار ري.
