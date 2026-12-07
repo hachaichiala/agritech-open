@@ -492,3 +492,35 @@ from .reservoir_seepage import (
 from .spillway import (
     calculate_rectangular_spillway_flow,
 )
+
+from .spillway_sizing import (
+    calculate_required_rectangular_spillway_width,
+)
+
+from .spillway_capacity import (
+    assess_spillway_capacity,
+)
+
+from .reservoir_sediment import (
+    estimate_reservoir_sediment_capacity_loss,
+)
+
+from .reservoir_usable_storage import (
+    calculate_reservoir_usable_storage,
+)
+
+from .rainwater_reservoir import (
+    simulate_rainwater_reservoir_supply,
+)
+
+from .reservoir_sediment_trend import (
+    analyze_reservoir_sediment_accumulation,
+)
+
+from .reservoir_dredging import (
+    estimate_reservoir_dredging_cost,
+)
+
+from .reservoir_sediment_deposition import (
+    estimate_reservoir_sediment_deposition,
+)
