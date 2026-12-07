@@ -538,3 +538,13 @@ water-quality assessment, network and pump checks, and warnings. The page
 displays values returned by the existing Complete Plan engine and report
 builder. It does not run parallel formulas or replace missing laboratory and
 manufacturer data with assumed values.
+
+
+### Complete Plan dashboard consistency checks
+
+The results page also exposes the report builder's irrigation-calendar summary,
+soil-water/salinity reconciliation, drip wetted-root-zone assessment, and
+depth-resolved diagnostics. Missing optional assessments are shown as
+not requested. Explicit false values, zero counts, and diagnostic-only statuses
+are preserved rather than treated as missing data. The dashboard remains a
+read-only presentation layer over the existing calculation and report outputs.

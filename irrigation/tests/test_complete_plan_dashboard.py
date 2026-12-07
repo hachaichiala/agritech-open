@@ -18,6 +18,9 @@ def test_complete_plan_dashboard_maps_engine_results_without_recalculation():
     assert dashboard["warnings"] == output["report"]["warnings"]
     assert dashboard["water_quality"] == output["report"]["water_quality_assessment"]
     assert dashboard["network_pump"] == output["report"]["network_pump_assessment"]
+    assert dashboard["reconciliation"] == output["report"]["soil_water_salinity_reconciliation"]
+    assert dashboard["wetted_root_zone"] == output["report"]["drip_wetted_root_zone_assessment"]
+    assert dashboard["depth_resolved"] == output["report"]["depth_resolved_wetted_root_zone_assessment"]
 
 
 def test_complete_plan_dashboard_handles_optional_assessments_and_calendar():
@@ -30,6 +33,9 @@ def test_complete_plan_dashboard_handles_optional_assessments_and_calendar():
         "salinity_assessment": None,
         "water_quality_assessment": None,
         "network_pump_assessment": None,
+        "soil_water_salinity_reconciliation": None,
+        "drip_wetted_root_zone_assessment": None,
+        "depth_resolved_wetted_root_zone_assessment": None,
         "warnings": [],
     }
     dashboard = build_complete_plan_dashboard_data({"irrigation_calendar": {"calendar": []}}, report)
@@ -38,6 +44,9 @@ def test_complete_plan_dashboard_handles_optional_assessments_and_calendar():
     assert dashboard["salinity"] is None
     assert dashboard["water_quality"] is None
     assert dashboard["network_pump"] is None
+    assert dashboard["reconciliation"] is None
+    assert dashboard["wetted_root_zone"] is None
+    assert dashboard["depth_resolved"] is None
 
 
 def test_complete_plan_dashboard_rejects_non_object_inputs():
@@ -45,3 +54,43 @@ def test_complete_plan_dashboard_rejects_non_object_inputs():
 
     with pytest.raises(ValueError, match="must be objects"):
         build_complete_plan_dashboard_data([], {})
+
+
+
+def test_complete_plan_dashboard_preserves_false_and_zero_diagnostics():
+    report = {
+        "sectors": [],
+        "soil_water_sectors": [],
+        "salinity_sector_schedule": [],
+        "irrigation_calendar_summary": {
+            "total_irrigation_events": 0,
+            "all_days_fit_available_runtime": False,
+            "overloaded_days": [3],
+        },
+        "soil_water_summary": {"fits_available_runtime": False},
+        "salinity_assessment": None,
+        "water_quality_assessment": None,
+        "network_pump_assessment": None,
+        "soil_water_salinity_reconciliation": {
+            "status": "mismatch",
+            "matched": False,
+            "unmatched_sectors": ["orchard"],
+        },
+        "drip_wetted_root_zone_assessment": {
+            "status": "diagnostic_only",
+            "irrigation_decision": "not_assessed",
+        },
+        "depth_resolved_wetted_root_zone_assessment": {
+            "status": "diagnostic_only",
+            "depth_bands": [],
+        },
+        "warnings": [],
+    }
+    dashboard = build_complete_plan_dashboard_data({}, report)
+
+    assert dashboard["calendar_summary"]["total_irrigation_events"] == 0
+    assert dashboard["calendar_summary"]["all_days_fit_available_runtime"] is False
+    assert dashboard["soil_summary"]["fits_available_runtime"] is False
+    assert dashboard["reconciliation"]["matched"] is False
+    assert dashboard["wetted_root_zone"]["irrigation_decision"] == "not_assessed"
+    assert dashboard["depth_resolved"]["status"] == "diagnostic_only"

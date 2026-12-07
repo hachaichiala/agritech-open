@@ -30,6 +30,10 @@ _LABELS = {
         "water": "جودة مياه الري",
         "pump": "الشبكة والمضخة",
         "warnings": "التحذيرات والمراجعات",
+        "calendar_summary": "ملخص تقويم الري",
+        "reconciliation": "مطابقة موازنة التربة والملوحة",
+        "root_zone": "تقييم منطقة الجذور المبتلة",
+        "depth": "التشخيص حسب عمق التربة",
         "details": "تفاصيل النتائج الخام",
         "not_available": "غير متاح",
         "not_requested": "لم يُطلب هذا التقييم",
@@ -55,6 +59,10 @@ _LABELS = {
         "water": "Qualité de l’eau",
         "pump": "Réseau et pompe",
         "warnings": "Alertes et vérifications",
+        "calendar_summary": "Résumé du calendrier",
+        "reconciliation": "Cohérence sol et salinité",
+        "root_zone": "Zone racinaire humidifiée",
+        "depth": "Diagnostic par profondeur",
         "details": "Détails bruts des résultats",
         "not_available": "Non disponible",
         "not_requested": "Évaluation non demandée",
@@ -80,6 +88,10 @@ _LABELS = {
         "water": "Irrigation water quality",
         "pump": "Network and pump",
         "warnings": "Warnings and review items",
+        "calendar_summary": "Irrigation calendar summary",
+        "reconciliation": "Soil-water and salinity reconciliation",
+        "root_zone": "Drip wetted root-zone assessment",
+        "depth": "Depth-resolved diagnostic",
         "details": "Raw result details",
         "not_available": "Not available",
         "not_requested": "Assessment not requested",
@@ -121,6 +133,9 @@ def build_complete_plan_dashboard_data(result, report):
         "salinity": report.get("salinity_assessment"),
         "water_quality": report.get("water_quality_assessment"),
         "network_pump": report.get("network_pump_assessment"),
+        "reconciliation": report.get("soil_water_salinity_reconciliation"),
+        "wetted_root_zone": report.get("drip_wetted_root_zone_assessment"),
+        "depth_resolved": report.get("depth_resolved_wetted_root_zone_assessment"),
         "warnings": list(report.get("warnings") or []),
     }
 
@@ -178,9 +193,10 @@ def main():
     st.subheader(labels["soil"])
     st.dataframe(pd.DataFrame(data["soil_sectors"]), use_container_width=True, hide_index=True)
 
+    st.subheader(labels["calendar"])
     if data["calendar"]:
-        st.subheader(labels["calendar"])
         st.dataframe(pd.DataFrame(data["calendar"]), use_container_width=True, hide_index=True)
+    st.json(calendar_summary)
 
     if data["salinity"] is not None or data["salinity_sectors"]:
         st.subheader(labels["salinity"])
@@ -196,6 +212,14 @@ def main():
         st.caption(labels["not_requested"])
     else:
         st.json(data["water_quality"])
+
+    for key, label in (("reconciliation", "reconciliation"), ("wetted_root_zone", "root_zone"), ("depth_resolved", "depth")):
+        st.subheader(labels[label])
+        assessment = data[key]
+        if assessment is None:
+            st.caption(labels["not_requested"])
+        else:
+            st.json(assessment)
 
     st.subheader(labels["pump"])
     if data["network_pump"] is None:
