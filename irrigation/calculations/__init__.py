@@ -536,3 +536,8 @@ from .reservoir_dredging import (
 from .reservoir_sediment_deposition import (
     estimate_reservoir_sediment_deposition,
 )
+
+
+from .drip_wetted_depth_profile import (
+    assess_depth_resolved_wetted_root_zone,
+)
