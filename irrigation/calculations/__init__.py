@@ -311,3 +311,20 @@ from .runoff_calibration import (
 from .step_drawdown import (
     analyze_step_drawdown_test,
 )
+
+
+from .reservoir_sizing import (
+    calculate_irrigation_reservoir_capacity,
+)
+
+from .measured_pump_efficiency import (
+    assess_measured_pump_efficiency,
+)
+
+from .runoff_events import (
+    analyze_catchment_runoff_events,
+)
+
+from .well_specific_capacity import (
+    assess_well_specific_capacity_trend,
+)
