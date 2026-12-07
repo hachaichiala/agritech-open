@@ -81,3 +81,17 @@ def test_complete_plan_input_rejects_unknown_top_level_fields():
     payload["unexpected"] = True
     with pytest.raises(ValueError, match="Unknown complete-plan fields"):
         CompletePlanInput.from_mapping(payload)
+
+
+def test_complete_plan_input_rejects_unknown_sensor_decision_sector():
+    payload = _payload()
+    payload["sensor_based_sector_decisions"] = {"other": "hold"}
+    with pytest.raises(ValueError, match="sensor_based_sector_decisions"):
+        CompletePlanInput.from_mapping(payload)
+
+
+def test_complete_plan_input_requires_object_for_each_soil_sector():
+    payload = _payload()
+    payload["soil_water_by_sector"]["trees"] = []
+    with pytest.raises(ValueError, match="soil_water_by_sector values"):
+        CompletePlanInput.from_mapping(payload)
