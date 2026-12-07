@@ -751,6 +751,99 @@ def main():
             load_example_payload(workflow), ensure_ascii=False, indent=2
         )
 
+    if workflow == "complete-plan":
+        import pandas as pd
+        defaults = load_example_payload("complete-plan")
+        st.subheader(labels["cp_title"])
+        st.caption(labels["cp_note"])
+        st.caption(labels["cp_pump_note"])
+        sector_rows = []
+        for sector in defaults["sectors"]:
+            name = sector["name"]
+            params = sector["sector_parameters"]
+            sector_rows.append({
+                "name": name,
+                "number_of_laterals": params["number_of_laterals"],
+                "emitters_per_lateral": params["emitters_per_lateral"],
+                "emitter_flow_lph": params["emitter_flow_lph"],
+                "lateral_length_m": params["lateral_length_m"],
+                "lateral_diameter_m": params["lateral_diameter_m"],
+                "manifold_length_m": params["manifold_length_m"],
+                "manifold_diameter_m": params["manifold_diameter_m"],
+                "inlet_pressure_bar": params["inlet_pressure_bar"],
+                **defaults["soil_water_by_sector"][name],
+            })
+        upstream = defaults["upstream_system_parameters"]
+        salinity = defaults.get("salinity_parameters", {})
+        quality = defaults.get("water_quality_parameters", {})
+        with st.form("complete_plan_input_form"):
+            st.markdown("#### " + labels["cp_hydraulic"])
+            edited = st.data_editor(
+                pd.DataFrame(sector_rows), num_rows="dynamic",
+                use_container_width=True, key="complete_plan_sector_editor",
+                column_config={
+                    "name": st.column_config.TextColumn(labels["cp_sector"], required=True),
+                    "number_of_laterals": st.column_config.NumberColumn(labels["cp_laterals"], min_value=1, step=1),
+                    "emitters_per_lateral": st.column_config.NumberColumn(labels["cp_emitters"], min_value=1, step=1),
+                    "emitter_flow_lph": st.column_config.NumberColumn(labels["cp_emitter_flow"], min_value=0.001),
+                    "lateral_length_m": st.column_config.NumberColumn(labels["cp_lateral_length"], min_value=0.001),
+                    "lateral_diameter_m": st.column_config.NumberColumn(labels["cp_lateral_diameter"], min_value=0.001, format="%.4f"),
+                    "manifold_length_m": st.column_config.NumberColumn(labels["cp_manifold_length"], min_value=0.001),
+                    "manifold_diameter_m": st.column_config.NumberColumn(labels["cp_manifold_diameter"], min_value=0.001, format="%.4f"),
+                    "inlet_pressure_bar": st.column_config.NumberColumn(labels["cp_inlet_pressure"], min_value=0.001),
+                    "field_capacity_vwc": st.column_config.NumberColumn(labels["cp_fc"], min_value=0.0, max_value=1.0, format="%.3f"),
+                    "wilting_point_vwc": st.column_config.NumberColumn(labels["cp_wp"], min_value=0.0, max_value=1.0, format="%.3f"),
+                    "root_depth_m": st.column_config.NumberColumn(labels["cp_root"], min_value=0.001),
+                    "depletion_fraction": st.column_config.NumberColumn(labels["cp_depletion"], min_value=0.001, max_value=1.0),
+                    "crop_et_mm_day": st.column_config.NumberColumn(labels["cp_etc"], min_value=0.0),
+                    "irrigated_area_m2": st.column_config.NumberColumn(labels["cp_area"], min_value=0.001),
+                    "application_efficiency_percent": st.column_config.NumberColumn(labels["cp_efficiency"], min_value=0.01, max_value=100.0),
+                },
+            )
+            st.markdown("#### " + labels["cp_soil"])
+            c1, c2 = st.columns(2)
+            runtime = c1.number_input(labels["cp_runtime"], min_value=0.01, value=float(defaults["available_runtime_hours_per_day"]), step=0.5)
+            horizon = c2.number_input(labels["cp_horizon"], min_value=1, value=int(defaults["planning_horizon_days"]), step=1)
+            c1, c2, c3 = st.columns(3)
+            elevation = c1.number_input(labels["cp_elevation"], value=float(upstream["static_elevation_difference_m"]), step=0.5)
+            upstream_length = c2.number_input(labels["cp_upstream_length"], min_value=0.001, value=float(upstream["upstream_pipe_length_m"]), step=1.0)
+            upstream_diameter = c3.number_input(labels["cp_upstream_diameter"], min_value=0.001, value=float(upstream["upstream_pipe_diameter_m"]), format="%.4f")
+            c1, c2, c3 = st.columns(3)
+            hw = c1.number_input(labels["cp_hw"], min_value=1.0, value=float(upstream["hazen_williams_c"]), step=1.0)
+            local_loss = c2.number_input(labels["cp_local_loss"], min_value=0.0, value=float(upstream.get("local_loss_coefficient", 0.0)), step=0.5)
+            motor_eff = c3.number_input(labels["cp_motor_eff"], min_value=0.01, max_value=100.0, value=float(defaults.get("motor_efficiency_percent", 80.0)), step=1.0)
+            st.markdown("#### " + labels["cp_quality"])
+            c1, c2, c3 = st.columns(3)
+            ecw = c1.number_input(labels["cp_ecw"], min_value=0.0, value=float(salinity.get("irrigation_water_ec_ds_m", quality.get("ecw_ds_m", 0.0))), step=0.05, format="%.3f")
+            et0 = c2.number_input(labels["cp_et0"], min_value=0.0, value=float(salinity.get("et0_mm_day", 0.0)), step=0.1)
+            yields = (100, 90, 75, 50)
+            target_yield = c3.selectbox(labels["cp_yield"], options=yields, index=yields.index(int(salinity.get("target_yield_percent", 90))))
+            c1, c2, c3 = st.columns(3)
+            sodium = c1.number_input(labels["cp_na"], min_value=0.0, value=float(quality.get("sodium_meq_l", 0.0)), step=0.1)
+            calcium = c2.number_input(labels["cp_ca"], min_value=0.0, value=float(quality.get("calcium_meq_l", 0.0)), step=0.1)
+            magnesium = c3.number_input(labels["cp_mg"], min_value=0.0, value=float(quality.get("magnesium_meq_l", 0.0)), step=0.1)
+            apply_complete_plan = st.form_submit_button(labels["cp_apply"])
+        if apply_complete_plan:
+            try:
+                payload = build_complete_plan_payload(
+                    defaults, sector_rows=edited.to_dict(orient="records"),
+                    available_runtime_hours_per_day=runtime,
+                    planning_horizon_days=int(horizon),
+                    static_elevation_difference_m=elevation,
+                    upstream_pipe_length_m=upstream_length,
+                    upstream_pipe_diameter_m=upstream_diameter,
+                    hazen_williams_c=hw, local_loss_coefficient=local_loss,
+                    motor_efficiency_percent=motor_eff, ecw_ds_m=ecw,
+                    et0_mm_day=et0, target_yield_percent=int(target_yield),
+                    sodium_meq_l=sodium, calcium_meq_l=calcium,
+                    magnesium_meq_l=magnesium,
+                )
+                st.session_state.workflow_input_json = json.dumps(
+                    payload, ensure_ascii=False, indent=2, allow_nan=False
+                )
+            except (KeyError, TypeError, ValueError) as exc:
+                st.error(f"{labels['error']}: {exc}")
+
     if workflow == "design":
         st.subheader(labels["design_form_title"])
         st.caption(labels["pump_curve_note"])
