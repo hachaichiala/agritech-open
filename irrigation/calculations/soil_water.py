@@ -486,6 +486,76 @@ def calculate_volume_weighted_root_zone_vwc(
     }
 
 
+
+def assess_spatial_root_zone_sensor_distribution(
+    sensor_readings,
+    effective_root_zone_volume_m3,
+    field_capacity_vwc,
+    wilting_point_vwc,
+):
+    """Diagnose local wet/dry conditions without issuing an irrigation schedule."""
+    fc = _positive_finite(field_capacity_vwc, "Field capacity", allow_zero=True)
+    wp = _positive_finite(wilting_point_vwc, "Wilting point", allow_zero=True)
+    if fc > 1 or wp > 1 or fc <= wp:
+        raise ValueError(
+            "Soil water contents must satisfy 0 <= wilting point < field capacity <= 1."
+        )
+
+    average = calculate_volume_weighted_root_zone_vwc(
+        sensor_readings=sensor_readings,
+        effective_root_zone_volume_m3=effective_root_zone_volume_m3,
+    )
+    assessed = []
+    has_wet = False
+    has_dry = False
+    for reading in average["sensor_control_volumes"]:
+        measured = reading["measured_vwc"]
+        if measured > fc:
+            condition = "above_field_capacity"
+            has_wet = True
+        elif measured <= wp:
+            condition = "at_or_below_wilting_point"
+            has_dry = True
+        else:
+            condition = "within_available_water"
+        remaining = min(1.0, max(0.0, (measured - wp) / (fc - wp)))
+        assessed.append({
+            **reading,
+            "condition": condition,
+            "fraction_of_available_water_remaining": remaining,
+            "local_depletion_fraction_of_taw": 1.0 - remaining,
+        })
+
+    mean = average["measured_root_zone_average_vwc"]
+    mean_condition = (
+        "above_field_capacity" if mean > fc
+        else "at_or_below_wilting_point" if mean <= wp
+        else "within_available_water"
+    )
+    conditions = {item["condition"] for item in assessed}
+    return {
+        "method": "volume_weighted_spatial_sensor_condition_assessment",
+        "effective_root_zone_volume_m3": average["effective_root_zone_volume_m3"],
+        "represented_volume_m3": average["represented_volume_m3"],
+        "measured_root_zone_average_vwc": mean,
+        "average_condition": mean_condition,
+        "minimum_sensor_vwc": min(x["measured_vwc"] for x in assessed),
+        "maximum_sensor_vwc": max(x["measured_vwc"] for x in assessed),
+        "sensor_control_volumes": assessed,
+        "has_local_wet_zone": has_wet,
+        "has_local_dry_zone": has_dry,
+        "spatial_review_required": has_wet or has_dry or len(conditions) > 1,
+        "irrigation_decision": "not_assessed",
+        "limitations": [
+            "This output is a spatial diagnostic, not an irrigation schedule.",
+            "Each reading must represent the average VWC of its assigned three-dimensional control volume.",
+            "Control volumes must be independently defined, non-overlapping, and representative of the effective root-zone volume.",
+            "A localized wetted-zone average is not interchangeable with a field-area average for ET-based irrigation scheduling.",
+            "Available-water fractions are local comparisons against FC and WP and do not account for crop-specific root uptake weighting.",
+        ],
+    }
+
+
 def plan_irrigation_from_sensor_layers(
     sensor_readings,
     field_capacity_vwc,
