@@ -429,3 +429,24 @@ from .emitter_pressure_fit import (
 from .field_pressure import (
     assess_field_pressure_uniformity,
 )
+
+
+from .filter_cleaning import (
+    assess_filter_cleaning_effectiveness,
+)
+
+from .filter_pressure_trend import (
+    analyze_filter_pressure_drop_trend,
+)
+
+from .yield_response import (
+    estimate_crop_yield_response_to_water_deficit,
+)
+
+from .water_productivity import (
+    calculate_crop_water_productivity,
+)
+
+from .emitter_flow_measurement import (
+    calculate_emitter_flow_from_collected_volume,
+)
