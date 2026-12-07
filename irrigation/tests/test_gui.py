@@ -8,6 +8,7 @@ from irrigation.gui import (
     build_network_payload,
     build_water_quality_payload,
     build_soil_water_payload,
+    build_crop_salinity_payload,
     load_example_payload,
     run_complete_plan,
     run_workflow,
@@ -188,4 +189,31 @@ def test_soil_water_form_rejects_duplicate_sector_names():
         build_soil_water_payload(
             base, sector_rows=rows,
             available_runtime_hours_per_day=6, planning_horizon_days=7,
+        )
+
+
+def test_crop_salinity_form_maps_supported_and_custom_crop_thresholds():
+    base = load_example_payload("crop-salinity-plan")
+    payload = build_crop_salinity_payload(
+        base, ecw_ds_m=1.05, target_yield_percent=75,
+        crop_rows=[
+            {"name": "برتقال", "target_ece_ds_m": None},
+            {"name": "new cultivar", "target_ece_ds_m": 2.4},
+        ],
+    )
+    assert payload["ecw_ds_m"] == 1.05
+    assert payload["target_yield_percent"] == 75
+    assert payload["crops"] == [
+        {"name": "برتقال"},
+        {"name": "new cultivar", "target_ece_ds_m": 2.4},
+    ]
+    assert base["ecw_ds_m"] == 1.2
+
+
+def test_crop_salinity_form_rejects_empty_crop_name():
+    base = load_example_payload("crop-salinity-plan")
+    with pytest.raises(ValueError, match="non-empty"):
+        build_crop_salinity_payload(
+            base, ecw_ds_m=1.0, target_yield_percent=90,
+            crop_rows=[{"name": "  ", "target_ece_ds_m": None}],
         )
