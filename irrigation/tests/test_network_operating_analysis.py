@@ -185,3 +185,29 @@ def test_reports_recalculated_system_head_margin_as_an_operating_check():
     assert check["status"] == (
         "passed" if check["margin_m"] >= 0 else "failed"
     )
+
+
+def test_includes_manufacturer_operating_flow_limit_in_integrated_assessment():
+    result = analyze_branched_network_pump_operation(
+        network_parameters={
+            "nodes": [{"id": "root", "demand_lph": 3600.0}],
+            "pipes": [],
+            "root_node_id": "root",
+            "sector_pressure_requirements": [
+                {"name": "Root sector", "node_id": "root", "minimum_pressure_bar": 1.0}
+            ],
+        },
+        flow_rates_m3_s=[0.0005, 0.0015],
+        pump_data={
+            "pump_curve": [(0.0005, 30.0), (0.0015, 10.0)],
+            "minimum_operating_flow_m3_s": 0.0015,
+        },
+        static_elevation_difference_m=1.0,
+        upstream_pipe_length_m=0.0,
+        upstream_pipe_diameter_m=0.05,
+        pump_efficiency_percent=50.0,
+    )
+    check = result["operating_point_assessment"]["checks"]["manufacturer_operating_flow"]
+    assert check["status"] == "failed"
+    assert check["within_manufacturer_limits"] is False
+    assert "manufacturer_operating_flow" in result["operating_point_assessment"]["failed_checks"]

@@ -114,3 +114,32 @@ def test_rejects_unrepresentable_or_non_numeric_motor_power(power):
             "pump_curve": [(0, 40), (0.001, 20)],
             "rated_motor_power_kw": power,
         })
+
+
+@pytest.mark.parametrize(
+    "minimum, maximum",
+    [
+        (0.0, 0.001),
+        (-0.001, 0.001),
+        (0.001, 0.001),
+        (0.002, 0.001),
+        (float("nan"), 0.002),
+        (0.001, float("inf")),
+        (True, 0.002),
+    ],
+)
+def test_rejects_invalid_manufacturer_operating_flow_limits(minimum, maximum):
+    with pytest.raises(ValueError):
+        validate_pump_data({
+            "pump_curve": [(0, 40), (0.002, 20)],
+            "minimum_operating_flow_m3_s": minimum,
+            "maximum_operating_flow_m3_s": maximum,
+        })
+
+
+def test_accepts_individual_manufacturer_operating_flow_limit():
+    result = validate_pump_data({
+        "pump_curve": [(0, 40), (0.002, 20)],
+        "minimum_operating_flow_m3_s": 0.0002,
+    })
+    assert result["minimum_operating_flow_m3_s"] == pytest.approx(0.0002)

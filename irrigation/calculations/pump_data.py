@@ -95,6 +95,8 @@ def validate_pump_data(data):
       rated_motor_power_kw: positive motor rated power in kW.
       efficiency_curve: (flow_m3_s, efficiency_percent) points.
       npsh_curve: (flow_m3_s, required_npsh_m) manufacturer data points.
+      minimum_operating_flow_m3_s and maximum_operating_flow_m3_s:
+        manufacturer-approved continuous operating flow limits.
 
     Unknown fields are rejected to avoid silently ignoring input mistakes.
     """
@@ -108,6 +110,8 @@ def validate_pump_data(data):
         "pump_curve",
         "efficiency_curve",
         "npsh_curve",
+        "minimum_operating_flow_m3_s",
+        "maximum_operating_flow_m3_s",
     }
     unknown_fields = set(data) - allowed_fields
     if unknown_fields:
@@ -143,5 +147,28 @@ def validate_pump_data(data):
 
     if "npsh_curve" in data:
         normalized["npsh_curve"] = _validate_npsh_curve(data["npsh_curve"])
+
+    for field in (
+        "minimum_operating_flow_m3_s",
+        "maximum_operating_flow_m3_s",
+    ):
+        if field in data:
+            value = data[field]
+            if not _is_finite_number(value) or value <= 0:
+                raise ValueError(
+                    f"{field} must be a positive finite flow in m3/s."
+                )
+            normalized[field] = float(value)
+
+    minimum_flow = normalized.get("minimum_operating_flow_m3_s")
+    maximum_flow = normalized.get("maximum_operating_flow_m3_s")
+    if (
+        minimum_flow is not None
+        and maximum_flow is not None
+        and minimum_flow >= maximum_flow
+    ):
+        raise ValueError(
+            "Minimum operating flow must be lower than maximum operating flow."
+        )
 
     return normalized

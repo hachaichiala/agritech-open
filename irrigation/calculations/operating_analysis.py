@@ -68,10 +68,31 @@ def analyze_pump_operation(
         motor_efficiency_percent=motor_efficiency_percent,
     )
 
+    operating_flow = operating_point["flow_m3_s"]
+    minimum_flow = pump.get("minimum_operating_flow_m3_s")
+    maximum_flow = pump.get("maximum_operating_flow_m3_s")
+    flow_limit_assessed = minimum_flow is not None or maximum_flow is not None
+    flow_within_limits = (
+        (minimum_flow is None or operating_flow >= minimum_flow)
+        and (maximum_flow is None or operating_flow <= maximum_flow)
+    )
     result = {
         "operating_point": operating_point,
         "power": power,
         "pump_efficiency_source": efficiency_source,
+        "manufacturer_operating_flow_check": {
+            "status": (
+                "not_assessed" if not flow_limit_assessed
+                else "passed" if flow_within_limits else "failed"
+            ),
+            "operating_flow_m3_s": operating_flow,
+            "minimum_operating_flow_m3_s": minimum_flow,
+            "maximum_operating_flow_m3_s": maximum_flow,
+            "within_manufacturer_limits": (
+                flow_within_limits if flow_limit_assessed else None
+            ),
+            "limit_source": "manufacturer_specification",
+        },
     }
 
     rated_power_kw = pump.get("rated_motor_power_kw")

@@ -148,3 +148,44 @@ def test_reports_zero_motor_power_margin_at_exact_rated_output():
     assert check["available_margin_kw"] == pytest.approx(0.0)
     assert check["within_rated_power"] is True
 
+
+
+def test_checks_manufacturer_operating_flow_limits_at_intersection():
+    result = analyze_pump_operation(
+        {
+            "pump_curve": PUMP_CURVE,
+            "minimum_operating_flow_m3_s": 0.0005,
+            "maximum_operating_flow_m3_s": 0.0008,
+        },
+        SYSTEM_CURVE,
+        pump_efficiency_percent=50,
+    )
+    check = result["manufacturer_operating_flow_check"]
+    assert result["operating_point"]["flow_m3_s"] == pytest.approx(0.00075)
+    assert check["status"] == "passed"
+    assert check["within_manufacturer_limits"] is True
+
+
+def test_flags_operating_point_below_manufacturer_minimum_flow():
+    result = analyze_pump_operation(
+        {
+            "pump_curve": PUMP_CURVE,
+            "minimum_operating_flow_m3_s": 0.0008,
+        },
+        SYSTEM_CURVE,
+        pump_efficiency_percent=50,
+    )
+    check = result["manufacturer_operating_flow_check"]
+    assert check["status"] == "failed"
+    assert check["within_manufacturer_limits"] is False
+
+
+def test_does_not_assume_missing_manufacturer_flow_limits_are_unrestricted():
+    result = analyze_pump_operation(
+        {"pump_curve": PUMP_CURVE},
+        SYSTEM_CURVE,
+        pump_efficiency_percent=50,
+    )
+    check = result["manufacturer_operating_flow_check"]
+    assert check["status"] == "not_assessed"
+    assert check["within_manufacturer_limits"] is None
