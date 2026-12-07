@@ -192,4 +192,7 @@ def analyze_irrigation_sector(
         "all_emitters_within_range": (
             emitters_within_range == total_emitters
         ),
+        "manufacturer_pressure_specification": laterals[0][
+            "manufacturer_pressure_specification"
+        ],
     }
