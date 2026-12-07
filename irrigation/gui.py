@@ -45,6 +45,13 @@ _EXAMPLE_DIRECTORY = Path(__file__).resolve().parent.parent / "examples"
 
 _LABELS = {
     "ar": {
+        "wq_title": "تحليل جودة مياه الري",
+        "wq_ec": "التوصيل الكهربائي ECw (dS/m)",
+        "wq_na": "الصوديوم (meq/L)",
+        "wq_ca": "الكالسيوم (meq/L)",
+        "wq_mg": "المغنيسيوم (meq/L)",
+        "wq_apply": "تطبيق تحليل المياه",
+        "wq_note": "أدخل نتائج التحليل المخبري بوحداتها الصحيحة. لا تستبدل القيم غير المعروفة بصفر.",
         "net_title": "مدخلات الشبكة المتفرعة",
         "net_note": "عدّل بيانات العقد والأنابيب وفق المخطط الميداني.",
         "net_root_pressure": "ضغط المصدر (bar)",
@@ -120,6 +127,13 @@ _LABELS = {
         "missing_gui": "ثبّت الواجهة الاختيارية بالأمر: pip install -e '.[gui]'",
     },
     "fr": {
+        "wq_title": "Analyse de la qualité de l’eau",
+        "wq_ec": "Conductivité électrique ECw (dS/m)",
+        "wq_na": "Sodium (meq/L)",
+        "wq_ca": "Calcium (meq/L)",
+        "wq_mg": "Magnésium (meq/L)",
+        "wq_apply": "Appliquer l’analyse de l’eau",
+        "wq_note": "Saisissez les résultats du laboratoire avec leurs unités. Ne remplacez pas les valeurs inconnues par zéro.",
         "net_title": "Paramètres du réseau ramifié",
         "net_note": "Modifiez les nœuds et les conduites selon le plan du terrain.",
         "net_root_pressure": "Pression à la source (bar)",
@@ -195,6 +209,13 @@ _LABELS = {
         "missing_gui": "Installez l’interface optionnelle avec : pip install -e '.[gui]'",
     },
     "en": {
+        "wq_title": "Irrigation water quality analysis",
+        "wq_ec": "Electrical conductivity ECw (dS/m)",
+        "wq_na": "Sodium (meq/L)",
+        "wq_ca": "Calcium (meq/L)",
+        "wq_mg": "Magnesium (meq/L)",
+        "wq_apply": "Apply water analysis",
+        "wq_note": "Enter laboratory results with the correct units. Do not replace unknown values with zero.",
         "net_title": "Branched network inputs",
         "net_note": "Edit node and pipe data to match the field layout.",
         "net_root_pressure": "Source pressure (bar)",
@@ -383,6 +404,25 @@ def build_network_payload(base_payload, **values):
     return payload
 
 
+
+def build_water_quality_payload(base_payload, *, ecw_ds_m, sodium_meq_l, calcium_meq_l, magnesium_meq_l):
+    """Map laboratory water-analysis values to the existing engine schema."""
+    if not isinstance(base_payload, dict):
+        raise ValueError("Base water-quality input must be a JSON object.")
+    payload = json.loads(json.dumps(base_payload))
+    payload["ecw_ds_m"] = ecw_ds_m
+    for key, value in {
+        "sodium_meq_l": sodium_meq_l,
+        "calcium_meq_l": calcium_meq_l,
+        "magnesium_meq_l": magnesium_meq_l,
+    }.items():
+        if value is None:
+            payload.pop(key, None)
+        else:
+            payload[key] = value
+    return payload
+
+
 def run_complete_plan(payload, language="ar"):
     """Backward-compatible adapter for the integrated complete-plan workflow."""
     return run_workflow(payload, workflow="complete-plan", language=language)
@@ -559,6 +599,25 @@ def main():
                 north_branch_diameter_m=north_diameter, south_branch_length_m=south_length,
                 south_branch_diameter_m=south_diameter,
                 main_local_loss_coefficient=float(pipes["main"].get("local_loss_coefficient", 0.0)),
+            )
+            st.session_state.workflow_input_json = json.dumps(payload, ensure_ascii=False, indent=2)
+
+
+    if workflow == "water-quality":
+        st.subheader(labels["wq_title"])
+        st.caption(labels["wq_note"])
+        defaults = load_example_payload("water-quality")
+        with st.form("water_quality_input_form"):
+            ecw = st.number_input(labels["wq_ec"], min_value=0.0, value=float(defaults["ecw_ds_m"]), step=0.01, format="%.3f")
+            c1, c2, c3 = st.columns(3)
+            sodium = c1.number_input(labels["wq_na"], min_value=0.0, value=float(defaults["sodium_meq_l"]), step=0.1)
+            calcium = c2.number_input(labels["wq_ca"], min_value=0.0, value=float(defaults["calcium_meq_l"]), step=0.1)
+            magnesium = c3.number_input(labels["wq_mg"], min_value=0.0, value=float(defaults["magnesium_meq_l"]), step=0.1)
+            apply_water_quality = st.form_submit_button(labels["wq_apply"])
+        if apply_water_quality:
+            payload = build_water_quality_payload(
+                defaults, ecw_ds_m=ecw, sodium_meq_l=sodium,
+                calcium_meq_l=calcium, magnesium_meq_l=magnesium,
             )
             st.session_state.workflow_input_json = json.dumps(payload, ensure_ascii=False, indent=2)
 

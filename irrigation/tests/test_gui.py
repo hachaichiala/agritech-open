@@ -6,6 +6,7 @@ from irrigation.gui import (
     build_design_payload,
     build_network_pump_payload,
     build_network_payload,
+    build_water_quality_payload,
     load_example_payload,
     run_complete_plan,
     run_workflow,
@@ -123,3 +124,16 @@ def test_branched_network_form_updates_nodes_and_pipes_without_mutating_example(
     assert pipes["north_branch"]["length_m"] == 30.0
     assert payload["root_pressure_bar"] == 2.8
     assert base["nodes"][2]["demand_lph"] == 600
+
+
+def test_water_quality_form_maps_lab_values_and_omits_unknown_ions():
+    base = load_example_payload("water-quality")
+    payload = build_water_quality_payload(
+        base, ecw_ds_m=0.85, sodium_meq_l=None,
+        calcium_meq_l=3.2, magnesium_meq_l=1.4,
+    )
+    assert payload["ecw_ds_m"] == 0.85
+    assert "sodium_meq_l" not in payload
+    assert payload["calcium_meq_l"] == 3.2
+    assert payload["magnesium_meq_l"] == 1.4
+    assert base["ecw_ds_m"] == 0.1
