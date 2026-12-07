@@ -834,3 +834,59 @@ def test_generic_calculate_cli_rejects_non_object_parameters():
             "function": "calculate_reservoir_volume_from_geometry",
             "parameters": [],
         })
+
+
+def test_salinity_plan_cli_accepts_crop_specific_mode_without_sector_threshold_map(monkeypatch):
+    captured = {}
+
+    def fake_plan(**kwargs):
+        captured.update(kwargs)
+        return {
+            "crop_specific_thresholds": kwargs["crop_specific_thresholds"],
+            "leaching_by_sector": {"orchard": {"summary": {"crop_count": 2}}},
+        }
+
+    monkeypatch.setattr(
+        irrigation_cli, "plan_daily_irrigation_from_salinity", fake_plan
+    )
+    payload = {
+        "sector_design": {"sectors": [{"name": "orchard"}]},
+        "crops_by_sector": {
+            "orchard": [
+                {"name": "برتقال", "kc": 1.0, "area_m2": 100.0},
+                {
+                    "name": "tomate",
+                    "kc": 1.1,
+                    "area_m2": 50.0,
+                    "target_ece_ds_m": 3.2,
+                },
+            ]
+        },
+        "et0_mm_day": 5.0,
+        "irrigation_water_ec_ds_m": 1.2,
+        "available_runtime_hours_per_day": 4.0,
+        "crop_specific_thresholds": True,
+        "target_yield_percent": 75,
+    }
+
+    result = irrigation_cli._run_salinity_plan(payload)
+
+    assert captured["crop_specific_thresholds"] is True
+    assert captured["crop_max_soil_ec_ds_m_by_sector"] is None
+    assert captured["target_yield_percent"] == 75
+    assert captured["crops_by_sector"]["orchard"][1]["target_ece_ds_m"] == 3.2
+    assert result["leaching_by_sector"]["orchard"]["summary"]["crop_count"] == 2
+
+
+def test_salinity_plan_cli_rejects_non_boolean_crop_specific_mode():
+    payload = {
+        "sector_design": {"sectors": [{"name": "orchard"}]},
+        "crops_by_sector": {"orchard": [{"name": "orange", "kc": 1.0, "area_m2": 100.0}]},
+        "et0_mm_day": 5.0,
+        "irrigation_water_ec_ds_m": 1.2,
+        "available_runtime_hours_per_day": 4.0,
+        "crop_specific_thresholds": "true",
+    }
+
+    with pytest.raises(ValueError, match="crop_specific_thresholds must be a boolean"):
+        irrigation_cli._run_salinity_plan(payload)
