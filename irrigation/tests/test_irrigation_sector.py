@@ -213,3 +213,22 @@ def test_sector_exposes_manifold_segment_hydraulic_profile():
     assert segments[-1]["cumulative_friction_loss_m"] == pytest.approx(
         result["manifold_head_loss_m"]
     )
+
+def test_sector_propagates_manufacturer_pressure_specification_to_sector_summary():
+    result = _reference_sector(
+        pressure_range=EmitterPressureRange(
+            0.8,
+            3.5,
+            manufacturer_name="Example Irrigation",
+            emitter_model="E-16",
+            datasheet_reference="datasheet-page-4",
+            manufacturer_verified=True,
+        )
+    )
+
+    specification = result["manufacturer_pressure_specification"]
+    assert specification["status"] == "verified"
+    assert specification["minimum_operating_pressure_bar"] == 0.8
+    assert specification["maximum_operating_pressure_bar"] == 3.5
+    assert result["minimum_emitter_pressure_bar"] >= 0.8
+    assert result["maximum_emitter_pressure_bar"] <= 3.5
