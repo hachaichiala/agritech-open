@@ -157,3 +157,40 @@ def test_crop_salinity_rejects_huge_integer_without_overflowing():
         calculate_crop_specific_drip_leaching_plan(
             ecw_ds_m=10**1000, crops=[{"name": "orange"}]
         )
+
+
+@pytest.mark.parametrize(
+    ("localized_name", "canonical"),
+    [
+        ("نخلة", "date_palm"),
+        ("شجرة البرتقال", "orange"),
+        ("دراق", "peach"),
+        ("abricot", "apricot"),
+        ("raisin", "grape"),
+        ("كرمة العنب", "grape"),
+        ("amande", "almond"),
+        ("توت أرضي", "strawberry"),
+        ("fraisier", "strawberry"),
+        ("بندورة", "tomato"),
+        ("مطيشة", "tomato"),
+        ("فلفل رومي", "pepper"),
+        ("فلفل حلو", "pepper"),
+        ("بطاطس", "potato"),
+        ("قرع أخضر", "zucchini"),
+    ],
+)
+def test_crop_salinity_accepts_additional_arabic_and_french_aliases(
+    localized_name, canonical
+):
+    result = calculate_crop_specific_drip_leaching_plan(
+        ecw_ds_m=0.8, crops=[{"name": localized_name}]
+    )
+    assert result["crops"][0]["normalized_crop_key"] == canonical
+
+
+def test_arabic_and_french_aliases_resolve_to_the_same_duplicate_crop():
+    with pytest.raises(ValueError, match="Duplicate"):
+        calculate_crop_specific_drip_leaching_plan(
+            ecw_ds_m=0.8,
+            crops=[{"name": "مطيشة"}, {"name": "tomate"}],
+        )

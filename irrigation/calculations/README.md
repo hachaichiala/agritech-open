@@ -403,6 +403,8 @@ Pass `irrigation_method="drip"` to avoid applying conventional surface/sprinkler
 
 This function does not estimate yield from ECw alone. It calculates a screening leaching fraction and reports when the equation reaches or exceeds 1. Adequate drainage is a prerequisite. The FAO fruit-tree tolerance values are based on tree growth rather than fruit yield. Crop and cultivar response also depends on climate, soil, rootstock, and management.
 
+The salinity profile lookup accepts exact Arabic and French common-name aliases for the supported FAO crops, including date palm, citrus, stone fruit, grape, almond, strawberry, and the listed vegetables. Arabic diacritics, tatweel, and common hamza/alif variants are normalized. Unknown crop names are not guessed or mapped to a similar species. Supply a documented crop-specific `target_ece_ds_m` when no built-in profile exists.
+
 Reference: Ayers, R.S. and Westcot, D.W. (1985). *Water Quality for Agriculture*. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 4 and Section 2.4.5. https://www.fao.org/4/T0234e/T0234E03.htm
 
 
