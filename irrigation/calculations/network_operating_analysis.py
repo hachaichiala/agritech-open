@@ -346,7 +346,15 @@ def analyze_branched_network_pump_operation(
     operating_criteria = operating_network["hydraulic_criteria"]
     sector_criteria = operating_network["sector_supply_assessment"]
     motor_criteria = analysis.get("motor_power_check")
+    pump_flow_criteria = analysis.get("manufacturer_operating_flow_check")
     assessment_checks = {
+        "manufacturer_operating_flow": {
+            "status": pump_flow_criteria["status"],
+            "operating_flow_m3_s": pump_flow_criteria["operating_flow_m3_s"],
+            "minimum_operating_flow_m3_s": pump_flow_criteria["minimum_operating_flow_m3_s"],
+            "maximum_operating_flow_m3_s": pump_flow_criteria["maximum_operating_flow_m3_s"],
+            "within_manufacturer_limits": pump_flow_criteria["within_manufacturer_limits"],
+        },
         "npsh_adequacy": {
             "status": (
                 "not_assessed" if npsh_analysis is None
@@ -489,6 +497,7 @@ def analyze_branched_network_pump_operation(
             "Sector minimum inlet pressures remain fixed across the flow range.",
             "Only upstream pipe and filtration losses supplied separately are added outside the network.",
             "Pump and system curves use piecewise-linear interpolation without extrapolation.",
+            "Manufacturer operating-flow limits are assessed only when supplied. Missing limits are not interpreted as unrestricted approval.",
             "The network is recalculated at the interpolated operating flow; the head residual reports the difference from the interpolated system curve and does not trigger a second operating-point solve.",
             "The reference root pressure is a calculation reference, not pump head or a measured operating pressure.",
             "NPSH is assessed only when suction parameters are supplied; manufacturer NPSHr is interpolated at operating flow without extrapolation. An out-of-range manufacturer curve leaves NPSHa available and marks NPSH adequacy as insufficient_data.",
