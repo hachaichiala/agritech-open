@@ -5,6 +5,7 @@ import pytest
 from irrigation.gui import (
     build_design_payload,
     build_network_pump_payload,
+    build_network_payload,
     load_example_payload,
     run_complete_plan,
     run_workflow,
@@ -100,3 +101,25 @@ def test_network_pump_form_updates_network_and_preserves_pump_curve():
     assert payload["pump_data"] == original_pump
     assert base["network_parameters"]["nodes"][2]["demand_lph"] == 2400.0
 
+
+
+def test_branched_network_form_updates_nodes_and_pipes_without_mutating_example():
+    base = load_example_payload("network")
+    payload = build_network_payload(
+        base, root_pressure_bar=2.8, hazen_williams_c=145.0,
+        minimum_node_pressure_bar=1.1, maximum_pipe_velocity_m_s=1.8,
+        junction_elevation_m=1.5, north_elevation_m=2.5, south_elevation_m=-0.5,
+        north_demand_lph=750.0, south_demand_lph=550.0,
+        main_length_m=45.0, main_diameter_m=0.05,
+        north_branch_length_m=30.0, north_branch_diameter_m=0.032,
+        south_branch_length_m=40.0, south_branch_diameter_m=0.04,
+        main_local_loss_coefficient=1.0,
+    )
+    nodes = {node["id"]: node for node in payload["nodes"]}
+    pipes = {pipe["id"]: pipe for pipe in payload["pipes"]}
+    assert nodes["north_sector"]["demand_lph"] == 750.0
+    assert nodes["south_sector"]["elevation_m"] == -0.5
+    assert pipes["main"]["diameter_m"] == 0.05
+    assert pipes["north_branch"]["length_m"] == 30.0
+    assert payload["root_pressure_bar"] == 2.8
+    assert base["nodes"][2]["demand_lph"] == 600
