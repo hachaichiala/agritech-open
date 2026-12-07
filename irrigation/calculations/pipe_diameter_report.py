@@ -143,7 +143,7 @@ def build_pipe_diameter_report(decision_result, language="ar"):
         "",
         "## حدود السرعة",
         (
-            f"- الحد الأدنى: {_number(report["velocity_limits_m_s"].get("minimum"))} م/ث\\n"
+            f"- الحد الأدنى: {_number(report["velocity_limits_m_s"].get("minimum"))} م/ث\n"
             f"- الحد الأقصى: {_number(report["velocity_limits_m_s"].get("maximum"))} م/ث"
             if report["velocity_limits_m_s"] else
             "لم تُحدد حدود سرعة في بيانات التوصية."
@@ -234,14 +234,14 @@ def build_pipe_diameter_report(decision_result, language="ar"):
     html_direction = "rtl" if language == "ar" else "ltr"
     html_title = escape(report["title"])
     report["html"] = (
-        "<!doctype html>\\n"
-        f"<html lang=\"{language}\" dir=\"{html_direction}\">\\n"
-        "<head>\\n"
-        "<meta charset=\"utf-8\">\\n"
-        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\\n"
-        f"<title>{html_title}</title>\\n"
-        "<style>body{font-family:Arial,Tahoma,sans-serif;line-height:1.7;margin:2rem auto;padding:0 1.25rem;max-width:1100px;color:#17212b;background:#fff}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}@media print{body{margin:0;max-width:none;padding:0 8mm}}</style>\\n"
-        "</head>\\n<body>\\n<pre>" + escape(markdown) + "</pre>\\n</body>\\n</html>\\n"
+        "<!doctype html>\n"
+        f"<html lang=\"{language}\" dir=\"{html_direction}\">\n"
+        "<head>\n"
+        "<meta charset=\"utf-8\">\n"
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
+        f"<title>{html_title}</title>\n"
+        "<style>body{font-family:Arial,Tahoma,sans-serif;line-height:1.7;margin:2rem auto;padding:0 1.25rem;max-width:1100px;color:#17212b;background:#fff}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}@media print{body{margin:0;max-width:none;padding:0 8mm}}</style>\n"
+        "</head>\n<body>\n<pre>" + escape(markdown) + "</pre>\n</body>\n</html>\n"
     )
     report["json"] = json.dumps(
         {key: value for key, value in report.items() if key not in {"markdown", "json"}},
