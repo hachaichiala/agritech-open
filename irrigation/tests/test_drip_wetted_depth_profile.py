@@ -43,7 +43,7 @@ def test_depth_resolved_diagnostic_flags_depth_contrast():
     "mutate, message",
     [
         (lambda x: x[0].update(depth_bottom_m=0.0), "bottom depth must exceed"),
-        (lambda x: x[1].update(depth_top_m=0.1), "overlap"),
+        (lambda x: x[2].update(depth_top_m=0.1), "overlap"),
         (lambda x: x.pop(), "same explicit depth bands"),
         (lambda x: x[0].update(measured_vwc=1.1), "must not exceed 1"),
         (lambda x: x[0].update(represented_volume_m3=1.0), "must sum"),
