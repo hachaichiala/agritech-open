@@ -290,3 +290,24 @@ from .water_meter import (
 from .reservoir_evaporation import (
     calculate_reservoir_evaporation_loss,
 )
+
+
+from .reservoir_level import (
+    calculate_reservoir_volume_from_level,
+)
+
+from .rainwater_harvesting import (
+    estimate_rainwater_harvesting_yield,
+)
+
+from .borehole_test import (
+    assess_borehole_pumping_test,
+)
+
+from .runoff_calibration import (
+    estimate_catchment_runoff_coefficient,
+)
+
+from .step_drawdown import (
+    analyze_step_drawdown_test,
+)
