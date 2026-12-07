@@ -1,7 +1,11 @@
 """Tests for the Complete Plan results dashboard page."""
 
 from irrigation.gui import load_example_payload, run_workflow
-from irrigation.pages.complete_plan_dashboard import build_complete_plan_dashboard_data
+from irrigation.pages.complete_plan_dashboard import (
+    build_complete_plan_dashboard_data,
+    build_emitter_uniformity_display_rows,
+    _LABELS,
+)
 
 
 def test_complete_plan_dashboard_maps_engine_results_without_recalculation():
@@ -118,3 +122,41 @@ def test_complete_plan_dashboard_exposes_emitter_uniformity_rows():
         "minimum_to_maximum_flow_ratio_percent": 85.0,
         "field_measurement_required": True,
     }]
+
+
+def test_emitter_uniformity_dashboard_columns_are_localized_and_distinguish_estimates():
+    sectors = [
+        {
+            "name": "orchard",
+            "emitter_flow_uniformity": {
+                "status": "modeled",
+                "low_quarter_distribution_uniformity_percent": 91.5,
+                "minimum_to_maximum_flow_ratio_percent": 84.0,
+                "minimum_emitter_flow_lph": 1.68,
+                "maximum_emitter_flow_lph": 2.0,
+                "minimum_emitter_pressure_bar": 0.82,
+                "maximum_emitter_pressure_bar": 1.14,
+                "field_measurement_required": True,
+            },
+        },
+        {
+            "name": "vegetables",
+            "emitter_flow_uniformity": {
+                "status": "not_estimated",
+                "field_measurement_required": True,
+            },
+        },
+    ]
+
+    arabic = build_emitter_uniformity_display_rows(sectors, _LABELS["ar"])
+    french = build_emitter_uniformity_display_rows(sectors, _LABELS["fr"])
+    english = build_emitter_uniformity_display_rows(sectors, _LABELS["en"])
+
+    assert arabic[0]["مصدر التقييم"] == "تقدير هيدروليكي"
+    assert arabic[0]["DU للربع الأدنى (%)"] == 91.5
+    assert arabic[0]["التحقق الحقلي"] == "قياس ميداني مطلوب"
+    assert arabic[1]["مصدر التقييم"] == "غير مقدّر"
+    assert french[0]["Source de l’évaluation"] == "Estimation hydraulique"
+    assert french[1]["Source de l’évaluation"] == "Non estimé"
+    assert english[0]["Assessment source"] == "Hydraulic estimate"
+    assert english[1]["Assessment source"] == "Not estimated"
