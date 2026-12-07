@@ -1134,6 +1134,10 @@ def main(argv=None):
         "--output",
         help="Write the report JSON to this path. Standard output is used by default.",
     )
+    complete_plan_report_parser.add_argument(
+        "--html-output",
+        help="Write a standalone, print-friendly Arabic HTML report to this path.",
+    )
     flush_parser = subparsers.add_parser(
         "flush",
         help="Estimate dripline flushing flow, water volume, and runtime.",
@@ -1225,6 +1229,8 @@ def main(argv=None):
             indent=2,
             allow_nan=False,
         )
+        if args.command == "complete-plan-report" and args.html_output:
+            Path(args.html_output).write_text(result["html"], encoding="utf-8")
         if args.output:
             Path(args.output).write_text(rendered + "\n", encoding="utf-8")
         else:

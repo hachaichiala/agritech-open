@@ -55,6 +55,9 @@ def test_complete_plan_report_summarizes_integrated_sections():
     assert report["water_quality_assessment"]["sar"] == 1.2
     assert report["depth_resolved_wetted_root_zone_assessment"]["irrigation_decision"] == "not_assessed"
     assert "تقرير فني متكامل" in report["markdown"]
+    assert report["html"].startswith("<!doctype html>")
+    assert 'lang="ar" dir="rtl"' in report["html"]
+    assert "تقرير فني متكامل" in report["html"]
     assert "جودة المياه والملوحة" in report["markdown"]
     assert '"sector_count": 1' in report["json"]
 
@@ -68,3 +71,10 @@ def test_complete_plan_report_rejects_non_object(value):
 def test_complete_plan_report_requires_integrated_sections():
     with pytest.raises(ValueError, match="requires sector_design"):
         build_complete_plan_report({"sector_design": {}})
+
+def test_complete_plan_report_html_escapes_untrusted_values():
+    plan = _plan()
+    plan["sector_design"]["sectors"][0]["name"] = "<script>alert(1)</script>"
+    report = build_complete_plan_report(plan)
+    assert "<script>alert(1)</script>" not in report["html"]
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in report["html"]
