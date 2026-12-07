@@ -218,3 +218,86 @@ def test_salinity_sensitivity_supports_crop_specific_thresholds():
     assert low["plan"]["crop_specific_thresholds"] is True
     assert high["daily_irrigation_volume_l"] > low["daily_irrigation_volume_l"]
     assert high["plan"]["leaching_by_sector"]["orchard"]["summary"]["crop_count"] == 2
+
+
+def test_soil_water_salinity_reconciliation_compares_daily_averages_without_combining_plans():
+    from irrigation.calculations import compare_soil_water_and_salinity_plans
+
+    soil_plan = {
+        "sectors": [{
+            "name": "orchard",
+            "soil_water_trigger": {
+                "irrigation": {
+                    "gross_application_volume_l": 900.0,
+                    "estimated_interval_days": 3.0,
+                }
+            },
+            "estimated_runtime_hours": 1.5,
+        }]
+    }
+    salinity_plan = {
+        "schedule": {
+            "sectors": [{
+                "name": "orchard",
+                "daily_water_requirement_l": 360.0,
+                "runtime_hours": 0.6,
+            }]
+        }
+    }
+
+    result = compare_soil_water_and_salinity_plans(soil_plan, salinity_plan)
+
+    sector = result["sectors"][0]
+    assert sector["soil_water_average_daily_volume_l"] == pytest.approx(300.0)
+    assert sector["salinity_daily_water_requirement_l"] == pytest.approx(360.0)
+    assert sector["daily_volume_difference_l"] == pytest.approx(60.0)
+    assert sector["daily_volume_difference_percent"] == pytest.approx(20.0)
+    assert sector["soil_water_average_daily_runtime_hours"] == pytest.approx(0.5)
+    assert sector["daily_runtime_difference_hours"] == pytest.approx(0.1)
+    assert sector["status"] == "salinity_daily_demand_higher"
+    assert result["summary"]["salinity_daily_demand_higher_count"] == 1
+    assert "Do not add the two plan volumes." in result["interpretation"][3]
+
+
+def test_soil_water_salinity_reconciliation_requires_matching_sectors():
+    from irrigation.calculations import compare_soil_water_and_salinity_plans
+
+    soil_plan = {"sectors": [{
+        "name": "orchard",
+        "soil_water_trigger": {"irrigation": {
+            "gross_application_volume_l": 900.0,
+            "estimated_interval_days": 3.0,
+        }},
+        "estimated_runtime_hours": 1.5,
+    }]}
+    salinity_plan = {"schedule": {"sectors": [{
+        "name": "vegetables",
+        "daily_water_requirement_l": 360.0,
+        "runtime_hours": 0.6,
+    }]}}
+
+    with pytest.raises(ValueError, match="same sector names"):
+        compare_soil_water_and_salinity_plans(soil_plan, salinity_plan)
+
+
+def test_soil_water_salinity_reconciliation_reports_zero_reference_as_not_comparable():
+    from irrigation.calculations import compare_soil_water_and_salinity_plans
+
+    result = compare_soil_water_and_salinity_plans(
+        {"sectors": [{
+            "name": "orchard",
+            "soil_water_trigger": {"irrigation": {
+                "gross_application_volume_l": 0.0,
+                "estimated_interval_days": 2.0,
+            }},
+            "estimated_runtime_hours": 0.0,
+        }]},
+        {"schedule": {"sectors": [{
+            "name": "orchard",
+            "daily_water_requirement_l": 100.0,
+            "runtime_hours": 0.1,
+        }]}},
+    )
+
+    assert result["sectors"][0]["status"] == "not_comparable_zero_soil_water_average"
+    assert result["summary"]["not_comparable_count"] == 1

@@ -155,6 +155,7 @@ from .design_workflow import (
     plan_irrigation_from_soil_water,
     build_irrigation_calendar,
     build_irrigation_decision_summary,
+    compare_soil_water_and_salinity_plans,
 )
 
 
