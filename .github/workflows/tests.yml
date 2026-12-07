@@ -50,5 +50,8 @@ jobs:
           agritech-irrigation soil-water-plan examples/soil_water_plan.json --output /tmp/agritech-soil-water-report.json
           python -c "import json; report=json.load(open('/tmp/agritech-soil-water-report.json', encoding='utf-8')); assert report['soil_water_plan']['sectors'] and 'calendar' in report['irrigation_calendar']"
 
+      - name: Validate Python modules
+        run: python -m compileall -q irrigation
+
       - name: Run tests
         run: python -m pytest irrigation/tests -v
