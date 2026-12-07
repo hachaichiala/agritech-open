@@ -1122,3 +1122,79 @@ def test_complete_plan_requires_water_quality_ecw_to_match_salinity_ecw(monkeypa
 
     with pytest.raises(ValueError, match="must match"):
         irrigation_cli._run_complete_plan(payload)
+
+
+def test_complete_plan_reports_sector_level_soil_water_salinity_reconciliation(monkeypatch):
+    sector_design = {
+        "sectors": [{
+            "name": "orchard",
+            "analysis": {"design_duty": {"sector_design_flow_lph": 600.0}},
+        }]
+    }
+    soil_plan = {
+        "sectors": [{
+            "name": "orchard",
+            "soil_water_trigger": {"irrigation": {
+                "gross_application_volume_l": 900.0,
+                "estimated_interval_days": 3.0,
+            }},
+            "estimated_runtime_hours": 1.5,
+        }],
+        "summary": {"fits_available_runtime": True},
+    }
+    salinity_plan = {
+        "crop_specific_thresholds": False,
+        "schedule": {
+            "summary": {
+                "fits_available_runtime": True,
+                "total_daily_water_requirement_l": 360.0,
+                "total_runtime_hours": 0.6,
+                "available_runtime_hours_per_day": 4.0,
+            },
+            "sectors": [{
+                "name": "orchard",
+                "daily_water_requirement_l": 360.0,
+                "runtime_hours": 0.6,
+            }],
+        },
+    }
+    monkeypatch.setattr(irrigation_cli, "_run_sector_design", lambda payload: sector_design)
+    monkeypatch.setattr(
+        irrigation_cli, "plan_irrigation_from_soil_water", lambda **kwargs: soil_plan
+    )
+    monkeypatch.setattr(
+        irrigation_cli, "build_irrigation_calendar",
+        lambda **kwargs: {"calendar": [], "summary": {}},
+    )
+    monkeypatch.setattr(
+        irrigation_cli, "build_irrigation_decision_summary",
+        lambda **kwargs: {"warnings": []},
+    )
+    monkeypatch.setattr(
+        irrigation_cli, "plan_daily_irrigation_from_salinity",
+        lambda **kwargs: salinity_plan,
+    )
+
+    result = irrigation_cli._run_complete_plan({
+        "sectors": [{"name": "orchard", "sector_parameters": {}}],
+        "upstream_system_parameters": {},
+        "pump_data": {},
+        "pressure_range": {"minimum_bar": 1.0, "maximum_bar": 3.0},
+        "soil_water_by_sector": {"orchard": {}},
+        "available_runtime_hours_per_day": 4.0,
+        "planning_horizon_days": 7,
+        "salinity_parameters": {
+            "crops_by_sector": {
+                "orchard": [{"name": "orange", "kc": 1.0, "area_m2": 100.0}]
+            },
+            "et0_mm_day": 5.0,
+            "irrigation_water_ec_ds_m": 1.2,
+            "crop_max_soil_ec_ds_m_by_sector": {"orchard": 3.0},
+        },
+    })
+
+    comparison = result["soil_water_salinity_reconciliation"]
+    assert comparison["sectors"][0]["soil_water_average_daily_volume_l"] == pytest.approx(300.0)
+    assert comparison["sectors"][0]["daily_volume_difference_percent"] == pytest.approx(20.0)
+    assert comparison["sectors"][0]["status"] == "salinity_daily_demand_higher"
+    assert result["decision_summary"]["soil_water_salinity_reconciliation"]["status"] == "assessed"
