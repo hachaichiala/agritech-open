@@ -6,8 +6,6 @@ This file is discovered as a Streamlit multipage entry.
 
 import json
 
-import pandas as pd
-import streamlit as st
 
 from irrigation.gui import load_example_payload, run_workflow
 
@@ -128,6 +126,9 @@ def build_complete_plan_dashboard_data(result, report):
 
 
 def main():
+    import pandas as pd
+    import streamlit as st
+
     st.set_page_config(page_title="AgriTech Open | Complete Plan", page_icon="💧", layout="wide")
     language = st.sidebar.selectbox(
         "العربية / Français / English",
