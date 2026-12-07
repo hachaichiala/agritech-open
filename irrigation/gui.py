@@ -45,6 +45,13 @@ _EXAMPLE_DIRECTORY = Path(__file__).resolve().parent.parent / "examples"
 
 _LABELS = {
     "ar": {
+        "wq_title": "تحليل جودة مياه الري",
+        "wq_ec": "التوصيل الكهربائي ECw (dS/m)",
+        "wq_na": "الصوديوم (meq/L)",
+        "wq_ca": "الكالسيوم (meq/L)",
+        "wq_mg": "المغنيسيوم (meq/L)",
+        "wq_apply": "تطبيق تحليل المياه",
+        "wq_note": "أدخل نتائج التحليل المخبري بوحداتها الصحيحة. لا تستبدل القيم غير المعروفة بصفر.",
         "net_title": "مدخلات الشبكة المتفرعة",
         "net_note": "عدّل بيانات العقد والأنابيب وفق المخطط الميداني.",
         "net_root_pressure": "ضغط المصدر (bar)",
@@ -120,6 +127,13 @@ _LABELS = {
         "missing_gui": "ثبّت الواجهة الاختيارية بالأمر: pip install -e '.[gui]'",
     },
     "fr": {
+        "wq_title": "Analyse de la qualité de l’eau",
+        "wq_ec": "Conductivité électrique ECw (dS/m)",
+        "wq_na": "Sodium (meq/L)",
+        "wq_ca": "Calcium (meq/L)",
+        "wq_mg": "Magnésium (meq/L)",
+        "wq_apply": "Appliquer l’analyse de l’eau",
+        "wq_note": "Saisissez les résultats du laboratoire avec leurs unités. Ne remplacez pas les valeurs inconnues par zéro.",
         "net_title": "Paramètres du réseau ramifié",
         "net_note": "Modifiez les nœuds et les conduites selon le plan du terrain.",
         "net_root_pressure": "Pression à la source (bar)",
@@ -195,6 +209,13 @@ _LABELS = {
         "missing_gui": "Installez l’interface optionnelle avec : pip install -e '.[gui]'",
     },
     "en": {
+        "wq_title": "Irrigation water quality analysis",
+        "wq_ec": "Electrical conductivity ECw (dS/m)",
+        "wq_na": "Sodium (meq/L)",
+        "wq_ca": "Calcium (meq/L)",
+        "wq_mg": "Magnesium (meq/L)",
+        "wq_apply": "Apply water analysis",
+        "wq_note": "Enter laboratory results with the correct units. Do not replace unknown values with zero.",
         "net_title": "Branched network inputs",
         "net_note": "Edit node and pipe data to match the field layout.",
         "net_root_pressure": "Source pressure (bar)",
@@ -380,6 +401,25 @@ def build_network_payload(base_payload, **values):
         "minimum_node_pressure_bar": values["minimum_node_pressure_bar"],
         "maximum_pipe_velocity_m_s": values["maximum_pipe_velocity_m_s"],
     })
+    return payload
+
+
+
+def build_water_quality_payload(base_payload, *, ecw_ds_m, sodium_meq_l, calcium_meq_l, magnesium_meq_l):
+    """Map laboratory water-analysis values to the existing engine schema."""
+    if not isinstance(base_payload, dict):
+        raise ValueError("Base water-quality input must be a JSON object.")
+    payload = json.loads(json.dumps(base_payload))
+    payload["ecw_ds_m"] = ecw_ds_m
+    for key, value in {
+        "sodium_meq_l": sodium_meq_l,
+        "calcium_meq_l": calcium_meq_l,
+        "magnesium_meq_l": magnesium_meq_l,
+    }.items():
+        if value is None:
+            payload.pop(key, None)
+        else:
+            payload[key] = value
     return payload
 
 
