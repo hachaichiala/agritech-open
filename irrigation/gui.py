@@ -602,6 +602,25 @@ def main():
             )
             st.session_state.workflow_input_json = json.dumps(payload, ensure_ascii=False, indent=2)
 
+
+    if workflow == "water-quality":
+        st.subheader(labels["wq_title"])
+        st.caption(labels["wq_note"])
+        defaults = load_example_payload("water-quality")
+        with st.form("water_quality_input_form"):
+            ecw = st.number_input(labels["wq_ec"], min_value=0.0, value=float(defaults["ecw_ds_m"]), step=0.01, format="%.3f")
+            c1, c2, c3 = st.columns(3)
+            sodium = c1.number_input(labels["wq_na"], min_value=0.0, value=float(defaults["sodium_meq_l"]), step=0.1)
+            calcium = c2.number_input(labels["wq_ca"], min_value=0.0, value=float(defaults["calcium_meq_l"]), step=0.1)
+            magnesium = c3.number_input(labels["wq_mg"], min_value=0.0, value=float(defaults["magnesium_meq_l"]), step=0.1)
+            apply_water_quality = st.form_submit_button(labels["wq_apply"])
+        if apply_water_quality:
+            payload = build_water_quality_payload(
+                defaults, ecw_ds_m=ecw, sodium_meq_l=sodium,
+                calcium_meq_l=calcium, magnesium_meq_l=magnesium,
+            )
+            st.session_state.workflow_input_json = json.dumps(payload, ensure_ascii=False, indent=2)
+
     source = st.text_area(
         labels["input"],
         key="workflow_input_json",
