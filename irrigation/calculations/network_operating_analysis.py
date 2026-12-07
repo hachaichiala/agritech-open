@@ -275,7 +275,7 @@ def analyze_branched_network_pump_operation(
                 )
             try:
                 suction_inputs["required_npsh_m"] = _interpolate_required_npsh(
-                    pump["npsh_curve"], operating_flow
+                    npsh_curve, operating_flow
                 )
                 npsh_curve_status = "assessed"
             except ValueError as exc:
