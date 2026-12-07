@@ -101,6 +101,15 @@ class CompletePlanInput:
         ):
             _require_mapping(payload, key)
 
+        invalid_soil_sectors = sorted(
+            name for name, values in payload["soil_water_by_sector"].items()
+            if not isinstance(values, dict)
+        )
+        if invalid_soil_sectors:
+            raise ValueError(
+                "complete-plan soil_water_by_sector values must be JSON objects for: "
+                + ", ".join(invalid_soil_sectors)
+            )
         soil_names = set(payload["soil_water_by_sector"])
         designed_names = set(sector_names)
         missing_soil = sorted(designed_names - soil_names)
@@ -146,6 +155,7 @@ class CompletePlanInput:
 
         for key in (
             "first_irrigation_day_by_sector",
+            "sensor_based_sector_decisions",
             "soil_moisture_assessments_by_sector",
         ):
             if key in payload:
