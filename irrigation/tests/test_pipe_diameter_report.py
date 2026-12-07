@@ -138,3 +138,19 @@ def test_report_includes_velocity_assessment_and_limits():
     assert report["alternatives"][0]["velocity_assessment"]["velocity_m_s"] == 0.8
     assert "حدود السرعة" in report["markdown"]
     assert "السرعة (م/ث)" in report["markdown"]
+
+
+@pytest.mark.parametrize("language,expected", [
+    ("ar", "## التوصية"),
+    ("fr", "## Recommandation"),
+    ("en", "## Recommendation"),
+])
+def test_pipe_diameter_report_supports_arabic_french_and_english(language, expected):
+    report = build_pipe_diameter_report(_decision(), language=language)
+    assert expected in report["markdown"]
+    assert report["language"] == language
+
+
+def test_pipe_diameter_report_rejects_unsupported_language():
+    with pytest.raises(ValueError, match="language must be one of"):
+        build_pipe_diameter_report(_decision(), language="es")
