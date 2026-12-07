@@ -247,3 +247,8 @@ The unaccounted water amount is not a direct deep-percolation measurement. It in
 ### Monthly irrigation planning with effective rainfall
 
 Use `estimate_monthly_effective_rainfall` to estimate effective rainfall from a monthly rainfall total, or `calculate_monthly_irrigation_from_rainfall` to subtract estimated effective rainfall from monthly crop ETc and calculate net and gross irrigation volumes. Supply rainfall and crop ETc in mm for the same month, area in m², and application efficiency as a percentage. The USDA-SCS equation is an empirical monthly estimate. It does not model storm timing, runoff, soil-water storage, or drip-wetted area, so retain field soil-moisture checks for operational scheduling.
+
+
+### Depth-resolved drip wetted root-zone diagnostics
+
+Use `assess_depth_resolved_wetted_root_zone` to classify measured soil moisture across explicit depth bands and positions such as near the emitter and at the outer edge of the wetted zone. Each reading must provide `position`, `depth_top_m`, `depth_bottom_m`, `measured_vwc`, and an independently assessed `represented_volume_m3`. Every position must use the same non-overlapping depth bands, and represented volumes must sum to the supplied effective wetted root-zone volume. The output reports volume-weighted VWC and local conditions for each band. This is a diagnostic only. It does not estimate wetting-front depth, infer geometry from sensor spacing, weight root uptake, or issue an irrigation decision.
