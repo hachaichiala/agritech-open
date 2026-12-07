@@ -1056,7 +1056,7 @@ def test_complete_plan_integrates_drip_water_quality_without_applying_surface_th
     assert assessment["specific_ion_toxicity"]["boron"]["restriction"] == "none"
     assert result["decision_summary"]["water_quality_assessment"] == {
         "salinity_restriction": "slight_to_moderate",
-        "sar": pytest.approx(4.0),
+        "sar": pytest.approx(8.0 / (2.0 ** 0.5)),
         "infiltration_restriction": None,
         "infiltration_assessment_basis": (
             "not_assessed_fao_matrix_not_validated_for_localized_drip"
