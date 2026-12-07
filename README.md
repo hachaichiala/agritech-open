@@ -381,3 +381,12 @@ Use `assess_drip_wetted_root_zone` to relate a measured wetted fraction to repre
 ### Optional Complete-Plan Wetted Root-Zone Diagnostic
 
 The `complete-plan` JSON workflow accepts an optional `drip_wetted_root_zone_parameters` object. Supply represented field area, measured wetted fraction, independently assessed effective wetted root-zone volume, sensor readings with their represented soil volumes, and FC/WP. The report exposes `drip_wetted_root_zone_assessment` plus a compact entry in `decision_summary`. This diagnostic does not alter the soil-water plan or irrigation calendar, does not scale ETc or TAW by wetted fraction, and does not issue an irrigation decision. Sensor represented volumes must sum to the supplied effective root-zone volume.
+
+
+### تشخيص رطوبة منطقة الجذور حسب العمق
+
+تتيح الدالة `assess_depth_resolved_wetted_root_zone` تصنيف رطوبة التربة المقاسة في طبقات عمقية محددة، مع المقارنة بين مواضع مثل قرب النقاطة وحافة منطقة البلل. يجب إدخال حدود أعلى وأسفل كل طبقة، وقراءة VWC، والحجم الترابي الذي يمثله كل حساس بعد تقييمه ميدانياً. يجب اعتماد الطبقات العمقية نفسها في جميع المواضع، ومنع تداخلها، وأن يساوي مجموع الأحجام الحجم الفعال المحدد لمنطقة الجذور المبتلة. تعرض النتيجة المتوسط الحجمي وحالة الرطوبة لكل طبقة وموضع. لا تستنتج الدالة عمق جبهة البلل من تباعد الحساسات، ولا تصدر توصية ري.
+
+### Depth-resolved root-zone moisture diagnostics
+
+The `assess_depth_resolved_wetted_root_zone` function classifies measured soil moisture across explicit depth bands and sensor positions. Supply independently assessed non-overlapping control volumes. The diagnostic reports layer-level and position-level moisture conditions without estimating a wetting-front depth or issuing an irrigation decision.
