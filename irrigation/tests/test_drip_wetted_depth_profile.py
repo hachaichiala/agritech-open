@@ -31,6 +31,7 @@ def test_depth_resolved_diagnostic_reports_layer_and_position_conditions():
 
 def test_depth_resolved_diagnostic_flags_depth_contrast():
     readings = _readings()
+    readings[2]["measured_vwc"] = 0.10
     readings[-1]["measured_vwc"] = 0.10
     result = assess_depth_resolved_wetted_root_zone(
         readings, 10.0, field_capacity_vwc=0.28, wilting_point_vwc=0.12
@@ -42,7 +43,7 @@ def test_depth_resolved_diagnostic_flags_depth_contrast():
 @pytest.mark.parametrize(
     "mutate, message",
     [
-        (lambda x: x[0].update(depth_bottom_m=0.0), "bottom depth must exceed"),
+        (lambda x: x[0].update(depth_top_m=0.3), "bottom depth must exceed"),
         (lambda x: x[2].update(depth_top_m=0.1), "overlap"),
         (lambda x: x.pop(), "same explicit depth bands"),
         (lambda x: x[0].update(measured_vwc=1.1), "must not exceed 1"),
