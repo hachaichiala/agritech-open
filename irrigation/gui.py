@@ -113,6 +113,11 @@ _LABELS = {
         "sw_area": "المساحة المروية (م²)", "sw_eff": "كفاءة الري (%)",
         "sw_runtime": "ساعات التشغيل المتاحة يومياً", "sw_horizon": "أفق التخطيط (يوم)",
         "sw_apply": "تطبيق مدخلات خطة مياه التربة",
+        "cs_title": "خطة الغسيل حسب المحصول",
+        "cs_note": "أدخل ECw عند 25 درجة مئوية. اترك ECe فارغاً للمحاصيل المدعومة في جدول FAO. للمحاصيل غير المدرجة، أدخل قيمة موثقة.",
+        "cs_ec": "ECw (dS/m)", "cs_yield": "مردود المحصول المستهدف (%)",
+        "cs_name": "اسم المحصول", "cs_ece": "عتبة ECe (dS/m)",
+        "cs_apply": "تطبيق مدخلات خطة الملوحة",
         "title": "AgriTech Open | تخطيط الري",
         "intro": "واجهة لتصميم القطاعات الهيدروليكية وتحليل الشبكات والمضخات وإعداد تقارير الري.",
         "language": "لغة التقرير",
@@ -203,6 +208,11 @@ _LABELS = {
         "sw_area": "Surface irriguée (m²)", "sw_eff": "Efficacité (%)",
         "sw_runtime": "Heures disponibles par jour", "sw_horizon": "Horizon (jours)",
         "sw_apply": "Appliquer le plan hydrique",
+        "cs_title": "Plan de lessivage par culture",
+        "cs_note": "Saisissez ECw à 25 °C. Laissez ECe vide pour les cultures du profil FAO. Pour les autres cultures, fournissez une valeur documentée.",
+        "cs_ec": "ECw (dS/m)", "cs_yield": "Rendement cible (%)",
+        "cs_name": "Nom de la culture", "cs_ece": "Seuil ECe (dS/m)",
+        "cs_apply": "Appliquer le plan de salinité",
         "title": "AgriTech Open | Planification de l’irrigation",
         "intro": "Interface de conception des secteurs, d’analyse des réseaux et pompes, et de génération des rapports.",
         "language": "Langue du rapport",
@@ -293,6 +303,11 @@ _LABELS = {
         "sw_area": "Irrigated area (m²)", "sw_eff": "Application efficiency (%)",
         "sw_runtime": "Available runtime hours per day", "sw_horizon": "Planning horizon (days)",
         "sw_apply": "Apply soil-water plan inputs",
+        "cs_title": "Crop-specific leaching plan",
+        "cs_note": "Enter ECw at 25 °C. Leave ECe blank for crops in the FAO profile. For unlisted crops, enter a documented value.",
+        "cs_ec": "ECw (dS/m)", "cs_yield": "Target yield (%)",
+        "cs_name": "Crop name", "cs_ece": "Target ECe (dS/m)",
+        "cs_apply": "Apply salinity plan inputs",
         "title": "AgriTech Open | Irrigation planning",
         "intro": "Interface for hydraulic sector design, branched-network and pump analysis, and irrigation reporting.",
         "language": "Report language",
@@ -341,6 +356,39 @@ def run_workflow(payload, workflow="complete-plan", language="ar"):
     )
     return {"result": result, "report": report, "workflow": workflow}
 
+
+
+def build_crop_salinity_payload(
+    base_payload, *, ecw_ds_m, target_yield_percent, crop_rows,
+):
+    """Map editable crop rows to the existing crop-specific salinity schema."""
+    if not isinstance(base_payload, dict):
+        raise ValueError("Base crop-salinity input must be a JSON object.")
+    if not isinstance(crop_rows, list) or not crop_rows:
+        raise ValueError("At least one crop is required.")
+    crops = []
+    for row in crop_rows:
+        if not isinstance(row, dict):
+            raise ValueError("Each crop row must be an object.")
+        name = row.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Every crop must have a non-empty name.")
+        crop = {"name": name.strip()}
+        target = row.get("target_ece_ds_m")
+        if target is not None:
+            try:
+                if target != target:
+                    target = None
+            except TypeError:
+                pass
+        if target is not None:
+            crop["target_ece_ds_m"] = float(target)
+        crops.append(crop)
+    return {
+        "ecw_ds_m": ecw_ds_m,
+        "target_yield_percent": target_yield_percent,
+        "crops": crops,
+    }
 
 
 def build_soil_water_payload(
@@ -695,6 +743,54 @@ def main():
             )
             st.session_state.workflow_input_json = json.dumps(payload, ensure_ascii=False, indent=2)
 
+
+
+    if workflow == "crop-salinity-plan":
+        st.subheader(labels["cs_title"])
+        st.caption(labels["cs_note"])
+        defaults = load_example_payload("crop-salinity-plan")
+        with st.form("crop_salinity_input_form"):
+            c1, c2 = st.columns(2)
+            ecw = c1.number_input(
+                labels["cs_ec"], min_value=0.0,
+                value=float(defaults["ecw_ds_m"]), step=0.05, format="%.3f",
+            )
+            target_yield = c2.selectbox(
+                labels["cs_yield"], options=(100, 90, 75, 50),
+                index=(100, 90, 75, 50).index(
+                    int(defaults.get("target_yield_percent", 90))
+                ),
+            )
+            crop_rows = [
+                {"name": crop["name"], "target_ece_ds_m": crop.get("target_ece_ds_m")}
+                for crop in defaults["crops"]
+            ]
+            edited_crops = st.data_editor(
+                pd.DataFrame(crop_rows),
+                num_rows="dynamic",
+                use_container_width=True,
+                key="crop_salinity_editor",
+                column_config={
+                    "name": st.column_config.TextColumn(labels["cs_name"], required=True),
+                    "target_ece_ds_m": st.column_config.NumberColumn(
+                        labels["cs_ece"], min_value=0.001, format="%.2f",
+                    ),
+                },
+            )
+            apply_crop_salinity = st.form_submit_button(labels["cs_apply"])
+        if apply_crop_salinity:
+            try:
+                payload = build_crop_salinity_payload(
+                    defaults, ecw_ds_m=ecw,
+                    target_yield_percent=int(target_yield),
+                    crop_rows=edited_crops.to_dict(orient="records"),
+                )
+            except (KeyError, TypeError, ValueError) as exc:
+                st.error(f"{labels['error']}: {exc}")
+            else:
+                st.session_state.workflow_input_json = json.dumps(
+                    payload, ensure_ascii=False, indent=2, allow_nan=False
+                )
 
     if workflow == "soil-water-plan":
         st.subheader(labels["sw_title"])
