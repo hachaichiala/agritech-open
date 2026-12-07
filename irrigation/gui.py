@@ -517,6 +517,51 @@ def main():
                 )
                 st.session_state.workflow_input_json = json.dumps(payload, ensure_ascii=False, indent=2)
 
+
+    if workflow == "network":
+        st.subheader(labels["net_title"])
+        st.caption(labels["net_note"])
+        defaults = load_example_payload("network")
+        nodes = {node["id"]: node for node in defaults["nodes"]}
+        pipes = {pipe["id"]: pipe for pipe in defaults["pipes"]}
+        with st.form("network_input_form"):
+            c1, c2 = st.columns(2)
+            root_pressure = c1.number_input(labels["net_root_pressure"], min_value=0.01, value=float(defaults["root_pressure_bar"]), step=0.1)
+            hw = c2.number_input(labels["net_hw"], min_value=1.0, value=float(defaults["hazen_williams_c"]), step=1.0)
+            c1, c2 = st.columns(2)
+            min_pressure = c1.number_input(labels["net_min_pressure"], min_value=0.01, value=float(defaults["minimum_node_pressure_bar"]), step=0.1)
+            max_velocity = c2.number_input(labels["net_max_velocity"], min_value=0.01, value=float(defaults["maximum_pipe_velocity_m_s"]), step=0.1)
+            c1, c2, c3 = st.columns(3)
+            junction_elev = c1.number_input(labels["net_junction_elev"], value=float(nodes["junction"]["elevation_m"]), step=0.5)
+            north_elev = c2.number_input(labels["net_north_elev"], value=float(nodes["north_sector"]["elevation_m"]), step=0.5)
+            south_elev = c3.number_input(labels["net_south_elev"], value=float(nodes["south_sector"]["elevation_m"]), step=0.5)
+            c1, c2 = st.columns(2)
+            north_demand = c1.number_input(labels["net_north_demand"], min_value=0.0, value=float(nodes["north_sector"]["demand_lph"]), step=100.0)
+            south_demand = c2.number_input(labels["net_south_demand"], min_value=0.0, value=float(nodes["south_sector"]["demand_lph"]), step=100.0)
+            c1, c2 = st.columns(2)
+            main_length = c1.number_input(labels["net_main_length"], min_value=0.1, value=float(pipes["main"]["length_m"]), step=1.0)
+            main_diameter = c2.number_input(labels["net_main_diameter"], min_value=0.001, value=float(pipes["main"]["diameter_m"]), format="%.4f")
+            c1, c2 = st.columns(2)
+            north_length = c1.number_input(labels["net_north_length"], min_value=0.1, value=float(pipes["north_branch"]["length_m"]), step=1.0)
+            north_diameter = c2.number_input(labels["net_north_diameter"], min_value=0.001, value=float(pipes["north_branch"]["diameter_m"]), format="%.4f")
+            c1, c2 = st.columns(2)
+            south_length = c1.number_input(labels["net_south_length"], min_value=0.1, value=float(pipes["south_branch"]["length_m"]), step=1.0)
+            south_diameter = c2.number_input(labels["net_south_diameter"], min_value=0.001, value=float(pipes["south_branch"]["diameter_m"]), format="%.4f")
+            apply_network = st.form_submit_button(labels["net_apply"])
+        if apply_network:
+            payload = build_network_payload(
+                defaults, root_pressure_bar=root_pressure, hazen_williams_c=hw,
+                minimum_node_pressure_bar=min_pressure, maximum_pipe_velocity_m_s=max_velocity,
+                junction_elevation_m=junction_elev, north_elevation_m=north_elev,
+                south_elevation_m=south_elev, north_demand_lph=north_demand,
+                south_demand_lph=south_demand, main_length_m=main_length,
+                main_diameter_m=main_diameter, north_branch_length_m=north_length,
+                north_branch_diameter_m=north_diameter, south_branch_length_m=south_length,
+                south_branch_diameter_m=south_diameter,
+                main_local_loss_coefficient=float(pipes["main"].get("local_loss_coefficient", 0.0)),
+            )
+            st.session_state.workflow_input_json = json.dumps(payload, ensure_ascii=False, indent=2)
+
     source = st.text_area(
         labels["input"],
         key="workflow_input_json",
