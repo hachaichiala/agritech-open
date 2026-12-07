@@ -328,3 +328,20 @@ from .runoff_events import (
 from .well_specific_capacity import (
     assess_well_specific_capacity_trend,
 )
+
+
+from .salt_load import (
+    calculate_irrigation_salt_load,
+)
+
+from .salt_balance import (
+    calculate_irrigation_salt_balance,
+)
+
+from .infiltration_test import (
+    analyze_soil_infiltration_test,
+)
+
+from .application_rate import (
+    calculate_irrigation_application_rate,
+)
