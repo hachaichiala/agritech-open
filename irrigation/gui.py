@@ -797,6 +797,11 @@ def main():
         upstream = defaults["upstream_system_parameters"]
         salinity = defaults.get("salinity_parameters", {})
         quality = defaults.get("water_quality_parameters", {})
+        crop_rows = [
+            {"sector": sector_name, **crop}
+            for sector_name, crops in salinity.get("crops_by_sector", {}).items()
+            for crop in crops
+        ]
         with st.form("complete_plan_input_form"):
             st.markdown("#### " + labels["cp_hydraulic"])
             edited = st.data_editor(
@@ -840,9 +845,23 @@ def main():
             yields = (100, 90, 75, 50)
             target_yield = c3.selectbox(labels["cp_yield"], options=yields, index=yields.index(int(salinity.get("target_yield_percent", 90))))
             c1, c2, c3 = st.columns(3)
-            sodium = c1.number_input(labels["cp_na"], min_value=0.0, value=float(quality.get("sodium_meq_l", 0.0)), step=0.1)
-            calcium = c2.number_input(labels["cp_ca"], min_value=0.0, value=float(quality.get("calcium_meq_l", 0.0)), step=0.1)
-            magnesium = c3.number_input(labels["cp_mg"], min_value=0.0, value=float(quality.get("magnesium_meq_l", 0.0)), step=0.1)
+            sodium = c1.number_input(labels["cp_na"], min_value=0.0, value=quality.get("sodium_meq_l"), step=0.1)
+            calcium = c2.number_input(labels["cp_ca"], min_value=0.0, value=quality.get("calcium_meq_l"), step=0.1)
+            magnesium = c3.number_input(labels["cp_mg"], min_value=0.0, value=quality.get("magnesium_meq_l"), step=0.1)
+            st.markdown("#### " + labels["cp_crops"])
+            edited_crops = st.data_editor(
+                pd.DataFrame(crop_rows),
+                num_rows="dynamic",
+                use_container_width=True,
+                key="complete_plan_crop_editor",
+                column_config={
+                    "sector": st.column_config.TextColumn(labels["cp_sector"], required=True),
+                    "name": st.column_config.TextColumn(labels["cp_crop_name"], required=True),
+                    "kc": st.column_config.NumberColumn(labels["cp_crop_kc"], min_value=0.001),
+                    "area_m2": st.column_config.NumberColumn(labels["cp_crop_area"], min_value=0.001),
+                    "target_ece_ds_m": st.column_config.NumberColumn(labels["cp_crop_ece"], min_value=0.001, format="%.2f"),
+                },
+            )
             apply_complete_plan = st.form_submit_button(labels["cp_apply"])
         if apply_complete_plan:
             try:
@@ -858,6 +877,7 @@ def main():
                     et0_mm_day=et0, target_yield_percent=int(target_yield),
                     sodium_meq_l=sodium, calcium_meq_l=calcium,
                     magnesium_meq_l=magnesium,
+                    crop_rows=edited_crops.to_dict(orient="records"),
                 )
                 st.session_state.workflow_input_json = json.dumps(
                     payload, ensure_ascii=False, indent=2, allow_nan=False
