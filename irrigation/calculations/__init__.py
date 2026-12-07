@@ -345,3 +345,24 @@ from .infiltration_test import (
 from .application_rate import (
     calculate_irrigation_application_rate,
 )
+
+
+from .metered_depth import (
+    assess_metered_irrigation_depth,
+)
+
+from .sensor_calibration import (
+    calibrate_soil_moisture_sensor,
+)
+
+from .gravimetric_water import (
+    convert_gravimetric_to_volumetric_water_content,
+)
+
+from .bulk_density import (
+    calculate_soil_bulk_density,
+)
+
+from .gravimetric_soil_water import (
+    calculate_available_soil_water_from_gravimetric,
+)
