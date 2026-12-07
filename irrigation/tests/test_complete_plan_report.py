@@ -18,11 +18,33 @@ def _plan():
                 }},
             }],
         },
-        "soil_water_plan": {"summary": {
-            "fits_available_runtime": True,
-            "total_sequential_runtime_hours": 2.0,
-            "shortest_estimated_irrigation_interval_days": 2.0,
-            "longest_estimated_irrigation_interval_days": 3.0,
+        "soil_water_plan": {
+            "summary": {
+                "fits_available_runtime": True,
+                "total_sequential_runtime_hours": 2.0,
+                "shortest_estimated_irrigation_interval_days": 2.0,
+                "longest_estimated_irrigation_interval_days": 3.0,
+            },
+            "sectors": [{
+                "name": "orchard",
+                "estimated_runtime_hours": 2.0,
+                "soil_water_trigger": {"irrigation": {
+                    "gross_application_volume_l": 1800.0,
+                    "estimated_interval_days": 2.5,
+                }},
+            }],
+        },
+        "salinity_plan": {"schedule": {"sectors": [{
+            "name": "orchard",
+            "daily_water_requirement_l": 720.0,
+            "runtime_hours": 0.6,
+        }]}},
+        "soil_water_salinity_reconciliation": {"summary": {
+            "sector_count": 1,
+            "salinity_daily_demand_higher_count": 1,
+            "salinity_daily_demand_lower_count": 0,
+            "within_relative_tolerance_count": 0,
+            "not_comparable_count": 0,
         }},
         "irrigation_calendar": {"summary": {
             "total_irrigation_events": 4,
@@ -32,6 +54,13 @@ def _plan():
         "decision_summary": {
             "overall_hydraulic_status": "passed",
             "warnings": [],
+            "network_pump_assessment": {
+                "status": "passed",
+                "sector_name": "orchard",
+                "flow_difference_percent": 1.2,
+                "operating_head_m": 24.5,
+                "failed_checks": [],
+            },
             "water_quality_assessment": {
                 "salinity_restriction": "none",
                 "sar": 1.2,
@@ -53,6 +82,12 @@ def test_complete_plan_report_summarizes_integrated_sections():
     assert report["sector_count"] == 1
     assert report["sectors"][0]["design_flow_lph"] == 1200.0
     assert report["water_quality_assessment"]["sar"] == 1.2
+    assert report["soil_water_sectors"][0]["gross_application_volume_l"] == 1800.0
+    assert report["salinity_sector_schedule"][0]["daily_water_requirement_l"] == 720.0
+    assert report["soil_water_salinity_reconciliation"]["sector_count"] == 1
+    assert report["network_pump_assessment"]["operating_head_m"] == 24.5
+    assert "مطابقة خطة مياه التربة مع خطة الملوحة" in report["markdown"]
+    assert "مطابقة الشبكة والمضخة" in report["markdown"]
     assert report["depth_resolved_wetted_root_zone_assessment"]["irrigation_decision"] == "not_assessed"
     assert "تقرير فني متكامل" in report["markdown"]
     assert report["html"].startswith("<!doctype html>")
