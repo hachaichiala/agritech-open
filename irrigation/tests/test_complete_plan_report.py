@@ -273,3 +273,52 @@ def test_complete_plan_report_marks_npsh_comparison_unassessed_without_manufactu
     assert "قيمة NPSHr غير متاحة للمقارنة" in report["markdown"]
     assert "6.500" in report["markdown"]
     assert "غير مستوفى" not in report["markdown"]
+
+
+
+def test_complete_plan_report_includes_modeled_emitter_uniformity_and_field_validation():
+    plan = _plan()
+    analysis = plan["sector_design"]["sectors"][0]["analysis"]
+    analysis["sector_analysis"] = {
+        "emitter_type": "non_compensating",
+        "manifold_converged": True,
+        "minimum_emitter_pressure_bar": 0.82,
+        "maximum_emitter_pressure_bar": 1.14,
+        "emitter_flow_distribution": {
+            "low_quarter_distribution_uniformity_percentage": 91.5,
+            "minimum_to_maximum_flow_ratio_percentage": 84.0,
+            "minimum_flow_lph": 1.68,
+            "maximum_flow_lph": 2.0,
+        },
+    }
+
+    report = build_complete_plan_report(plan)
+    sector = report["sectors"][0]
+    uniformity = sector["emitter_flow_uniformity"]
+    structured = __import__("json").loads(report["json"])
+
+    assert uniformity["status"] == "modeled"
+    assert uniformity["low_quarter_distribution_uniformity_percent"] == 91.5
+    assert uniformity["minimum_to_maximum_flow_ratio_percent"] == 84.0
+    assert uniformity["minimum_emitter_pressure_bar"] == 0.82
+    assert uniformity["maximum_emitter_pressure_bar"] == 1.14
+    assert uniformity["field_measurement_required"] is True
+    assert "not field measurements" in uniformity["limitations"]
+    assert structured["sectors"][0]["emitter_flow_uniformity"] == uniformity
+    assert "91.50" in report["markdown"]
+    assert "91.50" in report["html"]
+
+
+def test_complete_plan_report_does_not_assume_perfect_uniformity_without_model_data():
+    plan = _plan()
+    plan["sector_design"]["sectors"][0]["analysis"]["sector_analysis"] = {
+        "emitter_type": "pressure_compensating",
+        "minimum_emitter_pressure_bar": 0.9,
+        "maximum_emitter_pressure_bar": 1.1,
+    }
+
+    uniformity = build_complete_plan_report(plan)["sectors"][0]["emitter_flow_uniformity"]
+    assert uniformity["status"] == "not_estimated"
+    assert uniformity["low_quarter_distribution_uniformity_percent"] is None
+    assert uniformity["minimum_to_maximum_flow_ratio_percent"] is None
+    assert uniformity["field_measurement_required"] is True
