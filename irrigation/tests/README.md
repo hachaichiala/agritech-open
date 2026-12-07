@@ -67,3 +67,6 @@ Network flushing plans use `test_network_flushing.py`. The tests cover mixed pip
 
 
 اختبارات دقة عداد المياه موجودة في \`test_water_meter.py\`. تشمل حساب الخطأ ومعامل التصحيح وحدود القبول واتجاه خطأ التسجيل والتحقق من المدخلات.
+
+
+اختبارات فاقد تبخر الخزان موجودة في `test_reservoir_evaporation.py`. تشمل تحويل العمق إلى حجم يومي، وحالات الصفر، والمدخلات غير الصالحة والنتائج غير المحدودة.

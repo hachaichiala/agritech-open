@@ -285,3 +285,8 @@ from .reservoir_balance import (
 from .water_meter import (
     assess_water_meter_accuracy,
 )
+
+
+from .reservoir_evaporation import (
+    calculate_reservoir_evaporation_loss,
+)
