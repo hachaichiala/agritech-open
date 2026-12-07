@@ -1428,7 +1428,7 @@ def test_complete_plan_report_cli_returns_markdown_and_json(monkeypatch, capsys,
     monkeypatch.setattr(
         irrigation_cli,
         "build_complete_plan_report",
-        lambda payload: {
+        lambda payload, language='ar': {
             "title": "Integrated Irrigation Technical Report",
             "markdown": "# تقرير فني متكامل",
             "json": '{"sector_count": 1}',
