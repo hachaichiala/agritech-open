@@ -171,7 +171,7 @@ def build_complete_plan_report(plan_result):
         "- يجب التحقق من بيانات المضخة والأنابيب والتربة والمياه ميدانياً قبل التنفيذ.",
         "- لا يحوّل تشخيص الحساسات إلى قرار ري تلقائي.",
     ])
-    report["markdown"] = "\\n".join(lines)
+    report["markdown"] = "\n".join(lines)
     report["json"] = json.dumps(
         {key: value for key, value in report.items() if key not in {"markdown", "json"}},
         ensure_ascii=False,
