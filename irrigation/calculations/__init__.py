@@ -450,3 +450,24 @@ from .water_productivity import (
 from .emitter_flow_measurement import (
     calculate_emitter_flow_from_collected_volume,
 )
+
+
+from .emitter_flow_prediction import (
+    predict_emitter_flow_at_pressure,
+)
+
+from .fertigation_stock import (
+    calculate_fertigation_stock_solution,
+)
+
+from .fertigation_injector import (
+    assess_fertigation_injector_flow,
+)
+
+from .actual_fertigation import (
+    calculate_actual_fertigation_concentration,
+)
+
+from .reservoir_operation import (
+    simulate_reservoir_daily_operation,
+)
