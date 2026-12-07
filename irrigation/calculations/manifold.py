@@ -328,10 +328,17 @@ def calculate_manifold_profile_for_lateral_flows(
             if (
                 not isinstance(elevation, (int, float))
                 or isinstance(elevation, bool)
-                or not math.isfinite(elevation)
             ):
                 raise ValueError("Lateral takeoff elevations must be finite numbers.")
-            elevations.append(float(elevation))
+            try:
+                elevation = float(elevation)
+            except (TypeError, ValueError, OverflowError):
+                raise ValueError(
+                    "Lateral takeoff elevations must be finite numbers."
+                ) from None
+            if not math.isfinite(elevation):
+                raise ValueError("Lateral takeoff elevations must be finite numbers.")
+            elevations.append(elevation)
 
     if inlet_pressure_bar is not None:
         _validate_positive_finite(inlet_pressure_bar, "Manifold inlet pressure")
