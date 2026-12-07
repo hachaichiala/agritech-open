@@ -22,11 +22,17 @@ _EXAMPLES = {
     "complete-plan": "complete_irrigation_plan.json",
     "network": "branched_network.json",
     "network-pump": "branched_network_pump.json",
+    "crop-salinity-plan": "crop_salinity_plan.json",
+    "water-quality": "irrigation_water_quality.json",
+    "soil-water-plan": "soil_water_plan.json",
 }
 _RUNNERS = {
     "complete-plan": _run_complete_plan,
     "network": _run_network,
     "network-pump": _run_network_pump,
+    "crop-salinity-plan": _run_crop_salinity_plan,
+    "water-quality": _run_water_quality,
+    "soil-water-plan": _run_soil_water_plan,
 }
 _EXAMPLE_DIRECTORY = Path(__file__).resolve().parent.parent / "examples"
 
