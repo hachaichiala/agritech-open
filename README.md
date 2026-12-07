@@ -506,3 +506,13 @@ crop ETc, irrigated area, and application efficiency. The form also sets daily
 runtime availability and the planning horizon. Add or remove sector rows in the
 table. The calculation engine and irrigation-calendar logic remain the source
 of all calculated results.
+
+
+## Guided crop-specific salinity form
+
+The Streamlit dashboard includes an editable crop table for the
+`crop-salinity-plan` workflow. Enter irrigation-water ECw and select the
+target yield level (100, 90, 75, or 50 percent). Keep the crop ECe override
+blank when using a built-in FAO crop profile. For an unlisted crop, enter a
+crop-specific ECe threshold from a documented source. The calculation engine
+validates crop names, duplicates, yield levels, and custom thresholds.
