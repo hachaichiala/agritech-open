@@ -30,6 +30,16 @@ jobs:
           python -c "import json; report=json.load(open('/tmp/agritech-salinity-report.json', encoding='utf-8')); assert report['crop_specific_thresholds'] is True; assert report['leaching_by_sector']['orchard']['summary']['crop_count'] == 2; assert report['daily_irrigation_requirements_l']['orchard'] > 0; assert report['schedule']['summary']['fits_available_runtime'] is True"
           agritech-irrigation complete-plan examples/complete_irrigation_plan.json --output /tmp/agritech-complete-report.json
           python -c "import json; report=json.load(open('/tmp/agritech-complete-report.json', encoding='utf-8')); assert report['salinity_plan']['crop_specific_thresholds'] is True; assert report['decision_summary']['salinity_irrigation_assessment']['total_runtime_hours'] > 0"
+          agritech-irrigation network examples/branched_network.json --output /tmp/agritech-network-report.json
+          python -c "import json; report=json.load(open('/tmp/agritech-network-report.json', encoding='utf-8')); assert report['nodes'] and report['sector_supply_assessment']"
+          agritech-irrigation network-pump examples/branched_network_pump.json --output /tmp/agritech-network-pump-report.json
+          python -c "import json; report=json.load(open('/tmp/agritech-network-pump-report.json', encoding='utf-8')); assert report['operating_point_assessment'] and report['operating_point_hydraulics']"
+          agritech-irrigation crop-salinity-plan examples/crop_salinity_plan.json --output /tmp/agritech-crop-salinity-report.json
+          python -c "import json; report=json.load(open('/tmp/agritech-crop-salinity-report.json', encoding='utf-8')); assert len(report['crops']) == 5 and report['method']"
+          agritech-irrigation water-quality examples/irrigation_water_quality.json --output /tmp/agritech-water-quality-report.json
+          python -c "import json; report=json.load(open('/tmp/agritech-water-quality-report.json', encoding='utf-8')); assert report"
+          agritech-irrigation soil-water-plan examples/soil_water_plan.json --output /tmp/agritech-soil-water-report.json
+          python -c "import json; report=json.load(open('/tmp/agritech-soil-water-report.json', encoding='utf-8')); assert report['soil_water_plan']['sectors'] and 'calendar' in report['irrigation_calendar']"
 
       - name: Run tests
         run: python -m pytest irrigation/tests -v
