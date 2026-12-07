@@ -7,6 +7,7 @@ from irrigation.gui import (
     build_network_pump_payload,
     build_network_payload,
     build_water_quality_payload,
+    build_soil_water_payload,
     load_example_payload,
     run_complete_plan,
     run_workflow,
@@ -137,3 +138,54 @@ def test_water_quality_form_maps_lab_values_and_omits_unknown_ions():
     assert payload["calcium_meq_l"] == 3.2
     assert payload["magnesium_meq_l"] == 1.4
     assert base["ecw_ds_m"] == 0.1
+
+
+def test_soil_water_form_maps_multiple_sectors_without_mutating_example():
+    base = load_example_payload("soil-water-plan")
+    rows = [
+        {
+            "name": "trees", "sector_design_flow_lph": 1200.0,
+            "field_capacity_vwc": 0.31, "wilting_point_vwc": 0.14,
+            "root_depth_m": 0.55, "depletion_fraction": 0.45,
+            "crop_et_mm_day": 4.5, "irrigated_area_m2": 120.0,
+            "application_efficiency_percent": 88.0,
+        },
+        {
+            "name": "new_block", "sector_design_flow_lph": 600.0,
+            "field_capacity_vwc": 0.29, "wilting_point_vwc": 0.13,
+            "root_depth_m": 0.35, "depletion_fraction": 0.40,
+            "crop_et_mm_day": 3.8, "irrigated_area_m2": 75.0,
+            "application_efficiency_percent": 85.0,
+        },
+    ]
+    payload = build_soil_water_payload(
+        base, sector_rows=rows,
+        available_runtime_hours_per_day=5.0, planning_horizon_days=10,
+    )
+    assert [item["name"] for item in payload["sector_design"]["sectors"]] == [
+        "trees", "new_block"
+    ]
+    assert payload["soil_water_by_sector"]["trees"]["root_depth_m"] == 0.55
+    assert payload["soil_water_by_sector"]["new_block"]["crop_et_mm_day"] == 3.8
+    assert payload["available_runtime_hours_per_day"] == 5.0
+    assert payload["planning_horizon_days"] == 10
+    assert len(base["sector_design"]["sectors"]) == 2
+
+
+def test_soil_water_form_rejects_duplicate_sector_names():
+    base = load_example_payload("soil-water-plan")
+    rows = [
+        {"name": "same", "sector_design_flow_lph": 1, "field_capacity_vwc": .3,
+         "wilting_point_vwc": .1, "root_depth_m": .4, "depletion_fraction": .5,
+         "crop_et_mm_day": 4, "irrigated_area_m2": 100,
+         "application_efficiency_percent": 90},
+        {"name": "same", "sector_design_flow_lph": 1, "field_capacity_vwc": .3,
+         "wilting_point_vwc": .1, "root_depth_m": .4, "depletion_fraction": .5,
+         "crop_et_mm_day": 4, "irrigated_area_m2": 100,
+         "application_efficiency_percent": 90},
+    ]
+    with pytest.raises(ValueError, match="unique"):
+        build_soil_water_payload(
+            base, sector_rows=rows,
+            available_runtime_hours_per_day=6, planning_horizon_days=7,
+        )
