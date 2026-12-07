@@ -303,7 +303,7 @@ def test_complete_plan_report_includes_modeled_emitter_uniformity_and_field_vali
     assert uniformity["minimum_emitter_pressure_bar"] == 0.82
     assert uniformity["maximum_emitter_pressure_bar"] == 1.14
     assert uniformity["field_measurement_required"] is True
-    assert "not field measurements" in uniformity["limitations"]
+    assert "Field measurements are required" in uniformity["limitations"]
     assert structured["sectors"][0]["emitter_flow_uniformity"] == uniformity
     assert "91.50" in report["markdown"]
     assert "91.50" in report["html"]
