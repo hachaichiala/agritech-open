@@ -14,12 +14,14 @@ def _number(value, digits=2):
     return f"{value:,.{digits}f}"
 
 
-def build_complete_plan_report(plan_result):
+def build_complete_plan_report(plan_result, language="ar"):
     """Build an Arabic Markdown and JSON summary from a complete-plan result.
 
     The report summarizes existing calculations. It does not recalculate
     hydraulics, alter schedules, or turn diagnostic observations into decisions.
     """
+    if language not in {"ar", "fr", "en"}:
+        raise ValueError("Report language must be one of: ar, fr, en.")
     if not isinstance(plan_result, dict):
         raise ValueError("Complete-plan report input must be a dictionary.")
 
@@ -69,6 +71,7 @@ def build_complete_plan_report(plan_result):
         warnings = [str(warnings)]
 
     report = {
+        "language": language,
         "title": "Integrated Irrigation Technical Report",
         "overall_hydraulic_status": decision.get("overall_hydraulic_status"),
         "sector_count": len(sectors),
@@ -172,14 +175,22 @@ def build_complete_plan_report(plan_result):
         "- يجب التحقق من بيانات المضخة والأنابيب والتربة والمياه ميدانياً قبل التنفيذ.",
         "- لا يحوّل تشخيص الحساسات إلى قرار ري تلقائي.",
     ])
-    report["markdown"] = "\n".join(lines)
+    markdown = "\n".join(lines)
+    if language != "ar":
+        translations = {"fr":{"الحالة العامة":"État général","الحالة الهيدروليكية":"État hydraulique","عدد قطاعات الري":"Nombre de secteurs","تصميم القطاعات":"Conception des secteurs","القطاع":"Secteur","التدفق التصميمي (ل/س)":"Débit de conception (L/h)","التدفق التشغيلي (م³/ث)":"Débit de fonctionnement (m³/s)","فرق التدفق (%)":"Écart de débit (%)","مطابقة التدفق":"Conformité du débit","ضغط النقاطات":"Pression des goutteurs","غير متاح":"Non disponible","خطة مياه التربة":"Plan hydrique du sol","توافق زمن التشغيل":"Compatibilité de la durée de fonctionnement","زمن التشغيل التسلسلي (ساعة)":"Durée totale de fonctionnement (h)","أقصر فاصل ري (يوم)":"Intervalle minimal (jours)","أطول فاصل ري (يوم)":"Intervalle maximal (jours)","تقويم الري":"Calendrier d’irrigation","عدد أحداث الري":"Nombre d’événements","جودة المياه والملوحة":"Qualité de l’eau et salinité","تقييد الملوحة":"Restriction de salinité","تقييد النفاذية":"Restriction d’infiltration","تشخيص منطقة البلل والحساسات":"Diagnostic de la zone humidifiée et des capteurs","تحذيرات ومراجعات":"Alertes et vérifications","حدود التقرير":"Limites du rapport","هذا التشخيص وصفي ولا يصدر قرار ري.":"Ce diagnostic est descriptif et ne produit aucune décision d’irrigation.","True":"Oui","False":"Non","none":"aucune"},"en":{"الحالة العامة":"Overall status","الحالة الهيدروليكية":"Hydraulic status","عدد قطاعات الري":"Number of sectors","تصميم القطاعات":"Sector design","القطاع":"Sector","التدفق التصميمي (ل/س)":"Design flow (L/h)","التدفق التشغيلي (م³/ث)":"Operating flow (m³/s)","فرق التدفق (%)":"Flow difference (%)","مطابقة التدفق":"Flow compliance","ضغط النقاطات":"Emitter pressure","غير متاح":"Not available","خطة مياه التربة":"Soil-water plan","توافق زمن التشغيل":"Available runtime fit","زمن التشغيل التسلسلي (ساعة)":"Total sequential runtime (h)","أقصر فاصل ري (يوم)":"Shortest interval (days)","أطول فاصل ري (يوم)":"Longest interval (days)","تقويم الري":"Irrigation calendar","عدد أحداث الري":"Number of irrigation events","جودة المياه والملوحة":"Water quality and salinity","تقييد الملوحة":"Salinity restriction","تقييد النفاذية":"Infiltration restriction","تشخيص منطقة البلل والحساسات":"Wetted-zone and sensor diagnostics","تحذيرات ومراجعات":"Warnings and review items","حدود التقرير":"Report limitations","هذا التشخيص وصفي ولا يصدر قرار ري.":"This diagnostic is descriptive and does not issue an irrigation decision.","True":"Yes","False":"No","none":"none"}}[language]
+        for source in sorted(translations, key=len, reverse=True):
+            markdown = markdown.replace(source, translations[source])
+    report["title"] = {"ar": "تقرير فني متكامل للري", "fr": "Rapport technique intégré", "en": "Integrated Irrigation Technical Report"}[language]
+    report["markdown"] = markdown
+    html_direction = "rtl" if language == "ar" else "ltr"
+    html_title = escape(report["title"])
     report["html"] = (
         "<!doctype html>\n"
-        '<html lang="ar" dir="rtl">\n'
+        f'<html lang="{language}" dir="{html_direction}">\n'
         "<head>\n"
         '<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-        "<title>تقرير فني متكامل للري</title>\n"
+        f"<title>{html_title}</title>\n"
         "<style>\n"
         "body{font-family:Arial,Tahoma,sans-serif;line-height:1.7;margin:2rem auto;"
         "padding:0 1.25rem;max-width:1000px;color:#17212b;background:#fff}"
