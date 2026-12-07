@@ -73,8 +73,8 @@ class CompletePlanInput:
             )
 
         sectors = payload["sectors"]
-        if not isinstance(sectors, list) or not sectors:
-            raise ValueError("complete-plan field 'sectors' must be a non-empty list.")
+        if not isinstance(sectors, list):
+            raise ValueError("complete-plan field 'sectors' must be a JSON list.")
 
         sector_names = []
         for index, sector in enumerate(sectors):
