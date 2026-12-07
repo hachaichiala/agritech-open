@@ -62,7 +62,7 @@ def _markdown_to_html(markdown):
         index += 1
     if in_list:
         rendered.append("</ul>")
-    return "\\n".join(rendered)
+    return "\n".join(rendered)
 
 
 def build_complete_plan_report(plan_result, language="ar"):
@@ -321,22 +321,22 @@ def build_complete_plan_report(plan_result, language="ar"):
     html_direction = "rtl" if language == "ar" else "ltr"
     html_title = escape(report["title"])
     report["html"] = (
-        "<!doctype html>\\n"
-        f'<html lang="{language}" dir="{html_direction}">\\n'
-        "<head>\\n"
-        '<meta charset="utf-8">\\n'
-        '<meta name="viewport" content="width=device-width, initial-scale=1">\\n'
-        f"<title>{html_title}</title>\\n"
-        "<style>\\n"
+        "<!doctype html>\n"
+        f'<html lang="{language}" dir="{html_direction}">\n'
+        "<head>\n"
+        '<meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+        f"<title>{html_title}</title>\n"
+        "<style>\n"
         "body{font-family:Arial,Tahoma,sans-serif;line-height:1.7;margin:2rem auto;"
         "padding:0 1.25rem;max-width:1000px;color:#17212b;background:#fff}"
         "table{border-collapse:collapse;width:100%;margin:1rem 0}"
         "th,td{border:1px solid #cbd5e1;padding:.45rem;text-align:start}"
         "th{background:#f1f5f9}li{margin:.2rem 0}"
-        "@media print{body{margin:0;max-width:none;padding:0 8mm}}\\n"
-        "</style>\\n</head>\\n<body>\\n"
+        "@media print{body{margin:0;max-width:none;padding:0 8mm}}\n"
+        "</style>\n</head>\n<body>\n"
         + _markdown_to_html(report["markdown"])
-        + "\\n</body>\\n</html>\\n"
+        + "\n</body>\n</html>\n"
     )
     report["json"] = json.dumps(
         {key: value for key, value in report.items() if key not in {"markdown", "html", "json"}},
