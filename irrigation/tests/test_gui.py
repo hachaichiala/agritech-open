@@ -4,6 +4,7 @@ import pytest
 
 from irrigation.gui import (
     build_design_payload,
+    build_network_pump_payload,
     load_example_payload,
     run_complete_plan,
     run_workflow,
@@ -73,4 +74,29 @@ def test_design_form_payload_updates_geometry_and_preserves_pump_curve():
     assert payload["upstream_system_parameters"]["static_elevation_difference_m"] == 4.0
     assert payload["pump_data"] == original_pump
     assert base["sector_parameters"]["number_of_laterals"] == 10
+
+
+
+def test_network_pump_form_updates_network_and_preserves_pump_curve():
+    base = load_example_payload("network-pump")
+    original_pump = base["pump_data"]
+    payload = build_network_pump_payload(
+        base, sector_a_demand_lph=3000.0, sector_b_demand_lph=1500.0,
+        sector_a_elevation_m=2.0, sector_b_elevation_m=-0.5,
+        main_length_m=35.0, main_diameter_m=0.05,
+        branch_a_length_m=22.0, branch_a_diameter_m=0.032,
+        branch_b_length_m=28.0, branch_b_diameter_m=0.04,
+        static_elevation_difference_m=3.0, upstream_pipe_length_m=18.0,
+        upstream_pipe_diameter_m=0.063, flow_rates_m3_s=(0.0006, 0.0012, 0.0018),
+        sector_a_minimum_pressure_bar=1.2, sector_b_minimum_pressure_bar=1.1,
+    )
+    network = payload["network_parameters"]
+    nodes = {node["id"]: node for node in network["nodes"]}
+    pipes = {pipe["id"]: pipe for pipe in network["pipes"]}
+    assert nodes["sector_a"]["demand_lph"] == 3000.0
+    assert nodes["sector_b"]["elevation_m"] == -0.5
+    assert pipes["main"]["diameter_m"] == 0.05
+    assert payload["flow_rates_m3_s"] == [0.0006, 0.0012, 0.0018]
+    assert payload["pump_data"] == original_pump
+    assert base["network_parameters"]["nodes"][2]["demand_lph"] == 2400.0
 
