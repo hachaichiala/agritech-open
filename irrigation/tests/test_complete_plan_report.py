@@ -131,3 +131,48 @@ def test_complete_plan_report_supports_arabic_french_and_english(language, expec
 def test_complete_plan_report_rejects_unsupported_language():
     with pytest.raises(ValueError, match="language must be one of"):
         build_complete_plan_report(_plan(), language="es")
+
+
+
+def test_complete_plan_report_formats_share_data_without_embedding_html_in_json():
+    report = build_complete_plan_report(_plan())
+    structured = __import__("json").loads(report["json"])
+
+    assert structured["sector_count"] == report["sector_count"]
+    assert structured["sectors"] == report["sectors"]
+    assert "html" not in structured
+    assert "markdown" not in structured
+    assert "<!doctype html>" not in report["json"]
+    assert "1,200.00" in report["markdown"]
+    assert "1,200.00" in report["html"]
+    assert "<table>" in report["html"]
+    assert "<th scope=\"col\">" in report["html"]
+    assert "<pre>" not in report["html"]
+
+
+def test_complete_plan_report_preserves_false_zero_and_warning_across_formats():
+    plan = _plan()
+    duty = plan["sector_design"]["sectors"][0]["analysis"]["design_duty"]
+    duty["operating_flow_matches_sector_design"] = False
+    duty["flow_difference_percent"] = 0
+    plan["decision_summary"]["warnings"] = ["Review sector pressure"]
+
+    report = build_complete_plan_report(plan)
+    structured = __import__("json").loads(report["json"])
+
+    assert structured["sectors"][0]["operating_flow_matches_sector_design"] is False
+    assert structured["sectors"][0]["flow_difference_percent"] == 0
+    assert "Review sector pressure" in report["markdown"]
+    assert "Review sector pressure" in report["html"]
+    assert "False" in report["markdown"] or "Non" in report["markdown"]
+
+
+def test_complete_plan_report_html_uses_language_direction_and_escapes_table_values():
+    plan = _plan()
+    plan["sector_design"]["sectors"][0]["name"] = "<b>orchard</b>"
+    report = build_complete_plan_report(plan, language="en")
+
+    assert 'lang="en" dir="ltr"' in report["html"]
+    assert "&lt;b&gt;orchard&lt;/b&gt;" in report["html"]
+    assert "<b>orchard</b>" not in report["html"]
+    assert "Design flow (L/h)" in report["html"]

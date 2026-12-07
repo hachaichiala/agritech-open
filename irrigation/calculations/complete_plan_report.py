@@ -14,6 +14,57 @@ def _number(value, digits=2):
     return f"{value:,.{digits}f}"
 
 
+
+def _markdown_to_html(markdown):
+    """Render the report's limited Markdown vocabulary as semantic HTML."""
+    rendered = []
+    lines = markdown.splitlines()
+    index = 0
+    in_list = False
+    while index < len(lines):
+        line = lines[index]
+        if line.startswith("|") and index + 1 < len(lines) and lines[index + 1].startswith("|---"):
+            if in_list:
+                rendered.append("</ul>")
+                in_list = False
+            headers = [cell.strip() for cell in line.strip("|").split("|")]
+            rendered.append("<table><thead><tr>")
+            rendered.extend(f"<th scope=\"col\">{escape(cell)}</th>" for cell in headers)
+            rendered.append("</tr></thead><tbody>")
+            index += 2
+            while index < len(lines) and lines[index].startswith("|"):
+                cells = [cell.strip() for cell in lines[index].strip("|").split("|")]
+                rendered.append("<tr>")
+                rendered.extend(f"<td>{escape(cell)}</td>" for cell in cells)
+                rendered.append("</tr>")
+                index += 1
+            rendered.append("</tbody></table>")
+            continue
+        if in_list and not line.startswith("- "):
+            rendered.append("</ul>")
+            in_list = False
+        if not line:
+            index += 1
+            continue
+        if line.startswith("### "):
+            rendered.append(f"<h3>{escape(line[4:])}</h3>")
+        elif line.startswith("## "):
+            rendered.append(f"<h2>{escape(line[3:])}</h2>")
+        elif line.startswith("# "):
+            rendered.append(f"<h1>{escape(line[2:])}</h1>")
+        elif line.startswith("- "):
+            if not in_list:
+                rendered.append("<ul>")
+                in_list = True
+            rendered.append(f"<li>{escape(line[2:])}</li>")
+        else:
+            rendered.append(f"<p>{escape(line)}</p>")
+        index += 1
+    if in_list:
+        rendered.append("</ul>")
+    return "\n".join(rendered)
+
+
 def build_complete_plan_report(plan_result, language="ar"):
     """Build an Arabic Markdown and JSON summary from a complete-plan result.
 
@@ -279,14 +330,16 @@ def build_complete_plan_report(plan_result, language="ar"):
         "<style>\n"
         "body{font-family:Arial,Tahoma,sans-serif;line-height:1.7;margin:2rem auto;"
         "padding:0 1.25rem;max-width:1000px;color:#17212b;background:#fff}"
-        "pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}"
+        "table{border-collapse:collapse;width:100%;margin:1rem 0}"
+        "th,td{border:1px solid #cbd5e1;padding:.45rem;text-align:start}"
+        "th{background:#f1f5f9}li{margin:.2rem 0}"
         "@media print{body{margin:0;max-width:none;padding:0 8mm}}\n"
-        "</style>\n</head>\n<body>\n<pre>"
-        + escape(report["markdown"])
-        + "</pre>\n</body>\n</html>\n"
+        "</style>\n</head>\n<body>\n"
+        + _markdown_to_html(report["markdown"])
+        + "\n</body>\n</html>\n"
     )
     report["json"] = json.dumps(
-        {key: value for key, value in report.items() if key not in {"markdown", "json"}},
+        {key: value for key, value in report.items() if key not in {"markdown", "html", "json"}},
         ensure_ascii=False,
         indent=2,
         allow_nan=False,

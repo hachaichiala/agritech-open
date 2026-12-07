@@ -1213,8 +1213,14 @@ def main(argv=None):
             result = _run_calculation(payload)
         else:
             result = _run_flush(payload)
+        json_result = result
+        if args.command in {"complete-plan-report", "pipe-report"}:
+            json_result = {
+                key: value for key, value in result.items()
+                if key != "html"
+            }
         rendered = json.dumps(
-            result,
+            json_result,
             ensure_ascii=False,
             indent=2,
             allow_nan=False,
