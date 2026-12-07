@@ -7,7 +7,7 @@ from irrigation.gui import load_example_payload, run_complete_plan, run_workflow
 
 @pytest.mark.parametrize(
     "workflow",
-    ["complete-plan", "network", "network-pump"],
+    ["complete-plan", "network", "network-pump", "crop-salinity-plan", "water-quality", "soil-water-plan"],
 )
 def test_dashboard_runs_maintained_examples_through_existing_engines(workflow):
     payload = load_example_payload(workflow)
