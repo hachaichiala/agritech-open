@@ -404,6 +404,7 @@ def _run_complete_plan(payload):
         "first_irrigation_day_by_sector",
         "sensor_based_sector_decisions",
         "soil_moisture_assessments_by_sector",
+        "salinity_parameters",
     }
     unknown = set(payload) - allowed
     if unknown:
@@ -432,6 +433,78 @@ def _run_complete_plan(payload):
         soil_water_plan=soil_water_plan,
         irrigation_calendar=irrigation_calendar,
     )
+
+    salinity_plan = None
+    if "salinity_parameters" in payload:
+        salinity_parameters = payload["salinity_parameters"]
+        if not isinstance(salinity_parameters, dict):
+            raise ValueError("salinity_parameters must be a JSON object.")
+        salinity_required = {
+            "crops_by_sector",
+            "et0_mm_day",
+            "irrigation_water_ec_ds_m",
+        }
+        missing_salinity = sorted(salinity_required - set(salinity_parameters))
+        if missing_salinity:
+            raise ValueError(
+                "Missing required salinity_parameters fields: "
+                + ", ".join(missing_salinity)
+            )
+        salinity_allowed = salinity_required | {
+            "crop_max_soil_ec_ds_m_by_sector",
+            "application_efficiency_percent",
+            "effective_rainfall_mm_day",
+            "crop_specific_thresholds",
+            "target_yield_percent",
+        }
+        unknown_salinity = set(salinity_parameters) - salinity_allowed
+        if unknown_salinity:
+            raise ValueError(
+                "Unknown salinity_parameters fields: "
+                + ", ".join(sorted(unknown_salinity))
+            )
+        crop_specific = salinity_parameters.get("crop_specific_thresholds", False)
+        if not isinstance(crop_specific, bool):
+            raise ValueError(
+                "salinity_parameters.crop_specific_thresholds must be a boolean."
+            )
+        if (
+            not crop_specific
+            and "crop_max_soil_ec_ds_m_by_sector" not in salinity_parameters
+        ):
+            raise ValueError(
+                "Missing required salinity_parameters field: "
+                "crop_max_soil_ec_ds_m_by_sector"
+            )
+        salinity_inputs = dict(salinity_parameters)
+        salinity_inputs.setdefault("crop_max_soil_ec_ds_m_by_sector", None)
+        salinity_plan = plan_daily_irrigation_from_salinity(
+            sector_design=sector_design,
+            available_runtime_hours_per_day=payload[
+                "available_runtime_hours_per_day"
+            ],
+            **salinity_inputs,
+        )
+        salinity_schedule = salinity_plan["schedule"]["summary"]
+        salinity_fits = salinity_schedule["fits_available_runtime"]
+        decision_summary["salinity_irrigation_assessment"] = {
+            "status": "fits_available_runtime" if salinity_fits else "exceeds_available_runtime",
+            "fits_available_runtime": salinity_fits,
+            "total_daily_water_requirement_l": salinity_schedule[
+                "total_daily_water_requirement_l"
+            ],
+            "total_runtime_hours": salinity_schedule["total_runtime_hours"],
+            "available_runtime_hours_per_day": salinity_schedule[
+                "available_runtime_hours_per_day"
+            ],
+            "crop_specific_thresholds": salinity_plan[
+                "crop_specific_thresholds"
+            ],
+        }
+        if not salinity_fits:
+            decision_summary.setdefault("warnings", []).append(
+                "Salinity-adjusted daily irrigation demand exceeds available runtime."
+            )
 
     network_pump_analysis = None
     if "network_pump_parameters" in payload:
@@ -529,6 +602,7 @@ def _run_complete_plan(payload):
         "irrigation_calendar": irrigation_calendar,
         "decision_summary": decision_summary,
         "network_pump_analysis": network_pump_analysis,
+        "salinity_plan": salinity_plan,
     }
 
 def _run_network(payload):

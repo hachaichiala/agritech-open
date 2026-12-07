@@ -890,3 +890,118 @@ def test_salinity_plan_cli_rejects_non_boolean_crop_specific_mode():
 
     with pytest.raises(ValueError, match="crop_specific_thresholds must be a boolean"):
         irrigation_cli._run_salinity_plan(payload)
+
+
+def test_complete_plan_integrates_optional_crop_specific_salinity_assessment(monkeypatch):
+    captured = {}
+
+    sector_design = {
+        "sectors": [{
+            "name": "orchard",
+            "analysis": {"design_duty": {"sector_design_flow_lph": 1200.0}},
+        }]
+    }
+    monkeypatch.setattr(irrigation_cli, "_run_sector_design", lambda payload: sector_design)
+    monkeypatch.setattr(
+        irrigation_cli,
+        "plan_irrigation_from_soil_water",
+        lambda **kwargs: {"sectors": [{"name": "orchard"}]},
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "build_irrigation_calendar",
+        lambda **kwargs: {"calendar": [], "summary": {}},
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "build_irrigation_decision_summary",
+        lambda **kwargs: {"warnings": []},
+    )
+
+    def fake_salinity_plan(**kwargs):
+        captured.update(kwargs)
+        return {
+            "crop_specific_thresholds": True,
+            "schedule": {
+                "summary": {
+                    "fits_available_runtime": False,
+                    "total_daily_water_requirement_l": 1800.0,
+                    "total_runtime_hours": 1.5,
+                    "available_runtime_hours_per_day": 1.0,
+                }
+            },
+        }
+
+    monkeypatch.setattr(
+        irrigation_cli, "plan_daily_irrigation_from_salinity", fake_salinity_plan
+    )
+    payload = {
+        "sectors": [{"name": "orchard", "sector_parameters": {}}],
+        "upstream_system_parameters": {},
+        "pump_data": {},
+        "pressure_range": {"minimum_bar": 1.0, "maximum_bar": 3.0},
+        "soil_water_by_sector": {"orchard": {}},
+        "available_runtime_hours_per_day": 1.0,
+        "planning_horizon_days": 7,
+        "salinity_parameters": {
+            "crops_by_sector": {
+                "orchard": [{"name": "برتقال", "kc": 1.0, "area_m2": 100.0}]
+            },
+            "et0_mm_day": 5.0,
+            "irrigation_water_ec_ds_m": 1.2,
+            "crop_specific_thresholds": True,
+            "target_yield_percent": 90,
+        },
+    }
+
+    result = irrigation_cli._run_complete_plan(payload)
+
+    assert captured["sector_design"] is sector_design
+    assert captured["available_runtime_hours_per_day"] == 1.0
+    assert captured["crop_max_soil_ec_ds_m_by_sector"] is None
+    assert result["salinity_plan"]["crop_specific_thresholds"] is True
+    assessment = result["decision_summary"]["salinity_irrigation_assessment"]
+    assert assessment["status"] == "exceeds_available_runtime"
+    assert assessment["total_daily_water_requirement_l"] == 1800.0
+    assert any("Salinity-adjusted" in warning for warning in result["decision_summary"]["warnings"])
+
+
+def test_complete_plan_rejects_invalid_salinity_parameters_before_calculation(monkeypatch):
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_run_sector_design",
+        lambda payload: {"sectors": [{"name": "orchard"}]},
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "plan_irrigation_from_soil_water",
+        lambda **kwargs: {"sectors": [{"name": "orchard"}]},
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "build_irrigation_calendar",
+        lambda **kwargs: {"calendar": [], "summary": {}},
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "build_irrigation_decision_summary",
+        lambda **kwargs: {"warnings": []},
+    )
+    payload = {
+        "sectors": [{"name": "orchard", "sector_parameters": {}}],
+        "upstream_system_parameters": {},
+        "pump_data": {},
+        "pressure_range": {"minimum_bar": 1.0, "maximum_bar": 3.0},
+        "soil_water_by_sector": {"orchard": {}},
+        "available_runtime_hours_per_day": 4.0,
+        "planning_horizon_days": 7,
+        "salinity_parameters": {
+            "crops_by_sector": {"orchard": [{"name": "orange", "kc": 1.0, "area_m2": 10.0}]},
+            "et0_mm_day": 5.0,
+            "irrigation_water_ec_ds_m": 1.2,
+            "crop_specific_thresholds": "true",
+        },
+    }
+
+    with pytest.raises(ValueError, match="salinity_parameters.crop_specific_thresholds must be a boolean"):
+        irrigation_cli._run_complete_plan(payload)
