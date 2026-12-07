@@ -546,3 +546,6 @@ from .drip_wetted_depth_profile import (
 from .complete_plan_report import (
     build_complete_plan_report,
 )
+
+
+from .complete_plan_input import CompletePlanInput
