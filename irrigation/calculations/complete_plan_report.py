@@ -315,6 +315,10 @@ def build_complete_plan_report(plan_result, language="ar"):
     if report["npsh_analysis"] is None:
         lines.append("- تقييم NPSH: لم يُطلب، لا تتوفر بيانات السحب الكافية")
     else:
+        if npsh.get("meets_npsh_requirement") is None:
+            lines.append("- حالة تقييم NPSH: غير مكتمل، قيمة NPSHr غير متاحة للمقارنة")
+        else:
+            lines.append(f"- حالة تقييم NPSH: {'مستوفى' if npsh.get('meets_npsh_requirement') else 'غير مستوفى'}")
         for label, key in [
             ("NPSHa المتاح (م)", "available_npsh_m"),
             ("NPSHr المطلوب (م)", "required_npsh_m"),
@@ -399,6 +403,9 @@ def build_complete_plan_report(plan_result, language="ar"):
         "الفاقد الموضعي upstream (م)": ("Perte de charge singulière amont (m)", "Upstream minor head loss (m)"),
         "فاقد الترشيح (م)": ("Perte de charge de filtration (m)", "Filtration head loss (m)"),
         "فحص NPSH": ("Vérification NPSH", "NPSH assessment"),
+        "حالة تقييم NPSH: غير مكتمل، قيمة NPSHr غير متاحة للمقارنة": ("Évaluation NPSH incomplète : NPSHr indisponible pour comparaison", "NPSH assessment incomplete: NPSHr unavailable for comparison"),
+        "حالة تقييم NPSH: مستوفى": ("Évaluation NPSH : conforme", "NPSH assessment: meets requirement"),
+        "حالة تقييم NPSH: غير مستوفى": ("Évaluation NPSH : non conforme", "NPSH assessment: does not meet requirement"),
         "تقييم NPSH: لم يُطلب، لا تتوفر بيانات السحب الكافية": ("Évaluation NPSH : non demandée, données d’aspiration insuffisantes", "NPSH assessment: not requested, suction data unavailable"),
         "NPSHa المتاح (م)": ("NPSHa disponible (m)", "Available NPSHa (m)"),
         "NPSHr المطلوب (م)": ("NPSHr requis (m)", "Required NPSHr (m)"),
