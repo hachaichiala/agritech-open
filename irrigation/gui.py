@@ -7,7 +7,14 @@ Run with: streamlit run irrigation/gui.py
 import json
 from pathlib import Path
 
-from .__main__ import (\n    _run_complete_plan,\n    _run_network,\n    _run_network_pump,\n    _run_crop_salinity_plan,\n    _run_water_quality,\n    _run_soil_water_plan,\n)
+from .__main__ import (
+    _run_complete_plan,
+    _run_network,
+    _run_network_pump,
+    _run_crop_salinity_plan,
+    _run_water_quality,
+    _run_soil_water_plan,
+)
 from .calculations.complete_plan_report import build_complete_plan_report
 
 
