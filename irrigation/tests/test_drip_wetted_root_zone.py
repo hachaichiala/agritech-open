@@ -52,7 +52,7 @@ def test_drip_wetted_root_zone_rejects_sensor_volume_not_matching_effective_volu
         )
 
 
-@pytest.mark.parametrize("fraction", [0, -0.1, 1.01, float("nan"), True])
+@pytest.mark.parametrize("fraction", [0, -0.1, 1.01, float("nan"), True, "0.3"])
 def test_drip_wetted_root_zone_rejects_invalid_wetted_fraction(fraction):
     with pytest.raises(ValueError, match="Wetted fraction"):
         assess_drip_wetted_root_zone(
