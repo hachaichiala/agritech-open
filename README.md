@@ -390,3 +390,18 @@ The `complete-plan` JSON workflow accepts an optional `drip_wetted_root_zone_par
 ### Depth-resolved root-zone moisture diagnostics
 
 The `assess_depth_resolved_wetted_root_zone` function classifies measured soil moisture across explicit depth bands and sensor positions. Supply independently assessed non-overlapping control volumes. The diagnostic reports layer-level and position-level moisture conditions without estimating a wetting-front depth or issuing an irrigation decision.
+
+
+
+### Optional Complete-Plan Depth-Resolved Wetted Root-Zone Diagnostic
+
+The `complete-plan` workflow accepts an optional `depth_resolved_wetted_root_zone_parameters` object with `sensor_readings`, `effective_wetted_root_zone_volume_m3`, `field_capacity_vwc`, and `wilting_point_vwc`. Each reading supplies a named position, explicit top and bottom depths, measured VWC, and independently assessed represented soil volume. Every position must use the same non-overlapping depth bands. The represented volumes must sum to the effective wetted root-zone volume.
+
+The report exposes `depth_resolved_wetted_root_zone_assessment` and a compact entry in `decision_summary`. This diagnostic does not alter the soil-water plan or irrigation calendar, estimate a wetting-front depth, or issue an irrigation decision.
+
+
+### دمج التشخيص العمقي في complete-plan
+
+يقبل مسار `complete-plan` اختيارياً الحقل `depth_resolved_wetted_root_zone_parameters`. يتطلب قراءات الحساسات، والحجم الفعال لمنطقة الجذور المبتلة، والسعة الحقلية، ونقطة الذبول. يجب أن تتضمن كل قراءة الموضع وحدّي العمق وVWC والحجم الترابي الممثل الذي جرى تقديره ميدانياً. يجب توحيد الطبقات بين المواضع ومنع تداخلها، ومطابقة مجموع الأحجام للحجم الفعال.
+
+يعرض التقرير `depth_resolved_wetted_root_zone_assessment` وملخصاً داخل `decision_summary`. لا يغيّر هذا التشخيص خطة الماء أو تقويم الري، ولا يقدّر جبهة البلل، ولا يصدر قراراً بالري.

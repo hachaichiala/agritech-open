@@ -252,3 +252,13 @@ Use `estimate_monthly_effective_rainfall` to estimate effective rainfall from a 
 ### Depth-resolved drip wetted root-zone diagnostics
 
 Use `assess_depth_resolved_wetted_root_zone` to classify measured soil moisture across explicit depth bands and positions such as near the emitter and at the outer edge of the wetted zone. Each reading must provide `position`, `depth_top_m`, `depth_bottom_m`, `measured_vwc`, and an independently assessed `represented_volume_m3`. Every position must use the same non-overlapping depth bands, and represented volumes must sum to the supplied effective wetted root-zone volume. The output reports volume-weighted VWC and local conditions for each band. This is a diagnostic only. It does not estimate wetting-front depth, infer geometry from sensor spacing, weight root uptake, or issue an irrigation decision.
+
+
+
+### Complete-plan depth-resolved wetted root-zone diagnostic
+
+The `complete-plan` input optionally accepts `depth_resolved_wetted_root_zone_parameters` with explicit sensor positions, depth bands, measured VWC, represented volumes, effective wetted root-zone volume, field capacity, and wilting point. Each position must use the same non-overlapping depth bands. Represented volumes must sum to the effective root-zone volume. The output is diagnostic only and does not modify irrigation scheduling or issue an irrigation decision.
+
+### دمج التشخيص العمقي في complete-plan
+
+يقبل `complete-plan` مدخلات اختيارية للتشخيص العمقي، تشمل مواضع الحساسات وطبقات العمق وقراءات VWC والأحجام الترابية الممثلة والسعة الحقلية ونقطة الذبول. يجب أن تتطابق الطبقات بين المواضع وألا تتداخل، وأن يساوي مجموع الأحجام الحجم الفعال لمنطقة الجذور. النتيجة تشخيصية فقط ولا تعدّل جدولة الري ولا تصدر قراراً بالري.

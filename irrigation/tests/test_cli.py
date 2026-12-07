@@ -1296,3 +1296,128 @@ def test_complete_plan_rejects_unknown_drip_wetted_root_zone_parameter(monkeypat
 
     with pytest.raises(ValueError, match="Unknown drip_wetted_root_zone_parameters fields"):
         irrigation_cli._run_complete_plan(payload)
+
+
+
+def test_complete_plan_integrates_depth_resolved_wetted_root_zone_diagnostic(monkeypatch):
+    captured = {"soil": None, "calendar": None}
+
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_run_sector_design",
+        lambda payload: {"sectors": [{"name": "orchard"}]},
+    )
+
+    def fake_soil_plan(**kwargs):
+        captured["soil"] = kwargs
+        return {"sectors": [{"name": "orchard"}]}
+
+    def fake_calendar(**kwargs):
+        captured["calendar"] = kwargs
+        return {"calendar": [], "summary": {}}
+
+    monkeypatch.setattr(irrigation_cli, "plan_irrigation_from_soil_water", fake_soil_plan)
+    monkeypatch.setattr(irrigation_cli, "build_irrigation_calendar", fake_calendar)
+    monkeypatch.setattr(
+        irrigation_cli,
+        "build_irrigation_decision_summary",
+        lambda **kwargs: {"warnings": []},
+    )
+    payload = {
+        "sectors": [{"name": "orchard", "sector_parameters": {}}],
+        "upstream_system_parameters": {},
+        "pump_data": {},
+        "pressure_range": {"minimum_bar": 1.0, "maximum_bar": 3.0},
+        "soil_water_by_sector": {"orchard": {}},
+        "available_runtime_hours_per_day": 4.0,
+        "planning_horizon_days": 7,
+        "depth_resolved_wetted_root_zone_parameters": {
+            "effective_wetted_root_zone_volume_m3": 10.0,
+            "field_capacity_vwc": 0.28,
+            "wilting_point_vwc": 0.12,
+            "sensor_readings": [
+                {"position": "near_emitter", "depth_top_m": 0.0,
+                 "depth_bottom_m": 0.2, "measured_vwc": 0.30,
+                 "represented_volume_m3": 2.0},
+                {"position": "outer_bulb", "depth_top_m": 0.0,
+                 "depth_bottom_m": 0.2, "measured_vwc": 0.22,
+                 "represented_volume_m3": 2.0},
+                {"position": "near_emitter", "depth_top_m": 0.2,
+                 "depth_bottom_m": 0.5, "measured_vwc": 0.24,
+                 "represented_volume_m3": 3.0},
+                {"position": "outer_bulb", "depth_top_m": 0.2,
+                 "depth_bottom_m": 0.5, "measured_vwc": 0.14,
+                 "represented_volume_m3": 3.0},
+            ],
+        },
+    }
+
+    result = irrigation_cli._run_complete_plan(payload)
+
+    diagnostic = result["depth_resolved_wetted_root_zone_assessment"]
+    assert diagnostic["assessment"]["irrigation_decision"] == "not_assessed"
+    assert len(diagnostic["depth_bands"]) == 2
+    assert result["decision_summary"]["depth_resolved_wetted_root_zone_assessment"] == {
+        "status": "diagnostic_only",
+        "irrigation_decision": "not_assessed",
+        "wetting_front_depth_estimated": False,
+        "spatial_or_depth_review_required": True,
+        "depth_band_count": 2,
+    }
+    assert captured["soil"]["soil_water_by_sector"] == {"orchard": {}}
+    assert captured["calendar"]["planning_horizon_days"] == 7
+    assert "depth_resolved_wetted_root_zone_parameters" not in captured["soil"]
+    assert "depth_resolved_wetted_root_zone_parameters" not in captured["calendar"]
+
+
+@pytest.mark.parametrize(
+    "parameters, message",
+    [
+        ({}, "Missing required depth_resolved_wetted_root_zone_parameters fields"),
+        (
+            {
+                "sensor_readings": [],
+                "effective_wetted_root_zone_volume_m3": 1.0,
+                "field_capacity_vwc": 0.28,
+                "wilting_point_vwc": 0.12,
+                "issue_irrigation_decision": True,
+            },
+            "Unknown depth_resolved_wetted_root_zone_parameters fields",
+        ),
+    ],
+)
+def test_complete_plan_validates_depth_resolved_wetted_root_zone_parameters(
+    monkeypatch, parameters, message
+):
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_run_sector_design",
+        lambda payload: {"sectors": []},
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "plan_irrigation_from_soil_water",
+        lambda **kwargs: {"sectors": []},
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "build_irrigation_calendar",
+        lambda **kwargs: {"calendar": [], "summary": {}},
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "build_irrigation_decision_summary",
+        lambda **kwargs: {"warnings": []},
+    )
+    payload = {
+        "sectors": [],
+        "upstream_system_parameters": {},
+        "pump_data": {},
+        "pressure_range": {"minimum_bar": 1.0, "maximum_bar": 3.0},
+        "soil_water_by_sector": {},
+        "available_runtime_hours_per_day": 4.0,
+        "planning_horizon_days": 7,
+        "depth_resolved_wetted_root_zone_parameters": parameters,
+    }
+    with pytest.raises(ValueError, match=message):
+        irrigation_cli._run_complete_plan(payload)
