@@ -232,6 +232,9 @@ def design_drip_irrigation_system(
             "all_emitters_within_pressure_range": (
                 sector["all_emitters_within_range"]
             ),
+            "manufacturer_pressure_specification": sector[
+                "manufacturer_pressure_specification"
+            ],
         },
         "method": "integrated_sector_system_curve_and_pump_operating_analysis",
         "limitations": [
