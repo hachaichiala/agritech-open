@@ -233,7 +233,7 @@ Active development of the irrigation calculation engine.
 - Integrated JSON command for soil-water planning and calendar generation.
 - High-frequency drip leaching requirement estimates from irrigation-water EC and crop salinity tolerance.
 - Arabic and French crop-name aliases for supported FAO salinity profiles, with explicit thresholds for unlisted crops.
-- Optional crop-specific salinity and runtime assessment in the integrated `complete-plan` workflow.
+- Optional crop-specific salinity, runtime, and irrigation-water quality assessment in the integrated `complete-plan` workflow.
 - Parallel filtration-unit count estimates from design flow and manufacturer-rated filter capacity.
 
 ## Hydraulic Methodology
