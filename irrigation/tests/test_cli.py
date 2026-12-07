@@ -189,8 +189,9 @@ def test_pipe_report_cli_renders_technical_report(monkeypatch, capsys):
     }
     captured = {}
 
-    def fake_report(payload):
+    def fake_report(payload, language='ar'):
         captured["payload"] = payload
+        captured["language"] = language
         return {
             "title": "Pipe Diameter Technical Decision Report",
             "markdown": "# Pipe decision",
@@ -200,8 +201,9 @@ def test_pipe_report_cli_renders_technical_report(monkeypatch, capsys):
     monkeypatch.setattr(irrigation_cli, "build_pipe_diameter_report", fake_report)
     monkeypatch.setattr(irrigation_cli, "_load_payload", lambda source_path: source)
 
-    assert irrigation_cli.main(["pipe-report", "decision.json"]) == 0
+    assert irrigation_cli.main(["pipe-report", "decision.json", "--language", "fr"]) == 0
     assert captured["payload"] is source
+    assert captured["language"] == "fr"
     output = capsys.readouterr().out
     assert '"markdown": "# Pipe decision"' in output
     assert '"json": "{\\"title\\": \\"Pipe decision\\"}"' in output
