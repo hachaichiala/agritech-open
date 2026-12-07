@@ -239,6 +239,8 @@ def analyze_branched_network_pump_operation(
     operating_flow = analysis["operating_point"]["flow_m3_s"]
 
     npsh_analysis = None
+    npsh_curve_status = "not_assessed"
+    npsh_curve_reason = None
     if suction_parameters is not None:
         if not isinstance(suction_parameters, dict):
             raise ValueError("Suction parameters must be a dictionary.")
@@ -264,14 +266,23 @@ def analyze_branched_network_pump_operation(
             )
         suction_inputs = dict(suction_parameters)
         npsh_curve = pump_data.get("npsh_curve")
+        npsh_curve_status = "not_provided"
+        npsh_curve_reason = None
         if npsh_curve is not None:
             if "required_npsh_m" in suction_inputs:
                 raise ValueError(
                     "Do not supply required_npsh_m when pump_data includes npsh_curve."
                 )
-            suction_inputs["required_npsh_m"] = _interpolate_required_npsh(
-                npsh_curve, operating_flow
-            )
+            try:
+                suction_inputs["required_npsh_m"] = _interpolate_required_npsh(
+                    pump["npsh_curve"], operating_flow
+                )
+                npsh_curve_status = "assessed"
+            except ValueError as exc:
+                # Keep the hydraulic operating-point result. NPSHa remains
+                # useful, while NPSHr is explicitly unavailable at this flow.
+                npsh_curve_status = "insufficient_data"
+                npsh_curve_reason = str(exc)
         npsh_analysis = calculate_npsh_available(**suction_inputs)
 
     operating_flow_lph = operating_flow * LITERS_PER_HOUR_PER_M3_S
@@ -339,16 +350,30 @@ def analyze_branched_network_pump_operation(
         "npsh_adequacy": {
             "status": (
                 "not_assessed" if npsh_analysis is None
-                or npsh_analysis["meets_npsh_requirement"] is None
+                else "insufficient_data" if npsh_curve_status == "insufficient_data"
+                else "not_assessed" if npsh_analysis["meets_npsh_requirement"] is None
                 else "passed" if npsh_analysis["meets_npsh_requirement"] else "failed"
             ),
             "available_npsh_m": npsh_analysis["available_npsh_m"] if npsh_analysis else None,
             "required_npsh_m": npsh_analysis["required_npsh_m"] if npsh_analysis else None,
             "margin_m": npsh_analysis["npsh_margin_m"] if npsh_analysis else None,
+            "manufacturer_curve_status": npsh_curve_status,
+            "reason": npsh_curve_reason,
         },
         "pump_system_intersection": {
             "status": "passed",
             "value": "single_intersection_within_supplied_curve_ranges",
+        },
+        "recalculated_system_head_margin": {
+            "status": (
+                "passed" if pump_head >= recalculated_system_head else "failed"
+            ),
+            "pump_head_m": pump_head,
+            "recalculated_required_head_m": recalculated_system_head,
+            "margin_m": pump_head - recalculated_system_head,
+            "note": (
+                "Compares pump head with the network recalculated at the interpolated operating flow."
+            ),
         },
         "minimum_node_pressure": {
             "status": (
@@ -406,9 +431,13 @@ def analyze_branched_network_pump_operation(
         name for name, item in assessment_checks.items()
         if item["status"] == "failed"
     ]
+    insufficient_data_checks = [
+        name for name, item in assessment_checks.items()
+        if item["status"] == "insufficient_data"
+    ]
     overall_status = (
         "failed" if failed_checks
-        else "partially_assessed" if unassessed_checks
+        else "partially_assessed" if unassessed_checks or insufficient_data_checks
         else "passed"
     )
     operating_point_assessment = {
@@ -416,6 +445,7 @@ def analyze_branched_network_pump_operation(
         "checks": assessment_checks,
         "failed_checks": failed_checks,
         "not_assessed_checks": unassessed_checks,
+        "insufficient_data_checks": insufficient_data_checks,
         "note": (
             "A passed status covers only the checks with supplied limits and manufacturer ratings. "
             "It does not certify field performance, transient conditions, or a manufacturer-approved NPSH safety margin."
@@ -461,7 +491,8 @@ def analyze_branched_network_pump_operation(
             "Pump and system curves use piecewise-linear interpolation without extrapolation.",
             "The network is recalculated at the interpolated operating flow; the head residual reports the difference from the interpolated system curve and does not trigger a second operating-point solve.",
             "The reference root pressure is a calculation reference, not pump head or a measured operating pressure.",
-            "NPSH is assessed only when suction parameters are supplied; manufacturer NPSHr is interpolated at operating flow without extrapolation.",
+            "NPSH is assessed only when suction parameters are supplied; manufacturer NPSHr is interpolated at operating flow without extrapolation. An out-of-range manufacturer curve leaves NPSHa available and marks NPSH adequacy as insufficient_data.",
+            "The recalculated system-head margin compares pump head with a fresh network calculation at the interpolated operating flow; it is reported as an explicit operating-point check.",
             "Pressure-dependent emitter discharge, closed loops, valve regulation, and simultaneous independently controlled sectors are not solved.",
         ],
     }
