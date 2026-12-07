@@ -24,6 +24,20 @@ _LABELS = {
         "runtime_fit": "مطابقة زمن التشغيل",
         "irrigation_events": "أحداث الري",
         "sectors": "أداء القطاعات",
+        "uniformity": "انتظام تصريف النقاطات",
+        "uniformity_note": "القيم المحسوبة تقديرات هيدروليكية. يلزم اختبار تصريف ميداني عند بداية الخط ووسطه ونهايته للتحقق من الأداء الفعلي.",
+        "uniformity_sector": "القطاع",
+        "uniformity_status": "مصدر التقييم",
+        "uniformity_modeled": "تقدير هيدروليكي",
+        "uniformity_not_estimated": "غير مقدّر",
+        "uniformity_du": "DU للربع الأدنى (%)",
+        "uniformity_ratio": "نسبة الأدنى إلى الأعلى (%)",
+        "uniformity_min_flow": "أدنى تصريف (لتر/ساعة)",
+        "uniformity_max_flow": "أعلى تصريف (لتر/ساعة)",
+        "uniformity_min_pressure": "أدنى ضغط (bar)",
+        "uniformity_max_pressure": "أعلى ضغط (bar)",
+        "uniformity_field": "التحقق الحقلي",
+        "uniformity_field_required": "قياس ميداني مطلوب",
         "soil": "الاحتياجات المائية حسب القطاع",
         "calendar": "تقويم الري",
         "salinity": "الملوحة والغسيل",
@@ -53,6 +67,20 @@ _LABELS = {
         "runtime_fit": "Compatibilité du temps",
         "irrigation_events": "Événements d’irrigation",
         "sectors": "Performance des secteurs",
+        "uniformity": "Uniformité du débit des goutteurs",
+        "uniformity_note": "Les valeurs calculées sont des estimations hydrauliques. Des mesures au début, au milieu et à la fin des rampes sont nécessaires pour vérifier les performances réelles.",
+        "uniformity_sector": "Secteur",
+        "uniformity_status": "Source de l’évaluation",
+        "uniformity_modeled": "Estimation hydraulique",
+        "uniformity_not_estimated": "Non estimé",
+        "uniformity_du": "DU du quart inférieur (%)",
+        "uniformity_ratio": "Rapport min./max. (%)",
+        "uniformity_min_flow": "Débit minimal (L/h)",
+        "uniformity_max_flow": "Débit maximal (L/h)",
+        "uniformity_min_pressure": "Pression minimale (bar)",
+        "uniformity_max_pressure": "Pression maximale (bar)",
+        "uniformity_field": "Validation au champ",
+        "uniformity_field_required": "Mesure au champ requise",
         "soil": "Besoins hydriques par secteur",
         "calendar": "Calendrier d’irrigation",
         "salinity": "Salinité et lessivage",
@@ -82,6 +110,20 @@ _LABELS = {
         "runtime_fit": "Runtime fit",
         "irrigation_events": "Irrigation events",
         "sectors": "Sector performance",
+        "uniformity": "Emitter discharge uniformity",
+        "uniformity_note": "Calculated values are hydraulic estimates. Field flow measurements at lateral head, middle, and tail are required to verify actual performance.",
+        "uniformity_sector": "Sector",
+        "uniformity_status": "Assessment source",
+        "uniformity_modeled": "Hydraulic estimate",
+        "uniformity_not_estimated": "Not estimated",
+        "uniformity_du": "Low-quarter DU (%)",
+        "uniformity_ratio": "Minimum/maximum ratio (%)",
+        "uniformity_min_flow": "Minimum flow (L/h)",
+        "uniformity_max_flow": "Maximum flow (L/h)",
+        "uniformity_min_pressure": "Minimum pressure (bar)",
+        "uniformity_max_pressure": "Maximum pressure (bar)",
+        "uniformity_field": "Field validation",
+        "uniformity_field_required": "Field measurement required",
         "soil": "Water demand by sector",
         "calendar": "Irrigation calendar",
         "salinity": "Salinity and leaching",
@@ -114,6 +156,11 @@ def build_complete_plan_dashboard_data(result, report):
 
     return {
         "sectors": list(report.get("sectors") or []),
+        "emitter_uniformity": [
+            {"name": sector.get("name"), **dict(sector.get("emitter_flow_uniformity") or {})}
+            for sector in (report.get("sectors") or [])
+            if isinstance(sector, dict)
+        ],
         "soil_sectors": list(report.get("soil_water_sectors") or []),
         "salinity_sectors": list(report.get("salinity_sector_schedule") or []),
         "calendar": [
@@ -140,6 +187,37 @@ def build_complete_plan_dashboard_data(result, report):
     }
 
 
+
+def build_emitter_uniformity_display_rows(sectors, labels):
+    """Translate modeled uniformity values for a readable dashboard table."""
+    rows = []
+    for sector in sectors:
+        if not isinstance(sector, dict):
+            continue
+        uniformity = sector.get("emitter_flow_uniformity")
+        if not isinstance(uniformity, dict):
+            continue
+        status = uniformity.get("status")
+        rows.append({
+            labels["uniformity_sector"]: sector.get("name"),
+            labels["uniformity_status"]: (
+                labels["uniformity_modeled"]
+                if status == "modeled"
+                else labels["uniformity_not_estimated"]
+            ),
+            labels["uniformity_du"]: uniformity.get("low_quarter_distribution_uniformity_percent"),
+            labels["uniformity_ratio"]: uniformity.get("minimum_to_maximum_flow_ratio_percent"),
+            labels["uniformity_min_flow"]: uniformity.get("minimum_emitter_flow_lph"),
+            labels["uniformity_max_flow"]: uniformity.get("maximum_emitter_flow_lph"),
+            labels["uniformity_min_pressure"]: uniformity.get("minimum_emitter_pressure_bar"),
+            labels["uniformity_max_pressure"]: uniformity.get("maximum_emitter_pressure_bar"),
+            labels["uniformity_field"]: (
+                labels["uniformity_field_required"]
+                if uniformity.get("field_measurement_required") is True
+                else labels["not_available"]
+            ),
+        })
+    return rows
 def main():
     import pandas as pd
     import streamlit as st
@@ -190,6 +268,11 @@ def main():
 
     st.subheader(labels["sectors"])
     st.dataframe(pd.DataFrame(data["sectors"]), use_container_width=True, hide_index=True)
+    st.subheader(labels["uniformity"])
+    st.caption(labels["uniformity_note"])
+    uniformity_rows = build_emitter_uniformity_display_rows(data["sectors"], labels)
+    if uniformity_rows:
+        st.dataframe(pd.DataFrame(uniformity_rows), use_container_width=True, hide_index=True)
     st.subheader(labels["soil"])
     st.dataframe(pd.DataFrame(data["soil_sectors"]), use_container_width=True, hide_index=True)
 
