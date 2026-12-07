@@ -471,3 +471,24 @@ from .actual_fertigation import (
 from .reservoir_operation import (
     simulate_reservoir_daily_operation,
 )
+
+
+from .reservoir_evaporation import (
+    estimate_reservoir_evaporation,
+)
+
+from .rainwater_harvesting import (
+    calculate_rainwater_harvesting_inflow,
+)
+
+from .reservoir_geometry import (
+    calculate_reservoir_volume_from_geometry,
+)
+
+from .reservoir_seepage import (
+    estimate_reservoir_seepage_loss,
+)
+
+from .spillway import (
+    calculate_rectangular_spillway_flow,
+)
