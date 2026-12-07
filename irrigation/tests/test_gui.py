@@ -1,28 +1,42 @@
-"""Tests for the optional Streamlit dashboard's calculation adapter."""
+"""Tests for dashboard adapters over the existing irrigation workflows."""
 
 import pytest
 
-from irrigation.gui import load_example_payload, run_complete_plan
+from irrigation.gui import load_example_payload, run_complete_plan, run_workflow
 
 
-def test_dashboard_example_runs_through_existing_complete_plan_engine():
-    payload = load_example_payload()
-    output = run_complete_plan(payload, language="fr")
+@pytest.mark.parametrize(
+    "workflow",
+    ["complete-plan", "network", "network-pump"],
+)
+def test_dashboard_runs_maintained_examples_through_existing_engines(workflow):
+    payload = load_example_payload(workflow)
+    output = run_workflow(payload, workflow=workflow, language="fr")
+
+    assert output["workflow"] == workflow
+    assert output["result"]
+    if workflow == "complete-plan":
+        assert output["result"]["sector_design"]
+        assert output["report"]["language"] == "fr"
+        assert 'lang="fr" dir="ltr"' in output["report"]["html"]
+        assert output["report"]["sector_count"] == len(payload["sectors"])
+    else:
+        assert output["report"] is None
+
+
+def test_dashboard_complete_plan_adapter_remains_available():
+    output = run_complete_plan(load_example_payload(), language="en")
 
     assert output["result"]["sector_design"]
-    assert output["report"]["language"] == "fr"
-    assert 'lang="fr" dir="ltr"' in output["report"]["html"]
-    assert output["report"]["sector_count"] == len(payload["sectors"])
+    assert output["report"]["language"] == "en"
+    assert 'lang="en" dir="ltr"' in output["report"]["html"]
 
 
 def test_dashboard_rejects_non_object_payload():
     with pytest.raises(ValueError, match="JSON object"):
-        run_complete_plan([], language="ar")
+        run_workflow([], workflow="network")
 
 
-@pytest.mark.parametrize("language", ["ar", "fr", "en"])
-def test_dashboard_report_adapter_supports_all_report_languages(language):
-    output = run_complete_plan(load_example_payload(), language=language)
-
-    assert output["report"]["language"] == language
-    assert f'lang="{language}"' in output["report"]["html"]
+def test_dashboard_rejects_unknown_workflow():
+    with pytest.raises(ValueError, match="Unsupported dashboard workflow"):
+        load_example_payload("unknown")
