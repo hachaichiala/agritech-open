@@ -461,3 +461,37 @@ Pipe diameter reports also support self-contained, print-friendly HTML output. U
 ```bash
 agritech-irrigation pipe-report decision.json --language fr --output rapport.json --html-output rapport.html
 ```
+
+
+## Optional graphical interface
+
+The Streamlit dashboard provides a graphical entry point for the integrated hydraulic sector design, soil-water plan, irrigation calendar, and technical report. The calculation engine has no new mandatory dependencies. Install the optional interface and launch it from the repository root:
+
+```bash
+python -m pip install -e ".[gui]"
+streamlit run irrigation/gui.py
+```
+
+The initial dashboard accepts the same JSON structure as `complete-plan`, loads `examples/complete_irrigation_plan.json` as a starting point, displays the calculation result and warnings, and exports HTML, Markdown, and JSON. Report language options are Arabic, French, and English. The dashboard calls the existing calculation and reporting functions. It does not implement separate hydraulic formulas.
+
+### واجهة الاستخدام الرسومية الاختيارية
+
+لتثبيت الواجهة وتشغيلها:
+
+```bash
+python -m pip install -e ".[gui]"
+streamlit run irrigation/gui.py
+```
+
+تستخدم الواجهة مدخلات complete-plan نفسها، وتعرض النتائج والتنبيهات، وتصدر التقارير بصيغ HTML وMarkdown وJSON. تبقى Streamlit اعتماداً اختيارياً ولا تدخل ضمن متطلبات المحرك الأساسية.
+
+### Interface graphique facultative
+
+Installez et lancez le tableau de bord avec les commandes suivantes :
+
+```bash
+python -m pip install -e ".[gui]"
+streamlit run irrigation/gui.py
+```
+
+Le tableau de bord réutilise le moteur de calcul existant et exporte les résultats en HTML, Markdown et JSON.
