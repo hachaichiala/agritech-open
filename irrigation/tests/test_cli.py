@@ -1453,3 +1453,22 @@ def test_complete_plan_report_cli_returns_markdown_and_json(monkeypatch, capsys,
     output = capsys.readouterr().out
     assert '"markdown": "# تقرير فني متكامل"' in output
     assert '"json": "{\\\"sector_count\\\": 1}"' in output
+
+def test_pipe_report_cli_writes_html_output(monkeypatch, tmp_path):
+    source = {
+        "recommendation": {"status": "recommended"},
+        "hydraulic_and_economic_comparison": {"scenarios": []},
+        "life_cycle_analysis": {"scenarios": []},
+    }
+    monkeypatch.setattr(
+        irrigation_cli,
+        "build_pipe_diameter_report",
+        lambda payload, language="ar": {"html": f"<html lang='{language}'></html>"},
+    )
+    monkeypatch.setattr(irrigation_cli, "_load_payload", lambda source_path: source)
+    output = tmp_path / "pipe-report.html"
+    assert irrigation_cli.main([
+        "pipe-report", "decision.json", "--language", "en",
+        "--html-output", str(output),
+    ]) == 0
+    assert output.read_text(encoding="utf-8") == "<html lang='en'></html>"
