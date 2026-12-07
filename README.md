@@ -516,3 +516,13 @@ target yield level (100, 90, 75, or 50 percent). Keep the crop ECe override
 blank when using a built-in FAO crop profile. For an unlisted crop, enter a
 crop-specific ECe threshold from a documented source. The calculation engine
 validates crop names, duplicates, yield levels, and custom thresholds.
+
+
+## Dashboard result tables
+
+The dashboard presents sector-level refill volume, estimated interval, and
+runtime for soil-water planning, followed by the daily calendar and overload
+flags. Crop-salinity results appear in a crop table with target root-zone ECe,
+required leaching percentage, screening status, and profile source. These
+tables display values returned by the calculation engine without recomputing
+agronomic or hydraulic results.

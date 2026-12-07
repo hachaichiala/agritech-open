@@ -118,6 +118,16 @@ _LABELS = {
         "cs_ec": "ECw (dS/m)", "cs_yield": "مردود المحصول المستهدف (%)",
         "cs_name": "اسم المحصول", "cs_ece": "عتبة ECe (dS/m)",
         "cs_apply": "تطبيق مدخلات خطة الملوحة",
+        "results_soil": "ملخص خطة مياه التربة",
+        "results_crops": "نتائج المحاصيل والاحتياج للغسيل",
+        "results_calendar": "تقويم الري اليومي",
+        "metric_volume": "حجم الإضافة الإجمالي (لتر)",
+        "metric_runtime": "زمن التشغيل الإجمالي (ساعة)",
+        "metric_fit": "مطابقة سعة التشغيل اليومية",
+        "metric_events": "عدد أحداث الري",
+        "metric_interval": "فترة الري (يوم)",
+        "metric_leaching": "نسبة الغسيل المطلوبة (%)",
+        "metric_status": "حالة التقييم",
         "title": "AgriTech Open | تخطيط الري",
         "intro": "واجهة لتصميم القطاعات الهيدروليكية وتحليل الشبكات والمضخات وإعداد تقارير الري.",
         "language": "لغة التقرير",
@@ -213,6 +223,16 @@ _LABELS = {
         "cs_ec": "ECw (dS/m)", "cs_yield": "Rendement cible (%)",
         "cs_name": "Nom de la culture", "cs_ece": "Seuil ECe (dS/m)",
         "cs_apply": "Appliquer le plan de salinité",
+        "results_soil": "Résumé du bilan hydrique",
+        "results_crops": "Résultats par culture et lessivage",
+        "results_calendar": "Calendrier journalier d’irrigation",
+        "metric_volume": "Volume brut de recharge (L)",
+        "metric_runtime": "Durée totale (h)",
+        "metric_fit": "Capacité journalière suffisante",
+        "metric_events": "Événements d’irrigation",
+        "metric_interval": "Intervalle (jours)",
+        "metric_leaching": "Fraction de lessivage requise (%)",
+        "metric_status": "État de l’évaluation",
         "title": "AgriTech Open | Planification de l’irrigation",
         "intro": "Interface de conception des secteurs, d’analyse des réseaux et pompes, et de génération des rapports.",
         "language": "Langue du rapport",
@@ -308,6 +328,16 @@ _LABELS = {
         "cs_ec": "ECw (dS/m)", "cs_yield": "Target yield (%)",
         "cs_name": "Crop name", "cs_ece": "Target ECe (dS/m)",
         "cs_apply": "Apply salinity plan inputs",
+        "results_soil": "Soil-water plan summary",
+        "results_crops": "Crop leaching results",
+        "results_calendar": "Daily irrigation calendar",
+        "metric_volume": "Gross refill volume (L)",
+        "metric_runtime": "Total runtime (hours)",
+        "metric_fit": "Daily runtime capacity fit",
+        "metric_events": "Irrigation events",
+        "metric_interval": "Irrigation interval (days)",
+        "metric_leaching": "Required leaching (%)",
+        "metric_status": "Assessment status",
         "title": "AgriTech Open | Irrigation planning",
         "intro": "Interface for hydraulic sector design, branched-network and pump analysis, and irrigation reporting.",
         "language": "Report language",
@@ -356,6 +386,49 @@ def run_workflow(payload, workflow="complete-plan", language="ar"):
     )
     return {"result": result, "report": report, "workflow": workflow}
 
+
+
+def build_dashboard_result_tables(result, workflow):
+    """Expose existing soil-water and crop-salinity results as display rows."""
+    if not isinstance(result, dict):
+        raise ValueError("Dashboard result must be an object.")
+    if workflow == "soil-water-plan":
+        plan = result["soil_water_plan"]
+        calendar = result["irrigation_calendar"]
+        sector_rows = []
+        for sector in plan["sectors"]:
+            irrigation = sector["soil_water_trigger"]["irrigation"]
+            sector_rows.append({
+                "name": sector["name"],
+                "design_flow_lph": sector["design_flow_lph"],
+                "interval_days": irrigation["estimated_interval_days"],
+                "gross_refill_volume_l": irrigation["gross_application_volume_l"],
+                "runtime_minutes": sector["estimated_runtime_minutes"],
+            })
+        calendar_rows = [{
+            "day": day["day"],
+            "sectors": ", ".join(item["name"] for item in day["sectors"]),
+            "runtime_hours": day["total_runtime_hours"],
+            "fits_available_runtime": day["fits_available_runtime"],
+        } for day in calendar["calendar"]]
+        return {
+            "summary": plan["summary"],
+            "calendar_summary": calendar["summary"],
+            "sectors": sector_rows,
+            "calendar": calendar_rows,
+        }
+    if workflow == "crop-salinity-plan":
+        return {
+            "crops": [{
+                "name": crop["name"],
+                "target_root_zone_ece_ds_m": crop["target_root_zone_ece_ds_m"],
+                "required_leaching_percent": crop["required_leaching_percent"],
+                "screening_status": crop["screening_status"],
+                "profile_source": crop["profile_source"],
+            } for crop in result["crops"]],
+            "target_yield_potential_percent": result["target_yield_potential_percent"],
+        }
+    raise ValueError(f"No dashboard result tables for workflow: {workflow}")
 
 
 def build_crop_salinity_payload(
@@ -897,6 +970,31 @@ def main():
                 file_name=f"agritech-{workflow}-{language}.md",
                 mime="text/markdown",
             )
+
+
+        if workflow in ("soil-water-plan", "crop-salinity-plan"):
+            import pandas as pd
+            tables = build_dashboard_result_tables(result, workflow)
+            if workflow == "soil-water-plan":
+                st.subheader(labels["results_soil"])
+                summary = tables["summary"]
+                c1, c2, c3 = st.columns(3)
+                c1.metric(labels["metric_volume"], f"{summary['total_gross_refill_volume_l']:.1f}")
+                c2.metric(labels["metric_runtime"], f"{summary['total_sequential_runtime_hours']:.2f}")
+                c3.metric(labels["metric_fit"], "Yes" if summary["fits_available_runtime"] else "No")
+                st.dataframe(pd.DataFrame(tables["sectors"]), use_container_width=True, hide_index=True)
+                st.subheader(labels["results_calendar"])
+                calendar_summary = tables["calendar_summary"]
+                c1, c2 = st.columns(2)
+                c1.metric(labels["metric_events"], calendar_summary["total_irrigation_events"])
+                c2.metric(labels["metric_fit"], "Yes" if calendar_summary["all_days_fit_available_runtime"] else "No")
+                st.dataframe(pd.DataFrame(tables["calendar"]), use_container_width=True, hide_index=True)
+                if calendar_summary["overloaded_days"]:
+                    st.warning("Overloaded irrigation days: " + ", ".join(map(str, calendar_summary["overloaded_days"])))
+            else:
+                st.subheader(labels["results_crops"])
+                st.caption(f"{labels['metric_status']}: {tables['target_yield_potential_percent']}%")
+                st.dataframe(pd.DataFrame(tables["crops"]), use_container_width=True, hide_index=True)
 
         st.subheader(labels["result"])
         st.json(result, expanded=False)

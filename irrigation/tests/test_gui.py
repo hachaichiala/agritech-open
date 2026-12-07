@@ -9,6 +9,7 @@ from irrigation.gui import (
     build_water_quality_payload,
     build_soil_water_payload,
     build_crop_salinity_payload,
+    build_dashboard_result_tables,
     load_example_payload,
     run_complete_plan,
     run_workflow,
@@ -217,3 +218,25 @@ def test_crop_salinity_form_rejects_empty_crop_name():
             base, ecw_ds_m=1.0, target_yield_percent=90,
             crop_rows=[{"name": "  ", "target_ece_ds_m": None}],
         )
+
+
+def test_dashboard_result_tables_expose_soil_water_plan_and_calendar():
+    output = run_workflow(
+        load_example_payload("soil-water-plan"), workflow="soil-water-plan"
+    )
+    tables = build_dashboard_result_tables(output["result"], "soil-water-plan")
+    assert len(tables["sectors"]) == 2
+    assert tables["sectors"][0]["interval_days"] > 0
+    assert len(tables["calendar"]) == 14
+    assert "overloaded_days" in tables["calendar_summary"]
+
+
+def test_dashboard_result_tables_expose_crop_salinity_screening():
+    output = run_workflow(
+        load_example_payload("crop-salinity-plan"),
+        workflow="crop-salinity-plan",
+    )
+    tables = build_dashboard_result_tables(output["result"], "crop-salinity-plan")
+    assert len(tables["crops"]) == 5
+    assert tables["target_yield_potential_percent"] == 90
+    assert tables["crops"][0]["screening_status"]
