@@ -5,6 +5,7 @@ Run with: streamlit run irrigation/gui.py
 """
 
 import json
+import math
 from pathlib import Path
 
 from .__main__ import (
@@ -714,10 +715,22 @@ def build_complete_plan_payload(
                 raise ValueError("Each crop must reference a known sector.")
             if not crop_name:
                 raise ValueError("Every crop must have a non-empty name.")
-            crop = {"name": crop_name, "kc": float(row["kc"]), "area_m2": float(row["area_m2"])}
+            try:
+                kc = float(row["kc"])
+                crop_area = float(row["area_m2"])
+            except (KeyError, TypeError, ValueError) as exc:
+                raise ValueError("Each crop requires numeric Kc and area values.") from exc
+            if not math.isfinite(kc) or kc <= 0 or not math.isfinite(crop_area) or crop_area <= 0:
+                raise ValueError("Crop Kc and area values must be finite and positive.")
+            crop = {"name": crop_name, "kc": kc, "area_m2": crop_area}
             target_ece = row.get("target_ece_ds_m")
             if target_ece is not None:
-                crop["target_ece_ds_m"] = float(target_ece)
+                try:
+                    target_ece = float(target_ece)
+                except (TypeError, ValueError):
+                    target_ece = None
+                if target_ece is not None and math.isfinite(target_ece):
+                    crop["target_ece_ds_m"] = target_ece
             crops_by_sector.setdefault(sector_name, []).append(crop)
         salinity["crops_by_sector"] = crops_by_sector
     quality = payload.setdefault("water_quality_parameters", {})
