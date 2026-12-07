@@ -45,6 +45,24 @@ _EXAMPLE_DIRECTORY = Path(__file__).resolve().parent.parent / "examples"
 
 _LABELS = {
     "ar": {
+        "net_title": "مدخلات الشبكة المتفرعة",
+        "net_note": "عدّل بيانات العقد والأنابيب وفق المخطط الميداني.",
+        "net_root_pressure": "ضغط المصدر (bar)",
+        "net_hw": "معامل Hazen-Williams",
+        "net_min_pressure": "أدنى ضغط عند العقد (bar)",
+        "net_max_velocity": "أقصى سرعة مسموحة (م/ث)",
+        "net_junction_elev": "ارتفاع نقطة التفرع (م)",
+        "net_north_elev": "ارتفاع القطاع الشمالي (م)",
+        "net_south_elev": "ارتفاع القطاع الجنوبي (م)",
+        "net_north_demand": "طلب القطاع الشمالي (لتر/ساعة)",
+        "net_south_demand": "طلب القطاع الجنوبي (لتر/ساعة)",
+        "net_main_length": "طول الأنبوب الرئيسي (م)",
+        "net_main_diameter": "قطر الأنبوب الرئيسي الداخلي (م)",
+        "net_north_length": "طول الفرع الشمالي (م)",
+        "net_north_diameter": "قطر الفرع الشمالي الداخلي (م)",
+        "net_south_length": "طول الفرع الجنوبي (م)",
+        "net_south_diameter": "قطر الفرع الجنوبي الداخلي (م)",
+        "net_apply": "تطبيق مدخلات الشبكة",
         "np_title": "مدخلات الشبكة والمضخة",
         "np_note": "تبقى منحنيات المضخة مأخوذة من المثال. أدخل منحنى المصنع قبل اعتماد نقطة التشغيل.",
         "node_a_demand": "طلب القطاع A (لتر/ساعة)",
@@ -102,6 +120,24 @@ _LABELS = {
         "missing_gui": "ثبّت الواجهة الاختيارية بالأمر: pip install -e '.[gui]'",
     },
     "fr": {
+        "net_title": "Paramètres du réseau ramifié",
+        "net_note": "Modifiez les nœuds et les conduites selon le plan du terrain.",
+        "net_root_pressure": "Pression à la source (bar)",
+        "net_hw": "Coefficient Hazen-Williams",
+        "net_min_pressure": "Pression minimale aux nœuds (bar)",
+        "net_max_velocity": "Vitesse maximale admissible (m/s)",
+        "net_junction_elev": "Altitude du raccord (m)",
+        "net_north_elev": "Altitude du secteur nord (m)",
+        "net_south_elev": "Altitude du secteur sud (m)",
+        "net_north_demand": "Demande secteur nord (L/h)",
+        "net_south_demand": "Demande secteur sud (L/h)",
+        "net_main_length": "Longueur conduite principale (m)",
+        "net_main_diameter": "Diamètre intérieur principal (m)",
+        "net_north_length": "Longueur branche nord (m)",
+        "net_north_diameter": "Diamètre intérieur branche nord (m)",
+        "net_south_length": "Longueur branche sud (m)",
+        "net_south_diameter": "Diamètre intérieur branche sud (m)",
+        "net_apply": "Appliquer les paramètres du réseau",
         "np_title": "Paramètres du réseau et de la pompe",
         "np_note": "La courbe de pompe provient de l’exemple. Saisissez la courbe fabricant avant de valider le point de fonctionnement.",
         "node_a_demand": "Demande du secteur A (L/h)",
@@ -159,6 +195,24 @@ _LABELS = {
         "missing_gui": "Installez l’interface optionnelle avec : pip install -e '.[gui]'",
     },
     "en": {
+        "net_title": "Branched network inputs",
+        "net_note": "Edit node and pipe data to match the field layout.",
+        "net_root_pressure": "Source pressure (bar)",
+        "net_hw": "Hazen-Williams coefficient",
+        "net_min_pressure": "Minimum node pressure (bar)",
+        "net_max_velocity": "Maximum allowed velocity (m/s)",
+        "net_junction_elev": "Junction elevation (m)",
+        "net_north_elev": "North sector elevation (m)",
+        "net_south_elev": "South sector elevation (m)",
+        "net_north_demand": "North sector demand (L/h)",
+        "net_south_demand": "South sector demand (L/h)",
+        "net_main_length": "Main pipe length (m)",
+        "net_main_diameter": "Main pipe internal diameter (m)",
+        "net_north_length": "North branch length (m)",
+        "net_north_diameter": "North branch internal diameter (m)",
+        "net_south_length": "South branch length (m)",
+        "net_south_diameter": "South branch internal diameter (m)",
+        "net_apply": "Apply network inputs",
         "np_title": "Network and pump inputs",
         "np_note": "The example supplies the pump curve. Enter the manufacturer curve before relying on the operating point.",
         "node_a_demand": "Sector A demand (L/h)",
@@ -302,6 +356,29 @@ def build_network_pump_payload(base_payload, **values):
         "upstream_pipe_length_m": values["upstream_pipe_length_m"],
         "upstream_pipe_diameter_m": values["upstream_pipe_diameter_m"],
         "flow_rates_m3_s": list(values["flow_rates_m3_s"]),
+    })
+    return payload
+
+
+
+def build_network_payload(base_payload, **values):
+    """Update the maintained branched-network example without changing topology."""
+    if not isinstance(base_payload, dict):
+        raise ValueError("Base network input must be a JSON object.")
+    payload = json.loads(json.dumps(base_payload))
+    nodes = {node["id"]: node for node in payload["nodes"]}
+    pipes = {pipe["id"]: pipe for pipe in payload["pipes"]}
+    nodes["junction"]["elevation_m"] = values["junction_elevation_m"]
+    nodes["north_sector"].update({"elevation_m": values["north_elevation_m"], "demand_lph": values["north_demand_lph"]})
+    nodes["south_sector"].update({"elevation_m": values["south_elevation_m"], "demand_lph": values["south_demand_lph"]})
+    for key in ("main", "north_branch", "south_branch"):
+        pipes[key].update({"length_m": values[f"{key}_length_m"], "diameter_m": values[f"{key}_diameter_m"]})
+    pipes["main"]["local_loss_coefficient"] = values["main_local_loss_coefficient"]
+    payload.update({
+        "root_pressure_bar": values["root_pressure_bar"],
+        "hazen_williams_c": values["hazen_williams_c"],
+        "minimum_node_pressure_bar": values["minimum_node_pressure_bar"],
+        "maximum_pipe_velocity_m_s": values["maximum_pipe_velocity_m_s"],
     })
     return payload
 
