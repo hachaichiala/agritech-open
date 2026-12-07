@@ -74,6 +74,11 @@ AgriTech Open مشروع مفتوح المصدر يهدف إلى تطوير أد
 
 
 
+### تشخيص مساحة البلل وحجم منطقة الجذور
+
+تربط الدالة `assess_drip_wetted_root_zone` نسبة البلل المقاسة ميدانياً بمساحة الأرض الممثلة، ثم تقارن حجم منطقة الجذور المبتلة الذي يحدده المستخدم بصورة مستقلة مع أحجام التربة التي تمثلها الحساسات. تعرض الدالة العمق المتوسط الضمني الناتج عن قسمة الحجم على مساحة البلل كمؤشر لمراجعة اتساق الهندسة، وليس كعمق جبهة بلل مقاس. يجب أن تغطي أحجام الحساسات الحجم الفعال المحدد دون تداخل أو فجوات، مع إثبات ذلك ميدانياً. هذا المسار تشخيصي فقط. لا يضرب ETc أو TAW في نسبة البلل ولا يصدر قرار ري أو زمن تشغيل.
+
+
 Français
 
 
@@ -367,6 +372,7 @@ These decisions are supplied explicitly by the operator. The CLI does not infer 
 Use `calculate_isolated_emitter_bulb_wetted_fraction` when individual emitter bulbs remain separate at the selected active-root depth. Supply measured bulb width across the row, measured bulb length along the row, emitter spacing, and crop-row spacing. The function estimates elliptical bulb area divided by the ground area represented by one emitter. It rejects dimensions exceeding the emitter grid spacing, because overlapping bulbs require a measured combined wetted area rather than a sum of isolated ellipses. Use `calculate_drip_wetted_fraction` for continuous wetted strips. Both methods require field measurements at a representative root depth.
 
 
-### تشخيص مساحة البلل وحجم منطقة الجذور
+### Drip Wetted Area and Root-Zone Volume Diagnostic
 
-تربط الدالة `assess_drip_wetted_root_zone` نسبة البلل المقاسة ميدانياً بمساحة الأرض الممثلة، ثم تقارن حجم منطقة الجذور المبتلة الذي يحدده المستخدم بصورة مستقلة مع أحجام التربة التي تمثلها الحساسات. تعرض الدالة العمق المتوسط الضمني الناتج عن قسمة الحجم على مساحة البلل كمؤشر لمراجعة اتساق الهندسة، وليس كعمق جبهة بلل مقاس. يجب أن تغطي أحجام الحساسات الحجم الفعال المحدد دون تداخل أو فجوات، مع إثبات ذلك ميدانياً. هذا المسار تشخيصي فقط. لا يضرب ETc أو TAW في نسبة البلل ولا يصدر قرار ري أو زمن تشغيل.
+Use `assess_drip_wetted_root_zone` to relate a measured wetted fraction to represented field area and compare an independently assessed wetted root-zone volume with sensor control volumes. The function reports an implied mean depth for geometry review, not a measured wetting-front depth. Sensor control volumes must cover the supplied effective volume without overlap or gaps, as established through field assessment. This is a diagnostic only. It does not scale field-area ETc or TAW by wetted fraction and does not issue an irrigation decision or runtime.
+
