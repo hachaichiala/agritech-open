@@ -94,3 +94,27 @@ def test_complete_plan_dashboard_preserves_false_and_zero_diagnostics():
     assert dashboard["reconciliation"]["matched"] is False
     assert dashboard["wetted_root_zone"]["irrigation_decision"] == "not_assessed"
     assert dashboard["depth_resolved"]["status"] == "diagnostic_only"
+
+
+
+def test_complete_plan_dashboard_exposes_emitter_uniformity_rows():
+    report = {
+        "sectors": [{
+            "name": "orchard",
+            "emitter_flow_uniformity": {
+                "status": "modeled",
+                "low_quarter_distribution_uniformity_percent": 92.0,
+                "minimum_to_maximum_flow_ratio_percent": 85.0,
+                "field_measurement_required": True,
+            },
+        }],
+    }
+    dashboard = build_complete_plan_dashboard_data({}, report)
+
+    assert dashboard["emitter_uniformity"] == [{
+        "name": "orchard",
+        "status": "modeled",
+        "low_quarter_distribution_uniformity_percent": 92.0,
+        "minimum_to_maximum_flow_ratio_percent": 85.0,
+        "field_measurement_required": True,
+    }]
