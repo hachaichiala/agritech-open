@@ -384,10 +384,18 @@ def _run_soil_water_plan(payload):
 def _run_complete_plan(payload):
     payload = CompletePlanInput.from_mapping(payload).to_dict()
 
+    design_keys = {
+        "sectors",
+        "upstream_system_parameters",
+        "pump_data",
+        "pressure_range",
+        "pump_efficiency_percent",
+        "motor_efficiency_percent",
+        "flow_match_tolerance_percent",
+        "suction_parameters",
+    }
     design_payload = {
-        key: value
-        for key, value in payload.items()
-        if key in design_required | design_optional
+        key: value for key, value in payload.items() if key in design_keys
     }
     sector_design = _run_sector_design(design_payload)
     soil_water_plan = plan_irrigation_from_soil_water(
