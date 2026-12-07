@@ -78,3 +78,21 @@ def test_complete_plan_report_html_escapes_untrusted_values():
     report = build_complete_plan_report(plan)
     assert "<script>alert(1)</script>" not in report["html"]
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in report["html"]
+
+
+@pytest.mark.parametrize("language,expected,html_language,direction", [
+    ("ar", "الحالة العامة", 'lang="ar"', 'dir="rtl"'),
+    ("fr", "État général", 'lang="fr"', 'dir="ltr"'),
+    ("en", "Overall status", 'lang="en"', 'dir="ltr"'),
+])
+def test_complete_plan_report_supports_arabic_french_and_english(language, expected, html_language, direction):
+    report = build_complete_plan_report(_plan(), language=language)
+    assert expected in report["markdown"]
+    assert html_language in report["html"]
+    assert direction in report["html"]
+    assert report["language"] == language
+
+
+def test_complete_plan_report_rejects_unsupported_language():
+    with pytest.raises(ValueError, match="language must be one of"):
+        build_complete_plan_report(_plan(), language="es")
