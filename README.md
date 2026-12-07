@@ -526,3 +526,15 @@ flags. Crop-salinity results appear in a crop table with target root-zone ECe,
 required leaching percentage, screening status, and profile source. These
 tables display values returned by the calculation engine without recomputing
 agronomic or hydraulic results.
+
+
+## Complete Plan results dashboard
+
+The integrated plan has a dedicated Streamlit results page, discovered
+automatically when launching `streamlit run irrigation/gui.py`. Select
+"Complete Plan Dashboard" in the page navigation to review hydraulic
+sector performance, soil-water demand, the irrigation calendar, salinity,
+water-quality assessment, network and pump checks, and warnings. The page
+displays values returned by the existing Complete Plan engine and report
+builder. It does not run parallel formulas or replace missing laboratory and
+manufacturer data with assumed values.
