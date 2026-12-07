@@ -967,6 +967,26 @@ def test_complete_plan_integrates_optional_crop_specific_salinity_assessment(mon
 
 
 def test_complete_plan_rejects_invalid_salinity_parameters_before_calculation(monkeypatch):
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_run_sector_design",
+        lambda payload: {"sectors": [{"name": "orchard"}]},
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "plan_irrigation_from_soil_water",
+        lambda **kwargs: {"sectors": [{"name": "orchard"}]},
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "build_irrigation_calendar",
+        lambda **kwargs: {"calendar": [], "summary": {}},
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "build_irrigation_decision_summary",
+        lambda **kwargs: {"warnings": []},
+    )
     payload = {
         "sectors": [{"name": "orchard", "sector_parameters": {}}],
         "upstream_system_parameters": {},
