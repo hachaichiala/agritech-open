@@ -281,6 +281,10 @@ def test_complete_plan_form_maps_hydraulic_soil_water_and_quality_inputs():
         sodium_meq_l=7.0,
         calcium_meq_l=3.0,
         magnesium_meq_l=1.5,
+        crop_rows=[{
+            "sector": "trees", "name": "tomato", "kc": 1.1,
+            "area_m2": 40.0, "target_ece_ds_m": 2.5,
+        }],
     )
     assert payload["sectors"][0]["sector_parameters"]["number_of_laterals"] == 14
     assert payload["soil_water_by_sector"]["trees"]["root_depth_m"] == 0.5
@@ -289,6 +293,8 @@ def test_complete_plan_form_maps_hydraulic_soil_water_and_quality_inputs():
     assert payload["upstream_system_parameters"]["hazen_williams_c"] == 145.0
     assert payload["salinity_parameters"]["irrigation_water_ec_ds_m"] == 1.35
     assert payload["water_quality_parameters"]["sodium_meq_l"] == 7.0
+    assert payload["salinity_parameters"]["crops_by_sector"]["trees"][0]["name"] == "tomato"
+    assert payload["salinity_parameters"]["crops_by_sector"]["trees"][0]["target_ece_ds_m"] == 2.5
     assert base["sectors"][0]["sector_parameters"]["number_of_laterals"] != 14
     result = run_workflow(payload, workflow="complete-plan", language="ar")
     assert result["report"]["sector_count"] == 1
@@ -311,3 +317,26 @@ def test_complete_plan_form_rejects_duplicate_sector_names():
             local_loss_coefficient=2, motor_efficiency_percent=80,
             ecw_ds_m=1.2, et0_mm_day=4, target_yield_percent=90,
         )
+
+
+def test_complete_plan_form_omits_unknown_water_quality_ions():
+    base = load_example_payload("complete-plan")
+    sector = base["sectors"][0]
+    row = {
+        "name": sector["name"],
+        **sector["sector_parameters"],
+        **base["soil_water_by_sector"][sector["name"]],
+    }
+    payload = build_complete_plan_payload(
+        base, sector_rows=[row],
+        available_runtime_hours_per_day=6, planning_horizon_days=7,
+        static_elevation_difference_m=3, upstream_pipe_length_m=30,
+        upstream_pipe_diameter_m=0.04, hazen_williams_c=150,
+        local_loss_coefficient=2, motor_efficiency_percent=80,
+        ecw_ds_m=1.2, et0_mm_day=4, target_yield_percent=90,
+        sodium_meq_l=None, calcium_meq_l=2.0, magnesium_meq_l=None,
+    )
+    quality = payload["water_quality_parameters"]
+    assert "sodium_meq_l" not in quality
+    assert quality["calcium_meq_l"] == 2.0
+    assert "magnesium_meq_l" not in quality
