@@ -1,0 +1,175 @@
+"""Validated input model for the integrated complete-irrigation workflow.
+
+This module validates cross-section structure and sector relationships. The
+calculation modules remain responsible for domain-specific numeric validation.
+"""
+
+from dataclasses import dataclass
+import math
+
+
+_REQUIRED = {
+    "sectors",
+    "upstream_system_parameters",
+    "pump_data",
+    "pressure_range",
+    "soil_water_by_sector",
+    "available_runtime_hours_per_day",
+    "planning_horizon_days",
+}
+_OPTIONAL = {
+    "pump_efficiency_percent",
+    "motor_efficiency_percent",
+    "flow_match_tolerance_percent",
+    "suction_parameters",
+    "network_pump_parameters",
+    "first_irrigation_day_by_sector",
+    "sensor_based_sector_decisions",
+    "soil_moisture_assessments_by_sector",
+    "salinity_parameters",
+    "water_quality_parameters",
+    "drip_wetted_root_zone_parameters",
+    "depth_resolved_wetted_root_zone_parameters",
+}
+
+
+def _require_mapping(payload, key):
+    value = payload.get(key)
+    if not isinstance(value, dict):
+        raise ValueError(f"complete-plan field '{key}' must be a JSON object.")
+    return value
+
+
+def _require_positive_number(value, field):
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not math.isfinite(value)
+        or value <= 0
+    ):
+        raise ValueError(f"complete-plan field '{field}' must be a finite positive number.")
+
+
+@dataclass(frozen=True)
+class CompletePlanInput:
+    """Validated, shallow-copied input envelope for a complete irrigation plan."""
+
+    data: dict
+
+    @classmethod
+    def from_mapping(cls, payload):
+        if not isinstance(payload, dict):
+            raise ValueError("Complete-plan input JSON must contain an object.")
+
+        missing = sorted(_REQUIRED - set(payload))
+        if missing:
+            raise ValueError(
+                "Missing required complete-plan fields: " + ", ".join(missing)
+            )
+        unknown = sorted(set(payload) - _REQUIRED - _OPTIONAL)
+        if unknown:
+            raise ValueError(
+                "Unknown complete-plan fields: " + ", ".join(unknown)
+            )
+
+        sectors = payload["sectors"]
+        if not isinstance(sectors, list) or not sectors:
+            raise ValueError("complete-plan field 'sectors' must be a non-empty list.")
+
+        sector_names = []
+        for index, sector in enumerate(sectors):
+            if not isinstance(sector, dict):
+                raise ValueError(f"complete-plan sectors[{index}] must be a JSON object.")
+            name = sector.get("name")
+            if not isinstance(name, str) or not name.strip():
+                raise ValueError(
+                    f"complete-plan sectors[{index}].name must be a non-empty string."
+                )
+            if not isinstance(sector.get("sector_parameters"), dict):
+                raise ValueError(
+                    f"complete-plan sectors[{index}].sector_parameters must be a JSON object."
+                )
+            sector_names.append(name)
+        if len(sector_names) != len(set(sector_names)):
+            raise ValueError("complete-plan sector names must be unique.")
+
+        for key in (
+            "upstream_system_parameters",
+            "pump_data",
+            "pressure_range",
+            "soil_water_by_sector",
+        ):
+            _require_mapping(payload, key)
+
+        soil_names = set(payload["soil_water_by_sector"])
+        designed_names = set(sector_names)
+        missing_soil = sorted(designed_names - soil_names)
+        extra_soil = sorted(soil_names - designed_names)
+        if missing_soil or extra_soil:
+            details = []
+            if missing_soil:
+                details.append("missing soil-water sectors: " + ", ".join(missing_soil))
+            if extra_soil:
+                details.append("unknown soil-water sectors: " + ", ".join(extra_soil))
+            raise ValueError("complete-plan sector mapping mismatch, " + "; ".join(details))
+
+        _require_positive_number(
+            payload["available_runtime_hours_per_day"],
+            "available_runtime_hours_per_day",
+        )
+        horizon = payload["planning_horizon_days"]
+        if isinstance(horizon, bool) or not isinstance(horizon, int) or horizon <= 0:
+            raise ValueError("complete-plan field 'planning_horizon_days' must be a positive integer.")
+
+        tolerance = payload.get("flow_match_tolerance_percent", 5.0)
+        if (
+            isinstance(tolerance, bool)
+            or not isinstance(tolerance, (int, float))
+            or not math.isfinite(tolerance)
+            or tolerance < 0
+        ):
+            raise ValueError("complete-plan field 'flow_match_tolerance_percent' must be a finite non-negative number.")
+
+        for key in (
+            "suction_parameters",
+            "network_pump_parameters",
+            "first_irrigation_day_by_sector",
+            "sensor_based_sector_decisions",
+            "soil_moisture_assessments_by_sector",
+            "salinity_parameters",
+            "water_quality_parameters",
+            "drip_wetted_root_zone_parameters",
+            "depth_resolved_wetted_root_zone_parameters",
+        ):
+            if key in payload and not isinstance(payload[key], dict):
+                raise ValueError(f"complete-plan field '{key}' must be a JSON object.")
+
+        for key in (
+            "first_irrigation_day_by_sector",
+            "soil_moisture_assessments_by_sector",
+        ):
+            if key in payload:
+                unknown_sectors = sorted(set(payload[key]) - designed_names)
+                if unknown_sectors:
+                    raise ValueError(
+                        f"complete-plan field '{key}' contains unknown sectors: "
+                        + ", ".join(unknown_sectors)
+                    )
+
+        salinity = payload.get("salinity_parameters")
+        if salinity is not None and "crops_by_sector" in salinity:
+            crops_by_sector = salinity["crops_by_sector"]
+            if not isinstance(crops_by_sector, dict):
+                raise ValueError("salinity_parameters.crops_by_sector must be a JSON object.")
+            unknown_sectors = sorted(set(crops_by_sector) - designed_names)
+            if unknown_sectors:
+                raise ValueError(
+                    "salinity_parameters.crops_by_sector contains unknown sectors: "
+                    + ", ".join(unknown_sectors)
+                )
+
+        return cls(data=dict(payload))
+
+    def to_dict(self):
+        """Return a shallow copy so callers cannot replace the model envelope."""
+        return dict(self.data)
