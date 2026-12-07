@@ -472,7 +472,7 @@ python -m pip install -e ".[gui]"
 streamlit run irrigation/gui.py
 ```
 
-The dashboard supports `design`, `complete-plan`, `network`, `network-pump`, `crop-salinity-plan`, `water-quality`, and `soil-water-plan`. It loads the matching maintained example JSON for each workflow. The integrated complete-plan workflow displays its technical report and warnings, and exports HTML, Markdown, and JSON. Other workflows display and export their calculation results as JSON. Report language options are Arabic, French, and English. The dashboard calls the existing calculation and reporting functions. It does not implement separate hydraulic formulas.
+The dashboard supports `design`, `complete-plan`, `network`, `network-pump`, `crop-salinity-plan`, `water-quality`, `soil-water-plan`, and `pipe-decision`. It loads the matching maintained example JSON for each workflow. The complete-plan and pipe-decision workflows display technical reports and export HTML, Markdown, and report JSON, alongside the calculation result JSON. Pipe-decision compares candidate diameters through the existing pump-system, velocity, pressure-rating, energy, payback, sensitivity, and life-cycle cost calculations. Manufacturer pipe dimensions and pressure ratings remain unverified unless supplied. The example explicitly enables the legacy unverified-specification mode for demonstration only. Report language options are Arabic, French, and English. The dashboard calls the existing calculation and reporting functions. It does not implement separate hydraulic formulas.
 
 ### واجهة الاستخدام الرسومية الاختيارية
 
@@ -483,7 +483,7 @@ python -m pip install -e ".[gui]"
 streamlit run irrigation/gui.py
 ```
 
-تدعم الواجهة تصميم قطاع ري منفرد، والتصميم والجدولة المتكاملة، وتحليل الشبكات المتفرعة والمضخات، وتقييم جودة المياه، واحتياجات الغسيل حسب المحصول، وخطة مياه التربة. تعرض النتائج وتتيح تصدير JSON، كما تصدر تقرير HTML وMarkdown للخطة المتكاملة. تبقى Streamlit اعتماداً اختيارياً ولا تدخل ضمن متطلبات المحرك الأساسية.
+تدعم الواجهة تصميم قطاع ري منفرد، والتصميم والجدولة المتكاملة، وتحليل الشبكات المتفرعة والمضخات، وتقييم جودة المياه، واحتياجات الغسيل حسب المحصول، وخطة مياه التربة، واختيار أقطار الأنابيب والمقارنة الاقتصادية. يعرض مسار اختيار الأقطار مقارنة هيدروليكية واقتصادية وتحليل تكلفة دورة الحياة وفترة الاسترداد، ويصدر تقرير HTML وMarkdown وJSON. يجب إدخال أبعاد الأنابيب وتصنيفات الضغط من بيانات المصنع للتحقق من ملاءمتها. المثال المرفق توضيحي ويصرح بوضع السماح بالبيانات غير المتحققة. تبقى Streamlit اعتماداً اختيارياً ولا تدخل ضمن متطلبات المحرك الأساسية.
 
 ### Interface graphique facultative
 
