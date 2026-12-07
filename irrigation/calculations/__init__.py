@@ -408,3 +408,24 @@ from .dual_kc import (
 from .drip_wetted_fraction import (
     calculate_drip_wetted_fraction,
 )
+
+
+from .drip_wetted_depth import (
+    calculate_drip_wetted_zone_application_depth,
+)
+
+from .emitter_uniformity import (
+    assess_emitter_flow_uniformity,
+)
+
+from .emitter_nominal import (
+    assess_emitter_discharge_against_nominal,
+)
+
+from .emitter_pressure_fit import (
+    fit_emitter_pressure_exponent,
+)
+
+from .field_pressure import (
+    assess_field_pressure_uniformity,
+)
