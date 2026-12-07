@@ -1,6 +1,7 @@
 """Readable technical reporting for integrated complete-plan results."""
 
 import json
+from html import escape
 
 
 def _mapping(value):
@@ -172,6 +173,22 @@ def build_complete_plan_report(plan_result):
         "- لا يحوّل تشخيص الحساسات إلى قرار ري تلقائي.",
     ])
     report["markdown"] = "\n".join(lines)
+    report["html"] = (
+        "<!doctype html>\n"
+        '<html lang="ar" dir="rtl">\n'
+        "<head>\n"
+        '<meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+        "<title>تقرير فني متكامل للري</title>\n"
+        "<style>\n"
+        "body{font-family:Arial,Tahoma,sans-serif;line-height:1.7;margin:2rem auto;"
+        "padding:0 1.25rem;max-width:1000px;color:#17212b;background:#fff}"
+        "pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}"
+        "@media print{body{margin:0;max-width:none;padding:0 8mm}}\n"
+        "</style>\n</head>\n<body>\n<pre>"
+        + escape(report["markdown"])
+        + "</pre>\n</body>\n</html>\n"
+    )
     report["json"] = json.dumps(
         {key: value for key, value in report.items() if key not in {"markdown", "json"}},
         ensure_ascii=False,
