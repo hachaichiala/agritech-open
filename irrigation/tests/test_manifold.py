@@ -388,3 +388,65 @@ def test_manifold_hydraulic_profile_reports_decreasing_flow_and_velocity():
         first["velocity_m_s"] > second["velocity_m_s"]
         for first, second in zip(profile, profile[1:])
     )
+
+
+def test_variable_lateral_flows_drive_manifold_segment_flows_and_pressures():
+    from irrigation.calculations.manifold import (
+        calculate_manifold_profile_for_lateral_flows,
+    )
+
+    result = calculate_manifold_profile_for_lateral_flows(
+        length_m=30.0,
+        lateral_flows_lph=[30.0, 20.0, 10.0],
+        diameter_m=0.04,
+        inlet_pressure_bar=2.0,
+        takeoff_elevations_m=[0.0, 0.5, 1.0],
+    )
+
+    assert result["total_flow_lph"] == pytest.approx(60.0)
+    assert result["segment_flows_lph"] == pytest.approx([60.0, 30.0, 10.0])
+    assert [item["flow_lph"] for item in result["segment_profile"]] == pytest.approx(
+        [60.0, 30.0, 10.0]
+    )
+    assert len(result["lateral_inlet_pressures_bar"]) == 3
+    assert result["lateral_inlet_pressures_bar"][0] > (
+        result["lateral_inlet_pressures_bar"][1]
+    )
+    assert result["lateral_inlet_pressures_bar"][1] > (
+        result["lateral_inlet_pressures_bar"][2]
+    )
+    assert result["total_head_loss_m"] == pytest.approx(
+        sum(item["friction_loss_m"] for item in result["segment_profile"])
+    )
+
+
+@pytest.mark.parametrize(
+    "flows",
+    [[], [10.0, 0.0], [10.0, -1.0], [10.0, float("nan")], [10.0, True]],
+)
+def test_variable_lateral_manifold_rejects_invalid_flows(flows):
+    from irrigation.calculations.manifold import (
+        calculate_manifold_profile_for_lateral_flows,
+    )
+
+    with pytest.raises(ValueError, match="Lateral flow"):
+        calculate_manifold_profile_for_lateral_flows(
+            length_m=10.0,
+            lateral_flows_lph=flows,
+            diameter_m=0.04,
+        )
+
+
+def test_variable_lateral_manifold_rejects_invalid_takeoff_elevations():
+    from irrigation.calculations.manifold import (
+        calculate_manifold_profile_for_lateral_flows,
+    )
+
+    with pytest.raises(ValueError, match="elevations must be finite"):
+        calculate_manifold_profile_for_lateral_flows(
+            length_m=10.0,
+            lateral_flows_lph=[10.0, 8.0],
+            diameter_m=0.04,
+            inlet_pressure_bar=2.0,
+            takeoff_elevations_m=[0.0, "high"],
+        )

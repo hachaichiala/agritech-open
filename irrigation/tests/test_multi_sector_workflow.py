@@ -616,3 +616,55 @@ def test_monitor_skip_preserves_advanced_calendar_phase():
     ]
     assert tree_days == [3, 6]
     assert result["summary"]["initial_events_skipped_by_sensor_decision"] == 1
+
+
+def test_non_compensating_sector_flow_drives_integrated_pump_duty():
+    from irrigation.calculations import EmitterPressureRange
+
+    sector_parameters = {
+        "number_of_laterals": 2,
+        "emitters_per_lateral": 4,
+        "emitter_flow_lph": 4.0,
+        "lateral_length_m": 20.0,
+        "lateral_diameter_m": 0.016,
+        "manifold_length_m": 10.0,
+        "manifold_diameter_m": 0.032,
+        "inlet_pressure_bar": 1.5,
+        "hazen_williams_c": 150,
+        "emitter_type": "non_compensating",
+        "reference_emitter_flow_lph": 4.0,
+        "reference_emitter_pressure_bar": 1.0,
+        "discharge_exponent": 0.5,
+    }
+    result = design_irrigation_sectors(
+        sectors=[{"name": "trees", "sector_parameters": sector_parameters}],
+        upstream_system_parameters={
+            "flow_rates_m3_s": [0.0, 0.0002],
+            "static_elevation_difference_m": 0.0,
+            "upstream_pipe_length_m": 5.0,
+            "upstream_pipe_diameter_m": 0.04,
+            "hazen_williams_c": 150,
+            "local_loss_coefficient": 1.0,
+        },
+        pump_data={
+            "manufacturer": "Example",
+            "model": "P-1",
+            "pump_curve": [(0.0, 30.0), (0.0002, 5.0)],
+            "efficiency_curve": [(0.0, 50.0), (0.0002, 60.0)],
+        },
+        pressure_range=EmitterPressureRange(0.5, 3.0),
+        motor_efficiency_percent=80.0,
+    )
+
+    sector = result["sectors"][0]["analysis"]["sector_analysis"]
+    duty = result["sectors"][0]["analysis"]["design_duty"]
+    assert sector["emitter_type"] == "non_compensating"
+    assert duty["sector_design_flow_lph"] == pytest.approx(
+        sector["total_flow_lph"]
+    )
+    assert duty["sector_design_flow_m3_s"] == pytest.approx(
+        sector["total_flow_lph"] / 3_600_000.0
+    )
+    assert result["sectors"][0]["analysis"]["pump_system_analysis"][
+        "pump_analysis"
+    ]["operating_point"]

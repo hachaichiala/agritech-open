@@ -232,3 +232,107 @@ def test_sector_propagates_manufacturer_pressure_specification_to_sector_summary
     assert specification["maximum_operating_pressure_bar"] == 3.5
     assert result["minimum_emitter_pressure_bar"] >= 0.8
     assert result["maximum_emitter_pressure_bar"] <= 3.5
+
+
+def test_non_compensating_sector_couples_lateral_flows_to_manifold_pressure():
+    result = _reference_sector(
+        emitter_type="non_compensating",
+        reference_emitter_flow_lph=8.0,
+        reference_emitter_pressure_bar=1.0,
+        discharge_exponent=0.5,
+        manifold_length_m=80.0,
+        manifold_diameter_m=0.025,
+    )
+
+    assert result["emitter_type"] == "non_compensating"
+    assert result["manifold_converged"] is True
+    assert result["manifold_iterations"] > 0
+    assert result["total_flow_lph"] == pytest.approx(
+        sum(result["lateral_flows_lph"])
+    )
+    assert result["lateral_flows_lph"][0] > result["lateral_flows_lph"][-1]
+    assert result["lateral_inlet_pressures_bar"][0] > (
+        result["lateral_inlet_pressures_bar"][-1]
+    )
+    assert result["manifold_segments"][0]["flow_lph"] == pytest.approx(
+        result["total_flow_lph"]
+    )
+    assert result["manifold_segments"][-1]["flow_lph"] == pytest.approx(
+        result["lateral_flows_lph"][-1]
+    )
+    for lateral, inlet_pressure in zip(
+        result["laterals"], result["lateral_inlet_pressures_bar"]
+    ):
+        assert lateral["inlet_pressure_bar"] == pytest.approx(inlet_pressure)
+        assert lateral["emitter_flows_lph"][0] > (
+            lateral["emitter_flows_lph"][-1]
+        )
+        assert lateral["converged"] is True
+    assert result["emitter_flow_distribution"][
+        "low_quarter_distribution_uniformity_percentage"
+    ] < 100.0
+
+
+def test_non_compensating_zero_exponent_matches_constant_lateral_demand():
+    compensated = _reference_sector()
+    non_compensated = _reference_sector(
+        emitter_type="non_compensating",
+        reference_emitter_flow_lph=8.0,
+        reference_emitter_pressure_bar=1.0,
+        discharge_exponent=0.0,
+    )
+
+    assert non_compensated["total_flow_lph"] == pytest.approx(
+        compensated["total_flow_lph"]
+    )
+    assert non_compensated["lateral_flows_lph"] == pytest.approx(
+        [24.0] * 4
+    )
+    assert non_compensated["lateral_inlet_pressures_bar"] == pytest.approx(
+        compensated["lateral_inlet_pressures_bar"]
+    )
+
+
+def test_non_compensating_sector_requires_manufacturer_emitter_curve():
+    with pytest.raises(ValueError, match="reference pressure and discharge exponent"):
+        _reference_sector(
+            emitter_type="non_compensating",
+            reference_emitter_flow_lph=8.0,
+        )
+
+
+def test_non_compensating_sector_rejects_unknown_emitter_type():
+    with pytest.raises(ValueError, match="Emitter type"):
+        _reference_sector(emitter_type="unknown")
+
+
+def test_non_compensating_sector_rejects_non_convergent_manifold_iteration():
+    with pytest.raises(ValueError, match="did not converge"):
+        _reference_sector(
+            emitter_type="non_compensating",
+            reference_emitter_flow_lph=8.0,
+            reference_emitter_pressure_bar=1.0,
+            discharge_exponent=0.5,
+            manifold_max_iterations=1,
+            manifold_flow_tolerance_percent=1e-12,
+        )
+
+
+def test_non_compensating_sector_uses_individual_lateral_lengths_and_elevations():
+    result = _reference_sector(
+        emitter_type="non_compensating",
+        reference_emitter_flow_lph=8.0,
+        reference_emitter_pressure_bar=1.0,
+        discharge_exponent=0.5,
+        lateral_lengths_m=[10.0, 15.0, 20.0, 25.0],
+        lateral_takeoff_elevations_m=[0.0, 0.2, 0.4, 0.6],
+        emitter_elevations_m=[0.0, 0.1, 0.2],
+    )
+
+    assert [item["length_m"] for item in result["laterals"]] == [
+        10.0, 15.0, 20.0, 25.0
+    ]
+    assert result["lateral_inlet_pressures_bar"][0] > (
+        result["lateral_inlet_pressures_bar"][-1]
+    )
+    assert result["lateral_flows_lph"][0] > result["lateral_flows_lph"][-1]
