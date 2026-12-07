@@ -4,6 +4,7 @@ import argparse
 import math
 
 from . import calculations as calculation_api
+from .calculations.complete_plan_input import CompletePlanInput
 import json
 import sys
 from pathlib import Path
@@ -381,47 +382,20 @@ def _run_soil_water_plan(payload):
 
 
 def _run_complete_plan(payload):
-    if not isinstance(payload, dict):
-        raise ValueError("Complete-plan input JSON must contain an object.")
-    design_required = {
+    payload = CompletePlanInput.from_mapping(payload).to_dict()
+
+    design_keys = {
         "sectors",
         "upstream_system_parameters",
         "pump_data",
         "pressure_range",
-    }
-    planning_required = {
-        "soil_water_by_sector",
-        "available_runtime_hours_per_day",
-        "planning_horizon_days",
-    }
-    required = design_required | planning_required
-    missing = sorted(required - set(payload))
-    if missing:
-        raise ValueError("Missing required complete-plan fields: " + ", ".join(missing))
-    design_optional = {
         "pump_efficiency_percent",
         "motor_efficiency_percent",
         "flow_match_tolerance_percent",
         "suction_parameters",
     }
-    allowed = required | design_optional | {
-        "network_pump_parameters",
-        "first_irrigation_day_by_sector",
-        "sensor_based_sector_decisions",
-        "soil_moisture_assessments_by_sector",
-        "salinity_parameters",
-        "water_quality_parameters",
-        "drip_wetted_root_zone_parameters",
-        "depth_resolved_wetted_root_zone_parameters",
-    }
-    unknown = set(payload) - allowed
-    if unknown:
-        raise ValueError("Unknown complete-plan fields: " + ", ".join(sorted(unknown)))
-
     design_payload = {
-        key: value
-        for key, value in payload.items()
-        if key in design_required | design_optional
+        key: value for key, value in payload.items() if key in design_keys
     }
     sector_design = _run_sector_design(design_payload)
     soil_water_plan = plan_irrigation_from_soil_water(

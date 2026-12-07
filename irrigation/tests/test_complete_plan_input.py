@@ -1,0 +1,97 @@
+import pytest
+
+from irrigation.calculations.complete_plan_input import CompletePlanInput
+
+
+def _payload():
+    return {
+        "sectors": [
+            {"name": "trees", "sector_parameters": {"emitter_flow_lph": 2}}
+        ],
+        "upstream_system_parameters": {"flow_rates_m3_s": [0.0001, 0.0002]},
+        "pump_data": {"pump_curve": [[0.0001, 20], [0.0002, 15]]},
+        "pressure_range": {"minimum_bar": 1, "maximum_bar": 4},
+        "soil_water_by_sector": {"trees": {"root_depth_m": 0.5}},
+        "available_runtime_hours_per_day": 6,
+        "planning_horizon_days": 7,
+    }
+
+
+def test_complete_plan_input_accepts_valid_integrated_envelope():
+    payload = _payload()
+    model = CompletePlanInput.from_mapping(payload)
+    assert model.to_dict() == payload
+    assert model.to_dict() is not payload
+
+
+@pytest.mark.parametrize("payload", [None, [], "invalid"])
+def test_complete_plan_input_requires_object(payload):
+    with pytest.raises(ValueError, match="must contain an object"):
+        CompletePlanInput.from_mapping(payload)
+
+
+def test_complete_plan_input_rejects_duplicate_sector_names():
+    payload = _payload()
+    payload["sectors"].append(dict(payload["sectors"][0]))
+    with pytest.raises(ValueError, match="sector names must be unique"):
+        CompletePlanInput.from_mapping(payload)
+
+
+def test_complete_plan_input_requires_matching_soil_water_sectors():
+    payload = _payload()
+    payload["soil_water_by_sector"] = {"other": {}}
+    with pytest.raises(ValueError, match="sector mapping mismatch"):
+        CompletePlanInput.from_mapping(payload)
+
+
+def test_complete_plan_input_rejects_unknown_crop_sector():
+    payload = _payload()
+    payload["salinity_parameters"] = {
+        "crops_by_sector": {"other": []}
+    }
+    with pytest.raises(ValueError, match="contains unknown sectors"):
+        CompletePlanInput.from_mapping(payload)
+
+
+@pytest.mark.parametrize("runtime", [0, -1, float("nan"), True, "6"])
+def test_complete_plan_input_requires_positive_finite_runtime(runtime):
+    payload = _payload()
+    payload["available_runtime_hours_per_day"] = runtime
+    with pytest.raises(ValueError, match="available_runtime_hours_per_day"):
+        CompletePlanInput.from_mapping(payload)
+
+
+@pytest.mark.parametrize("horizon", [0, -1, 1.5, True])
+def test_complete_plan_input_requires_positive_integer_horizon(horizon):
+    payload = _payload()
+    payload["planning_horizon_days"] = horizon
+    with pytest.raises(ValueError, match="planning_horizon_days"):
+        CompletePlanInput.from_mapping(payload)
+
+
+def test_complete_plan_input_rejects_negative_flow_tolerance():
+    payload = _payload()
+    payload["flow_match_tolerance_percent"] = -0.1
+    with pytest.raises(ValueError, match="flow_match_tolerance_percent"):
+        CompletePlanInput.from_mapping(payload)
+
+
+def test_complete_plan_input_rejects_unknown_top_level_fields():
+    payload = _payload()
+    payload["unexpected"] = True
+    with pytest.raises(ValueError, match="Unknown complete-plan fields"):
+        CompletePlanInput.from_mapping(payload)
+
+
+def test_complete_plan_input_rejects_unknown_sensor_decision_sector():
+    payload = _payload()
+    payload["sensor_based_sector_decisions"] = {"other": "hold"}
+    with pytest.raises(ValueError, match="sensor_based_sector_decisions"):
+        CompletePlanInput.from_mapping(payload)
+
+
+def test_complete_plan_input_requires_object_for_each_soil_sector():
+    payload = _payload()
+    payload["soil_water_by_sector"]["trees"] = []
+    with pytest.raises(ValueError, match="soil_water_by_sector values"):
+        CompletePlanInput.from_mapping(payload)
