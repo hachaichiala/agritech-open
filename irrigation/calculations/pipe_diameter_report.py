@@ -9,12 +9,14 @@ def _number(value, digits=3):
     return f"{value:,.{digits}f}"
 
 
-def build_pipe_diameter_report(decision_result):
+def build_pipe_diameter_report(decision_result, language="ar"):
     """Build a concise report from analyze_pipe_diameter_decision output.
 
     The returned data is JSON-serializable. The Markdown version is intended
     for readable technical summaries and preserves units in every value.
     """
+    if language not in {"ar", "fr", "en"}:
+        raise ValueError("Report language must be one of: ar, fr, en.")
     if not isinstance(decision_result, dict):
         raise ValueError("Decision result must be a dictionary.")
 
@@ -108,6 +110,7 @@ def build_pipe_diameter_report(decision_result):
     payback = decision_result.get("payback_analysis") or {}
     sensitivity = decision_result.get("sensitivity_analysis")
     report = {
+        "language": language,
         "title": "Pipe Diameter Technical Decision Report",
         "recommendation": dict(recommendation),
         "alternatives": alternatives,
@@ -220,7 +223,13 @@ def build_pipe_diameter_report(decision_result):
             f"- {entry}" for entry in report["missing_or_unverified_inputs"]
         )
 
-    report["markdown"] = "\n".join(lines)
+    markdown = "\n".join(lines)
+    if language != "ar":
+        translations = {"fr":{"تقرير فني لاختيار قطر أنبوب التغذية":"Rapport technique de sélection du diamètre de la conduite d’alimentation","التوصية":"Recommandation","الحالة":"État","غير محدد":"Non spécifié","القطر المقترح":"Diamètre recommandé","صافي القيمة الحالية":"Valeur actuelle nette","دينار":"TND","حدود السرعة":"Limites de vitesse","الحد الأدنى":"Minimum","الحد الأقصى":"Maximum","لم تُحدد حدود سرعة في بيانات التوصية.":"Aucune limite de vitesse n’est définie dans les données de recommandation.","مقارنة البدائل":"Comparaison des options","القطر (م)":"Diamètre (m)","الحالة الهيدروليكية":"État hydraulique","الضغط":"Pression","السرعة (م/ث)":"Vitesse (m/s)","تقييم السرعة":"Évaluation de la vitesse","التدفق (ل/ث)":"Débit (L/s)","قدرة العمود (كW)":"Puissance à l’arbre (kW)","شراء الأنبوب (د.ت)":"Achat de la conduite (TND)","الطاقة (د.ت)":"Énergie (TND)","فترة الاسترداد":"Période de retour","القطر الأصغر (م)":"Petit diamètre (m)","القطر الأكبر (م)":"Grand diamètre (m)","فرق الشراء (د.ت)":"Surcoût d’achat (TND)","الوفر السنوي (د.ت)":"Économie annuelle (TND)","الاسترداد (سنة)":"Retour (années)","لا تتوفر بدائل ناجحة كافية لحساب فترة الاسترداد.":"Pas assez d’options valides pour calculer la période de retour.","تحليل الحساسية":"Analyse de sensibilité","لم يُطلب تحليل الحساسية.":"Analyse de sensibilité non demandée.","عدد الحالات":"Nombre de cas","ثبات التوصية":"Stabilité de la recommandation","القطر الثابت الموصى به":"Diamètre recommandé stable","الافتراضات والقيود":"Hypothèses et limites","بيانات تحتاج إلى تحقق":"Données à vérifier","غير متاح":"Non disponible","recommended":"recommandé","success":"réussi","failed":"échoué","calculated":"calculé"},"en":{"تقرير فني لاختيار قطر أنبوب التغذية":"Technical Report for Selecting the Supply Pipe Diameter","التوصية":"Recommendation","الحالة":"Status","غير محدد":"Unspecified","القطر المقترح":"Recommended diameter","صافي القيمة الحالية":"Net present value","دينار":"TND","حدود السرعة":"Velocity limits","الحد الأدنى":"Minimum","الحد الأقصى":"Maximum","لم تُحدد حدود سرعة في بيانات التوصية.":"No velocity limits were specified in the recommendation data.","مقارنة البدائل":"Alternative comparison","القطر (م)":"Diameter (m)","الحالة الهيدروليكية":"Hydraulic status","الضغط":"Pressure","السرعة (م/ث)":"Velocity (m/s)","تقييم السرعة":"Velocity assessment","التدفق (ل/ث)":"Flow (L/s)","قدرة العمود (كW)":"Shaft power (kW)","شراء الأنبوب (د.ت)":"Pipe purchase (TND)","الطاقة (د.ت)":"Energy (TND)","فترة الاسترداد":"Payback period","القطر الأصغر (م)":"Smaller diameter (m)","القطر الأكبر (م)":"Larger diameter (m)","فرق الشراء (د.ت)":"Additional purchase cost (TND)","الوفر السنوي (د.ت)":"Annual savings (TND)","الاسترداد (سنة)":"Payback (years)","لا تتوفر بدائل ناجحة كافية لحساب فترة الاسترداد.":"Not enough successful alternatives to calculate payback.","تحليل الحساسية":"Sensitivity analysis","لم يُطلب تحليل الحساسية.":"Sensitivity analysis not requested.","عدد الحالات":"Number of cases","ثبات التوصية":"Recommendation stability","القطر الثابت الموصى به":"Stable recommended diameter","الافتراضات والقيود":"Assumptions and limitations","بيانات تحتاج إلى تحقق":"Inputs requiring verification","غير متاح":"Not available","recommended":"recommended","success":"success","failed":"failed","calculated":"calculated"}}[language]
+        for source in sorted(translations, key=len, reverse=True):
+            markdown = markdown.replace(source, translations[source])
+    report["title"] = {"ar": "تقرير فني لاختيار قطر أنبوب التغذية", "fr": "Rapport technique de sélection du diamètre de conduite", "en": "Pipe Diameter Technical Decision Report"}[language]
+    report["markdown"] = markdown
     report["json"] = json.dumps(
         {key: value for key, value in report.items() if key not in {"markdown", "json"}},
         ensure_ascii=False,
