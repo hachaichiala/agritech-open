@@ -1005,3 +1005,120 @@ def test_complete_plan_rejects_invalid_salinity_parameters_before_calculation(mo
 
     with pytest.raises(ValueError, match="salinity_parameters.crop_specific_thresholds must be a boolean"):
         irrigation_cli._run_complete_plan(payload)
+
+
+def test_complete_plan_integrates_drip_water_quality_without_applying_surface_thresholds(monkeypatch):
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_run_sector_design",
+        lambda payload: {"sectors": [{"name": "orchard"}]},
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "plan_irrigation_from_soil_water",
+        lambda **kwargs: {"sectors": [{"name": "orchard"}]},
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "build_irrigation_calendar",
+        lambda **kwargs: {"calendar": [], "summary": {}},
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "build_irrigation_decision_summary",
+        lambda **kwargs: {"warnings": []},
+    )
+    payload = {
+        "sectors": [{"name": "orchard", "sector_parameters": {}}],
+        "upstream_system_parameters": {},
+        "pump_data": {},
+        "pressure_range": {"minimum_bar": 1.0, "maximum_bar": 3.0},
+        "soil_water_by_sector": {"orchard": {}},
+        "available_runtime_hours_per_day": 4.0,
+        "planning_horizon_days": 7,
+        "water_quality_parameters": {
+            "ecw_ds_m": 1.2,
+            "sodium_meq_l": 8.0,
+            "calcium_meq_l": 2.0,
+            "magnesium_meq_l": 2.0,
+            "chloride_meq_l": 6.0,
+            "boron_mg_l": 0.5,
+        },
+    }
+
+    result = irrigation_cli._run_complete_plan(payload)
+
+    assessment = result["water_quality_assessment"]
+    assert assessment["salinity_restriction"] == "slight_to_moderate"
+    assert assessment["sar"] == pytest.approx(4.0)
+    assert assessment["infiltration_restriction"] is None
+    assert assessment["specific_ion_toxicity"]["sodium"]["restriction"] is None
+    assert assessment["specific_ion_toxicity"]["boron"]["restriction"] == "none"
+    assert result["decision_summary"]["water_quality_assessment"] == {
+        "salinity_restriction": "slight_to_moderate",
+        "sar": pytest.approx(4.0),
+        "infiltration_restriction": None,
+        "infiltration_assessment_basis": (
+            "not_assessed_fao_matrix_not_validated_for_localized_drip"
+        ),
+        "specific_ion_toxicity": assessment["specific_ion_toxicity"],
+    }
+
+
+def test_complete_plan_requires_water_quality_ecw_to_match_salinity_ecw(monkeypatch):
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_run_sector_design",
+        lambda payload: {"sectors": [{"name": "orchard"}]},
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "plan_irrigation_from_soil_water",
+        lambda **kwargs: {"sectors": [{"name": "orchard"}]},
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "build_irrigation_calendar",
+        lambda **kwargs: {"calendar": [], "summary": {}},
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "build_irrigation_decision_summary",
+        lambda **kwargs: {"warnings": []},
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "plan_daily_irrigation_from_salinity",
+        lambda **kwargs: {
+            "crop_specific_thresholds": False,
+            "schedule": {
+                "summary": {
+                    "fits_available_runtime": True,
+                    "total_daily_water_requirement_l": 100.0,
+                    "total_runtime_hours": 0.1,
+                    "available_runtime_hours_per_day": 4.0,
+                }
+            },
+        },
+    )
+    payload = {
+        "sectors": [{"name": "orchard", "sector_parameters": {}}],
+        "upstream_system_parameters": {},
+        "pump_data": {},
+        "pressure_range": {"minimum_bar": 1.0, "maximum_bar": 3.0},
+        "soil_water_by_sector": {"orchard": {}},
+        "available_runtime_hours_per_day": 4.0,
+        "planning_horizon_days": 7,
+        "salinity_parameters": {
+            "crops_by_sector": {
+                "orchard": [{"name": "orange", "kc": 1.0, "area_m2": 100.0}]
+            },
+            "et0_mm_day": 5.0,
+            "irrigation_water_ec_ds_m": 1.2,
+            "crop_max_soil_ec_ds_m_by_sector": {"orchard": 3.0},
+        },
+        "water_quality_parameters": {"ecw_ds_m": 1.5},
+    }
+
+    with pytest.raises(ValueError, match="must match"):
+        irrigation_cli._run_complete_plan(payload)
