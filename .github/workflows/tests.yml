@@ -28,6 +28,8 @@ jobs:
           python -c "import json; report=json.load(open('/tmp/agritech-report.json', encoding='utf-8')); assert 'sector_analysis' in report and 'pump_system_analysis' in report and 'design_duty' in report"
           agritech-irrigation salinity-plan examples/salinity_aware_irrigation_plan.json --output /tmp/agritech-salinity-report.json
           python -c "import json; report=json.load(open('/tmp/agritech-salinity-report.json', encoding='utf-8')); assert report['crop_specific_thresholds'] is True; assert report['leaching_by_sector']['orchard']['summary']['crop_count'] == 2; assert report['daily_irrigation_requirements_l']['orchard'] > 0; assert report['schedule']['summary']['fits_available_runtime'] is True"
+          agritech-irrigation complete-plan examples/complete_irrigation_plan.json --output /tmp/agritech-complete-report.json
+          python -c "import json; report=json.load(open('/tmp/agritech-complete-report.json', encoding='utf-8')); assert report['salinity_plan']['crop_specific_thresholds'] is True; assert report['decision_summary']['salinity_irrigation_assessment']['total_runtime_hours'] > 0"
 
       - name: Run tests
         run: python -m pytest irrigation/tests -v
