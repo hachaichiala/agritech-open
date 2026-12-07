@@ -384,6 +384,62 @@ def main():
             )
             st.session_state.workflow_input_json = json.dumps(payload, ensure_ascii=False, indent=2)
 
+
+    if workflow == "network-pump":
+        st.subheader(labels["np_title"])
+        st.caption(labels["np_note"])
+        defaults = load_example_payload("network-pump")
+        network = defaults["network_parameters"]
+        nodes = {node["id"]: node for node in network["nodes"]}
+        pipes = {pipe["id"]: pipe for pipe in network["pipes"]}
+        requirements = {item["name"]: item for item in network["sector_pressure_requirements"]}
+        flows = defaults["flow_rates_m3_s"]
+        with st.form("network_pump_input_form"):
+            c1, c2 = st.columns(2)
+            demand_a = c1.number_input(labels["node_a_demand"], min_value=0.0, value=float(nodes["sector_a"]["demand_lph"]), step=100.0)
+            demand_b = c2.number_input(labels["node_b_demand"], min_value=0.0, value=float(nodes["sector_b"]["demand_lph"]), step=100.0)
+            c1, c2 = st.columns(2)
+            elevation_a = c1.number_input(labels["node_a_elevation"], value=float(nodes["sector_a"]["elevation_m"]), step=0.5)
+            elevation_b = c2.number_input(labels["node_b_elevation"], value=float(nodes["sector_b"]["elevation_m"]), step=0.5)
+            c1, c2 = st.columns(2)
+            main_length = c1.number_input(labels["main_length"], min_value=0.1, value=float(pipes["main"]["length_m"]), step=1.0)
+            main_diameter = c2.number_input(labels["main_diameter"], min_value=0.001, value=float(pipes["main"]["diameter_m"]), format="%.4f")
+            c1, c2 = st.columns(2)
+            branch_a_length = c1.number_input(labels["branch_a_length"], min_value=0.1, value=float(pipes["branch_a"]["length_m"]), step=1.0)
+            branch_a_diameter = c2.number_input(labels["branch_a_diameter"], min_value=0.001, value=float(pipes["branch_a"]["diameter_m"]), format="%.4f")
+            c1, c2 = st.columns(2)
+            branch_b_length = c1.number_input(labels["branch_b_length"], min_value=0.1, value=float(pipes["branch_b"]["length_m"]), step=1.0)
+            branch_b_diameter = c2.number_input(labels["branch_b_diameter"], min_value=0.001, value=float(pipes["branch_b"]["diameter_m"]), format="%.4f")
+            c1, c2 = st.columns(2)
+            static_head = c1.number_input(labels["static_head"], value=float(defaults["static_elevation_difference_m"]), step=0.5)
+            upstream_length = c2.number_input(labels["upstream_length"], min_value=0.1, value=float(defaults["upstream_pipe_length_m"]), step=1.0)
+            upstream_diameter = st.number_input(labels["upstream_diameter"], min_value=0.001, value=float(defaults["upstream_pipe_diameter_m"]), format="%.4f")
+            c1, c2, c3 = st.columns(3)
+            flow_low = c1.number_input(labels["flow_low"], min_value=0.000001, value=float(flows[0]), format="%.6f")
+            flow_mid = c2.number_input(labels["flow_mid"], min_value=0.000001, value=float(flows[1]), format="%.6f")
+            flow_high = c3.number_input(labels["flow_high"], min_value=0.000001, value=float(flows[2]), format="%.6f")
+            c1, c2 = st.columns(2)
+            pressure_a = c1.number_input(labels["pressure_a"], min_value=0.01, value=float(requirements["A"]["minimum_pressure_bar"]), step=0.1)
+            pressure_b = c2.number_input(labels["pressure_b"], min_value=0.01, value=float(requirements["B"]["minimum_pressure_bar"]), step=0.1)
+            apply_network = st.form_submit_button(labels["apply_network_form"])
+        if apply_network:
+            if not flow_low < flow_mid < flow_high:
+                st.error("Flow rates must be strictly increasing.")
+            else:
+                payload = build_network_pump_payload(
+                    defaults,
+                    sector_a_demand_lph=demand_a, sector_b_demand_lph=demand_b,
+                    sector_a_elevation_m=elevation_a, sector_b_elevation_m=elevation_b,
+                    main_length_m=main_length, main_diameter_m=main_diameter,
+                    branch_a_length_m=branch_a_length, branch_a_diameter_m=branch_a_diameter,
+                    branch_b_length_m=branch_b_length, branch_b_diameter_m=branch_b_diameter,
+                    static_elevation_difference_m=static_head,
+                    upstream_pipe_length_m=upstream_length, upstream_pipe_diameter_m=upstream_diameter,
+                    flow_rates_m3_s=(flow_low, flow_mid, flow_high),
+                    sector_a_minimum_pressure_bar=pressure_a, sector_b_minimum_pressure_bar=pressure_b,
+                )
+                st.session_state.workflow_input_json = json.dumps(payload, ensure_ascii=False, indent=2)
+
     source = st.text_area(
         labels["input"],
         key="workflow_input_json",
