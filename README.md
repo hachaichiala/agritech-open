@@ -532,7 +532,7 @@ agronomic or hydraulic results.
 
 The integrated plan has a dedicated Streamlit results page, discovered
 automatically when launching `streamlit run irrigation/gui.py`. Select
-"Complete Plan Results Dashboard" in the page navigation to review hydraulic
+"Complete Plan Dashboard" in the page navigation to review hydraulic
 sector performance, soil-water demand, the irrigation calendar, salinity,
 water-quality assessment, network and pump checks, and warnings. The page
 displays values returned by the existing Complete Plan engine and report
