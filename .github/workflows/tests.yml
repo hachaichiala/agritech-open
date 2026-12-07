@@ -32,6 +32,9 @@ jobs:
           python -c "import json; report=json.load(open('/tmp/agritech-complete-report.json', encoding='utf-8')); assert report['salinity_plan']['crop_specific_thresholds'] is True; assert report['decision_summary']['salinity_irrigation_assessment']['total_runtime_hours'] > 0"
           agritech-irrigation complete-plan examples/complete_plan_depth_resolved.json --output /tmp/agritech-depth-complete-report.json
           python -c "import json; report=json.load(open('/tmp/agritech-depth-complete-report.json', encoding='utf-8')); diagnostic=report['depth_resolved_wetted_root_zone_assessment']; assert len(diagnostic['depth_bands']) == 2; assert diagnostic['assessment']['irrigation_decision'] == 'not_assessed'; assert report['decision_summary']['depth_resolved_wetted_root_zone_assessment']['status'] == 'diagnostic_only'"
+          agritech-irrigation complete-plan examples/complete_irrigation_plan.json --output /tmp/agritech-complete-report.json
+          agritech-irrigation complete-plan-report /tmp/agritech-complete-report.json --output /tmp/agritech-complete-technical-report.json
+          python -c "import json; report=json.load(open('/tmp/agritech-complete-technical-report.json', encoding='utf-8')); assert 'markdown' in report and 'Integrated Irrigation Technical Report' in report['title']; assert report['sector_count'] == 1"
           agritech-irrigation network examples/branched_network.json --output /tmp/agritech-network-report.json
           python -c "import json; report=json.load(open('/tmp/agritech-network-report.json', encoding='utf-8')); assert report['nodes'] and report['sector_supply_assessment']"
           agritech-irrigation network-pump examples/branched_network_pump.json --output /tmp/agritech-network-pump-report.json
