@@ -29,6 +29,7 @@ from .calculations import (
     plan_irrigation_from_soil_water,
     build_irrigation_calendar,
     build_irrigation_decision_summary,
+    compare_soil_water_and_salinity_plans,
     analyze_pipe_diameter_decision,
     build_pipe_diameter_report,
     analyze_branched_pipe_network,
@@ -507,6 +508,47 @@ def _run_complete_plan(payload):
             decision_summary.setdefault("warnings", []).append(
                 "Salinity-adjusted daily irrigation demand exceeds available runtime."
             )
+        soil_sectors_have_detail = all(
+            isinstance(item, dict)
+            and isinstance(item.get("soil_water_trigger"), dict)
+            and isinstance(item["soil_water_trigger"].get("irrigation"), dict)
+            for item in soil_water_plan.get("sectors", [])
+        )
+        salinity_sectors_have_detail = bool(
+            salinity_plan.get("schedule", {}).get("sectors")
+        )
+        if soil_sectors_have_detail and salinity_sectors_have_detail:
+            reconciliation = compare_soil_water_and_salinity_plans(
+                soil_water_plan=soil_water_plan,
+                salinity_plan=salinity_plan,
+            )
+            decision_summary["soil_water_salinity_reconciliation"] = {
+                "status": "assessed",
+                "summary": reconciliation["summary"],
+                "relative_tolerance_percent": reconciliation[
+                    "relative_tolerance_percent"
+                ],
+            }
+        else:
+            reconciliation = {
+                "method": "independent_soil_water_and_salinity_plan_reconciliation",
+                "status": "not_assessed_missing_sector_detail",
+                "sectors": [],
+                "summary": {
+                    "sector_count": 0,
+                    "salinity_daily_demand_higher_count": 0,
+                    "salinity_daily_demand_lower_count": 0,
+                    "within_relative_tolerance_count": 0,
+                    "not_comparable_count": 0,
+                },
+                "interpretation": [
+                    "Sector-level soil-water trigger or salinity schedule details were unavailable, so no comparison was calculated."
+                ],
+            }
+            decision_summary["soil_water_salinity_reconciliation"] = {
+                "status": reconciliation["status"],
+                "summary": reconciliation["summary"],
+            }
 
     water_quality_assessment = None
     if "water_quality_parameters" in payload:
@@ -664,6 +706,7 @@ def _run_complete_plan(payload):
         "decision_summary": decision_summary,
         "network_pump_analysis": network_pump_analysis,
         "salinity_plan": salinity_plan,
+        "soil_water_salinity_reconciliation": reconciliation if salinity_plan is not None else None,
         "water_quality_assessment": water_quality_assessment,
     }
 
