@@ -176,3 +176,100 @@ def test_complete_plan_report_html_uses_language_direction_and_escapes_table_val
     assert "&lt;b&gt;orchard&lt;/b&gt;" in report["html"]
     assert "<b>orchard</b>" not in report["html"]
     assert "Design flow (L/h)" in report["html"]
+
+
+def test_complete_plan_report_includes_full_pump_npsh_pressure_and_water_chemistry_details():
+    plan = _plan()
+    plan["network_pump_analysis"] = {
+        "pump_analysis": {
+            "operating_point": {
+                "flow_m3_s": 0.00033,
+                "flow_lph": 1188.0,
+                "pump_head_m": 26.0,
+                "system_head_m": 25.8,
+            },
+            "power": {
+                "hydraulic_power_w": 83.5,
+                "shaft_power_w": 139.2,
+                "electrical_input_power_w": 174.0,
+                "pump_efficiency_percent": 60.0,
+                "motor_efficiency_percent": 80.0,
+            },
+        },
+        "operating_point_hydraulics": {
+            "available_root_pressure_bar": 2.1,
+            "required_root_pressure_bar": 2.0,
+            "upstream_friction_loss_m": 1.2,
+            "upstream_local_loss_m": 0.3,
+            "filtration_loss_m": 0.8,
+        },
+        "operating_point_assessment": {
+            "checks": {
+                "minimum_node_pressure": {"status": "passed"},
+                "maximum_pipe_velocity": {"status": "not_assessed"},
+            },
+        },
+        "npsh_analysis": {
+            "available_npsh_m": 7.2,
+            "required_npsh_m": 3.4,
+            "npsh_margin_m": 3.8,
+            "meets_npsh_requirement": True,
+            "atmospheric_pressure_bar_absolute": 1.01,
+            "vapor_pressure_bar_absolute": 0.023,
+            "static_suction_head_m": 1.0,
+            "suction_losses_m": 0.4,
+        },
+    }
+    plan["water_quality_assessment"] = {
+        "ecw_ds_m_at_25_c": 1.35,
+        "salinity_restriction": "slight_to_moderate",
+        "sar": 4.2,
+        "infiltration_restriction": "none",
+        "infiltration_assessment_basis": "drip_preliminary_screen_only",
+        "method": "fao_ayers_westcot_1985_table_1_screening",
+        "specific_ion_toxicity": {
+            "sodium": {"restriction": "none", "input_meq_l": 3.0},
+            "chloride": {"restriction": "slight", "input_meq_l": 4.0},
+            "boron": {"restriction": "none", "input_mg_l": 0.2},
+        },
+    }
+
+    report = build_complete_plan_report(plan)
+    structured = __import__("json").loads(report["json"])
+
+    assert structured["network_pump_analysis"] == plan["network_pump_analysis"]
+    assert structured["pump_operating_point"]["flow_lph"] == 1188.0
+    assert structured["pump_power"]["electrical_input_power_w"] == 174.0
+    assert structured["npsh_analysis"]["npsh_margin_m"] == 3.8
+    assert structured["water_quality_assessment"] == plan["water_quality_assessment"]
+    for expected in (
+        "NPSHa المتاح",
+        "NPSHr المطلوب",
+        "هامش NPSH",
+        "القدرة الكهربائية الداخلة",
+        "ضغط الجذر المتاح",
+        "فاقد الترشيح",
+        "ECw عند 25°C",
+        "الكلوريد",
+        "البورون",
+        "not_assessed",
+    ):
+        assert expected in report["markdown"]
+        assert expected in report["html"]
+
+
+def test_complete_plan_report_marks_npsh_comparison_unassessed_without_manufacturer_npshr():
+    plan = _plan()
+    plan["network_pump_analysis"] = {
+        "npsh_analysis": {
+            "available_npsh_m": 6.5,
+            "required_npsh_m": None,
+            "npsh_margin_m": None,
+            "meets_npsh_requirement": None,
+        }
+    }
+    report = build_complete_plan_report(plan)
+
+    assert "قيمة NPSHr غير متاحة للمقارنة" in report["markdown"]
+    assert "6.500" in report["markdown"]
+    assert "غير مستوفى" not in report["markdown"]

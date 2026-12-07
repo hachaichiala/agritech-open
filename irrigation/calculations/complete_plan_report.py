@@ -15,6 +15,18 @@ def _number(value, digits=2):
 
 
 
+def _shown(value):
+    if value is None:
+        return "غير متاح"
+    if isinstance(value, bool):
+        return "نعم" if value else "لا"
+    if isinstance(value, (int, float)):
+        return _number(value, 3)
+    if isinstance(value, (dict, list)):
+        return json.dumps(value, ensure_ascii=False, allow_nan=False)
+    return str(value)
+
+
 def _markdown_to_html(markdown):
     """Render the report's limited Markdown vocabulary as semantic HTML."""
     rendered = []
@@ -113,8 +125,16 @@ def build_complete_plan_report(plan_result, language="ar"):
     soil_summary = _mapping(soil_plan.get("summary"))
     calendar_summary = _mapping(calendar.get("summary"))
     salinity = _mapping(decision.get("salinity_irrigation_assessment"))
-    water_quality = _mapping(decision.get("water_quality_assessment"))
+    water_quality = _mapping(
+        plan_result.get("water_quality_assessment")
+        or decision.get("water_quality_assessment")
+    )
     network = _mapping(decision.get("network_pump_assessment"))
+    network_analysis = _mapping(plan_result.get("network_pump_analysis"))
+    pump_analysis = _mapping(network_analysis.get("pump_analysis"))
+    pump_operating_point = _mapping(pump_analysis.get("operating_point"))
+    pump_power = _mapping(pump_analysis.get("power"))
+    npsh = _mapping(network_analysis.get("npsh_analysis"))
     wetting = _mapping(decision.get("drip_wetted_root_zone_assessment"))
     depth = _mapping(decision.get("depth_resolved_wetted_root_zone_assessment"))
     warnings = decision.get("warnings", [])
@@ -167,6 +187,10 @@ def build_complete_plan_report(plan_result, language="ar"):
         ),
         "water_quality_assessment": dict(water_quality) if water_quality else None,
         "network_pump_assessment": dict(network) if network else None,
+        "network_pump_analysis": dict(network_analysis) if network_analysis else None,
+        "pump_operating_point": dict(pump_operating_point) if pump_operating_point else None,
+        "pump_power": dict(pump_power) if pump_power else None,
+        "npsh_analysis": dict(npsh) if npsh else None,
         "drip_wetted_root_zone_assessment": dict(wetting) if wetting else None,
         "depth_resolved_wetted_root_zone_assessment": dict(depth) if depth else None,
         "warnings": [str(value) for value in warnings],
@@ -280,6 +304,74 @@ def build_complete_plan_report(plan_result, language="ar"):
             f"- الفحوصات الفاشلة: {', '.join(network.get('failed_checks', [])) or 'لا يوجد'}",
         ])
 
+    lines.extend(["", "## تفاصيل المضخة ونقطة التشغيل"])
+    if report["network_pump_analysis"] is None:
+        lines.append("- تحليل الشبكة والمضخة: لم يُطلب")
+    else:
+        for label, value in [
+            ("تدفق نقطة التشغيل (لتر/ساعة)", pump_operating_point.get("flow_lph")),
+            ("تدفق نقطة التشغيل (م³/ث)", pump_operating_point.get("flow_m3_s")),
+            ("ارتفاع المضخة عند نقطة التشغيل (م)", pump_operating_point.get("pump_head_m")),
+            ("ارتفاع منحنى النظام عند نقطة التشغيل (م)", pump_operating_point.get("system_head_m")),
+            ("القدرة الهيدروليكية (واط)", pump_power.get("hydraulic_power_w")),
+            ("قدرة عمود المضخة (واط)", pump_power.get("shaft_power_w")),
+            ("القدرة الكهربائية الداخلة (واط)", pump_power.get("electrical_input_power_w")),
+            ("كفاءة المضخة (%)", pump_power.get("pump_efficiency_percent")),
+            ("كفاءة المحرك (%)", pump_power.get("motor_efficiency_percent")),
+        ]:
+            lines.append(f"- {label}: {_shown(value)}")
+        checks = _mapping(_mapping(network_analysis.get("operating_point_assessment")).get("checks"))
+        if checks:
+            lines.append("### فحوصات نقطة التشغيل")
+            for check_name, check in checks.items():
+                lines.append(f"- {check_name}: {_shown(_mapping(check).get('status'))}")
+        hydraulics = _mapping(network_analysis.get("operating_point_hydraulics"))
+        for label, key in [
+            ("ضغط الجذر المتاح (bar)", "available_root_pressure_bar"),
+            ("ضغط الجذر المطلوب (bar)", "required_root_pressure_bar"),
+            ("فاقد الاحتكاك upstream (م)", "upstream_friction_loss_m"),
+            ("الفاقد الموضعي upstream (م)", "upstream_local_loss_m"),
+            ("فاقد الترشيح (م)", "filtration_loss_m"),
+        ]:
+            lines.append(f"- {label}: {_shown(hydraulics.get(key))}")
+
+    lines.extend(["", "## فحص NPSH"])
+    if report["npsh_analysis"] is None:
+        lines.append("- تقييم NPSH: لم يُطلب، لا تتوفر بيانات السحب الكافية")
+    else:
+        if npsh.get("meets_npsh_requirement") is None:
+            lines.append("- حالة تقييم NPSH: غير مكتمل، قيمة NPSHr غير متاحة للمقارنة")
+        else:
+            lines.append(f"- حالة تقييم NPSH: {'مستوفى' if npsh.get('meets_npsh_requirement') else 'غير مستوفى'}")
+        for label, key in [
+            ("NPSHa المتاح (م)", "available_npsh_m"),
+            ("NPSHr المطلوب (م)", "required_npsh_m"),
+            ("هامش NPSH (م)", "npsh_margin_m"),
+            ("استيفاء متطلب NPSH", "meets_npsh_requirement"),
+            ("الضغط الجوي المطلق (bar)", "atmospheric_pressure_bar_absolute"),
+            ("ضغط البخار المطلق (bar)", "vapor_pressure_bar_absolute"),
+            ("ارتفاع السحب الساكن (م)", "static_suction_head_m"),
+            ("فاقد السحب (م)", "suction_losses_m"),
+        ]:
+            lines.append(f"- {label}: {_shown(npsh.get(key))}")
+
+    lines.extend(["", "## تفاصيل جودة المياه"])
+    if report["water_quality_assessment"] is None:
+        lines.append("- تقييم جودة المياه: لم يُطلب")
+    else:
+        ions = _mapping(water_quality.get("specific_ion_toxicity"))
+        for key, label in [("sodium", "الصوديوم"), ("chloride", "الكلوريد"), ("boron", "البورون")]:
+            ion = _mapping(ions.get(key))
+            value = ion.get("input_meq_l")
+            if value is None:
+                value = ion.get("input_mg_l")
+            lines.append(f"- {label}: {_shown(ion.get('restriction'))}, القيمة المدخلة: {_shown(value)}")
+        lines.extend([
+            f"- ECw عند 25°C (dS/m): {_shown(water_quality.get('ecw_ds_m_at_25_c'))}",
+            f"- أساس تقييم النفاذية: {_shown(water_quality.get('infiltration_assessment_basis'))}",
+            f"- طريقة التقييم: {_shown(water_quality.get('method'))}",
+        ])
+
     lines.extend(["", "## تشخيص منطقة البلل والحساسات"])
     if report["drip_wetted_root_zone_assessment"] is None:
         lines.append("- التشخيص المكاني لمنطقة البلل: لم يُطلب")
@@ -316,6 +408,53 @@ def build_complete_plan_report(plan_result, language="ar"):
         translations = {"fr":{"الحالة العامة":"État général","الحالة الهيدروليكية":"État hydraulique","عدد قطاعات الري":"Nombre de secteurs","تصميم القطاعات":"Conception des secteurs","القطاع":"Secteur","التدفق التصميمي (ل/س)":"Débit de conception (L/h)","التدفق التشغيلي (م³/ث)":"Débit de fonctionnement (m³/s)","فرق التدفق (%)":"Écart de débit (%)","مطابقة التدفق":"Conformité du débit","ضغط النقاطات":"Pression des goutteurs","غير متاح":"Non disponible","خطة مياه التربة":"Plan hydrique du sol","توافق زمن التشغيل":"Compatibilité de la durée de fonctionnement","زمن التشغيل التسلسلي (ساعة)":"Durée totale de fonctionnement (h)","أقصر فاصل ري (يوم)":"Intervalle minimal (jours)","أطول فاصل ري (يوم)":"Intervalle maximal (jours)","تقويم الري":"Calendrier d’irrigation","عدد أحداث الري":"Nombre d’événements","جودة المياه والملوحة":"Qualité de l’eau et salinité","تقييد الملوحة":"Restriction de salinité","تقييد النفاذية":"Restriction d’infiltration","تشخيص منطقة البلل والحساسات":"Diagnostic de la zone humidifiée et des capteurs","تحذيرات ومراجعات":"Alertes et vérifications","حدود التقرير":"Limites du rapport","هذا التشخيص وصفي ولا يصدر قرار ري.":"Ce diagnostic est descriptif et ne produit aucune décision d’irrigation.","True":"Oui","False":"Non","none":"aucune","تقرير فني متكامل لتصميم وجدولة الري":"Rapport technique intégré de conception et de planification de l’irrigation","جميع الأيام ضمن الوقت المتاح":"Tous les jours respectent la durée disponible","الأيام المتجاوزة للوقت المتاح":"Jours dépassant la durée disponible","تقييم جودة المياه: لم يُطلب":"Évaluation de la qualité de l’eau : non demandée","التشخيص المكاني لمنطقة البلل: لم يُطلب":"Diagnostic spatial de la zone humidifiée : non demandé","التشخيص حسب العمق: لم يُطلب":"Diagnostic par profondeur : non demandé","مراجعة التوزيع المكاني مطلوبة":"Une vérification de la distribution spatiale est requise","مراجعة مكانية أو عمقية مطلوبة":"Une vérification spatiale ou en profondeur est requise","لا توجد تحذيرات مسجلة في ملخص القرار.":"Aucune alerte n’est enregistrée dans le résumé de décision.","يعرض التقرير نتائج النماذج والمدخلات المتاحة دون إعادة حسابها.":"Le rapport présente les résultats des modèles et les données disponibles sans les recalculer.","يجب التحقق من بيانات المضخة والأنابيب والتربة والمياه ميدانياً قبل التنفيذ.":"Les données de la pompe, des conduites, du sol et de l’eau doivent être vérifiées sur le terrain avant l’exécution.","لا يحوّل تشخيص الحساسات إلى قرار ري تلقائي.":"Le diagnostic des capteurs ne devient pas une décision automatique d’irrigation.","تخطيط الغسيل المرتبط بالملوحة: لم يُطلب":"Plan de lessivage lié à la salinité : non demandé","تفاصيل الاحتياج حسب القطاع":"Détails des besoins par secteur","حجم الإضافة الإجمالي (لتر)":"Volume brut appliqué (L)","زمن التشغيل (ساعة)":"Durée de fonctionnement (h)","فاصل الري (يوم)":"Intervalle d’irrigation (jours)","تفاصيل مياه التربة حسب القطاع: غير متاحة":"Détails hydriques par secteur : non disponibles","الطلب اليومي بعد تعديل الملوحة":"Demande journalière après correction de salinité","الاحتياج اليومي (لتر)":"Besoin journalier (L)","مطابقة خطة مياه التربة مع خطة الملوحة":"Comparaison du bilan hydrique et du plan de salinité","القطاعات المقارنة":"Secteurs comparés","طلب الملوحة الأعلى":"Demande de salinité supérieure","طلب مياه التربة الأعلى":"Demande hydrique supérieure","ضمن هامش المقارنة":"Dans la tolérance de comparaison","غير قابلة للمقارنة":"Non comparables","مطابقة الشبكة والمضخة":"Conformité du réseau et de la pompe","الحالة:":"État :","القطاع المرجعي:":"Secteur de référence :","فرق التدفق عن التصميم (%)":"Écart de débit par rapport à la conception (%)","ارتفاع الضخ عند نقطة التشغيل (م)":"Hauteur manométrique au point de fonctionnement (m)","الفحوصات الفاشلة:":"Contrôles en échec :","لم يُطلب":"Non demandé"},"en":{"الحالة العامة":"Overall status","الحالة الهيدروليكية":"Hydraulic status","عدد قطاعات الري":"Number of sectors","تصميم القطاعات":"Sector design","القطاع":"Sector","التدفق التصميمي (ل/س)":"Design flow (L/h)","التدفق التشغيلي (م³/ث)":"Operating flow (m³/s)","فرق التدفق (%)":"Flow difference (%)","مطابقة التدفق":"Flow compliance","ضغط النقاطات":"Emitter pressure","غير متاح":"Not available","خطة مياه التربة":"Soil-water plan","توافق زمن التشغيل":"Available runtime fit","زمن التشغيل التسلسلي (ساعة)":"Total sequential runtime (h)","أقصر فاصل ري (يوم)":"Shortest interval (days)","أطول فاصل ري (يوم)":"Longest interval (days)","تقويم الري":"Irrigation calendar","عدد أحداث الري":"Number of irrigation events","جودة المياه والملوحة":"Water quality and salinity","تقييد الملوحة":"Salinity restriction","تقييد النفاذية":"Infiltration restriction","تشخيص منطقة البلل والحساسات":"Wetted-zone and sensor diagnostics","تحذيرات ومراجعات":"Warnings and review items","حدود التقرير":"Report limitations","هذا التشخيص وصفي ولا يصدر قرار ري.":"This diagnostic is descriptive and does not issue an irrigation decision.","True":"Yes","False":"No","none":"none","تقرير فني متكامل لتصميم وجدولة الري":"Integrated Irrigation Design and Scheduling Technical Report","جميع الأيام ضمن الوقت المتاح":"All days fit available runtime","الأيام المتجاوزة للوقت المتاح":"Days exceeding available runtime","تقييم جودة المياه: لم يُطلب":"Water-quality assessment: not requested","التشخيص المكاني لمنطقة البلل: لم يُطلب":"Spatial wetted-zone diagnostic: not requested","التشخيص حسب العمق: لم يُطلب":"Depth-resolved diagnostic: not requested","مراجعة التوزيع المكاني مطلوبة":"Spatial distribution review required","مراجعة مكانية أو عمقية مطلوبة":"Spatial or depth review required","لا توجد تحذيرات مسجلة في ملخص القرار.":"No warnings are recorded in the decision summary.","يعرض التقرير نتائج النماذج والمدخلات المتاحة دون إعادة حسابها.":"The report presents model results and available inputs without recalculating them.","يجب التحقق من بيانات المضخة والأنابيب والتربة والمياه ميدانياً قبل التنفيذ.":"Pump, pipe, soil, and water data require field verification before implementation.","لا يحوّل تشخيص الحساسات إلى قرار ري تلقائي.":"Sensor diagnostics do not become an automatic irrigation decision.","تخطيط الغسيل المرتبط بالملوحة: لم يُطلب":"Salinity leaching plan: not requested","تفاصيل الاحتياج حسب القطاع":"Sector-level demand details","حجم الإضافة الإجمالي (لتر)":"Gross application volume (L)","زمن التشغيل (ساعة)":"Runtime (h)","فاصل الري (يوم)":"Irrigation interval (days)","تفاصيل مياه التربة حسب القطاع: غير متاحة":"Sector-level soil-water details: unavailable","الطلب اليومي بعد تعديل الملوحة":"Daily demand after salinity adjustment","الاحتياج اليومي (لتر)":"Daily water demand (L)","مطابقة خطة مياه التربة مع خطة الملوحة":"Soil-water and salinity plan reconciliation","القطاعات المقارنة":"Compared sectors","طلب الملوحة الأعلى":"Higher salinity-adjusted demand","طلب مياه التربة الأعلى":"Higher soil-water demand","ضمن هامش المقارنة":"Within comparison tolerance","غير قابلة للمقارنة":"Not comparable","مطابقة الشبكة والمضخة":"Network and pump consistency","الحالة:":"Status:","القطاع المرجعي:":"Reference sector:","فرق التدفق عن التصميم (%)":"Flow difference from design (%)","ارتفاع الضخ عند نقطة التشغيل (م)":"Pump head at operating point (m)","الفحوصات الفاشلة:":"Failed checks:","لم يُطلب":"Not requested"}}[language]
         for source in sorted(translations, key=len, reverse=True):
             markdown = markdown.replace(source, translations[source])
+    extra_translations = {
+        "تفاصيل المضخة ونقطة التشغيل": ("Détails de la pompe et du point de fonctionnement", "Pump and operating-point details"),
+        "تحليل الشبكة والمضخة: لم يُطلب": ("Analyse du réseau et de la pompe : non demandée", "Network and pump analysis: not requested"),
+        "تدفق نقطة التشغيل (لتر/ساعة)": ("Débit au point de fonctionnement (L/h)", "Operating-point flow (L/h)"),
+        "تدفق نقطة التشغيل (م³/ث)": ("Débit au point de fonctionnement (m³/s)", "Operating-point flow (m³/s)"),
+        "ارتفاع المضخة عند نقطة التشغيل (م)": ("Hauteur de pompe au point de fonctionnement (m)", "Pump head at operating point (m)"),
+        "ارتفاع منحنى النظام عند نقطة التشغيل (م)": ("Hauteur du réseau au point de fonctionnement (m)", "System head at operating point (m)"),
+        "القدرة الهيدروليكية (واط)": ("Puissance hydraulique (W)", "Hydraulic power (W)"),
+        "قدرة عمود المضخة (واط)": ("Puissance à l’arbre (W)", "Pump shaft power (W)"),
+        "القدرة الكهربائية الداخلة (واط)": ("Puissance électrique absorbée (W)", "Electrical input power (W)"),
+        "كفاءة المضخة (%)": ("Rendement de la pompe (%)", "Pump efficiency (%)"),
+        "كفاءة المحرك (%)": ("Rendement du moteur (%)", "Motor efficiency (%)"),
+        "فحوصات نقطة التشغيل": ("Contrôles du point de fonctionnement", "Operating-point checks"),
+        "ضغط الجذر المتاح (bar)": ("Pression disponible à la racine (bar)", "Available network-root pressure (bar)"),
+        "ضغط الجذر المطلوب (bar)": ("Pression requise à la racine (bar)", "Required network-root pressure (bar)"),
+        "فاقد الاحتكاك upstream (م)": ("Perte de charge par frottement amont (m)", "Upstream friction head loss (m)"),
+        "الفاقد الموضعي upstream (م)": ("Perte de charge singulière amont (m)", "Upstream minor head loss (m)"),
+        "فاقد الترشيح (م)": ("Perte de charge de filtration (m)", "Filtration head loss (m)"),
+        "فحص NPSH": ("Vérification NPSH", "NPSH assessment"),
+        "حالة تقييم NPSH: غير مكتمل، قيمة NPSHr غير متاحة للمقارنة": ("Évaluation NPSH incomplète : NPSHr indisponible pour comparaison", "NPSH assessment incomplete: NPSHr unavailable for comparison"),
+        "حالة تقييم NPSH: مستوفى": ("Évaluation NPSH : conforme", "NPSH assessment: meets requirement"),
+        "حالة تقييم NPSH: غير مستوفى": ("Évaluation NPSH : non conforme", "NPSH assessment: does not meet requirement"),
+        "تقييم NPSH: لم يُطلب، لا تتوفر بيانات السحب الكافية": ("Évaluation NPSH : non demandée, données d’aspiration insuffisantes", "NPSH assessment: not requested, suction data unavailable"),
+        "NPSHa المتاح (م)": ("NPSHa disponible (m)", "Available NPSHa (m)"),
+        "NPSHr المطلوب (م)": ("NPSHr requis (m)", "Required NPSHr (m)"),
+        "هامش NPSH (م)": ("Marge NPSH (m)", "NPSH margin (m)"),
+        "استيفاء متطلب NPSH": ("Exigence NPSH satisfaite", "NPSH requirement met"),
+        "الضغط الجوي المطلق (bar)": ("Pression atmosphérique absolue (bar)", "Absolute atmospheric pressure (bar)"),
+        "ضغط البخار المطلق (bar)": ("Pression absolue de vapeur (bar)", "Absolute vapor pressure (bar)"),
+        "ارتفاع السحب الساكن (م)": ("Hauteur statique d’aspiration (m)", "Static suction head (m)"),
+        "فاقد السحب (م)": ("Pertes d’aspiration (m)", "Suction losses (m)"),
+        "تفاصيل جودة المياه": ("Détails de la qualité de l’eau", "Water-quality details"),
+        "القيمة المدخلة:": ("Valeur saisie :", "Input value:"),
+        "الصوديوم": ("Sodium", "Sodium"),
+        "الكلوريد": ("Chlorure", "Chloride"),
+        "البورون": ("Bore", "Boron"),
+        "ECw عند 25°C (dS/m)": ("CEw à 25 °C (dS/m)", "ECw at 25°C (dS/m)"),
+        "أساس تقييم النفاذية:": ("Base d’évaluation de l’infiltration :", "Infiltration assessment basis:"),
+        "طريقة التقييم:": ("Méthode d’évaluation :", "Assessment method:"),
+        "نعم": ("Oui", "Yes"),
+        "لا": ("Non", "No"),
+        "غير متاح": ("Non disponible", "Not available"),
+    }
+    if language != "ar":
+        language_index = 0 if language == "fr" else 1
+        for source, labels in sorted(extra_translations.items(), key=lambda item: len(item[0]), reverse=True):
+            markdown = markdown.replace(source, labels[language_index])
     report["title"] = {"ar": "تقرير فني متكامل للري", "fr": "Rapport technique intégré", "en": "Integrated Irrigation Technical Report"}[language]
     report["markdown"] = markdown
     html_direction = "rtl" if language == "ar" else "ltr"
