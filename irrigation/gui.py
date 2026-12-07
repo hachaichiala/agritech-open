@@ -747,6 +747,7 @@ def main():
 
     if workflow == "crop-salinity-plan":
         st.subheader(labels["cs_title"])
+        import pandas as pd
         st.caption(labels["cs_note"])
         defaults = load_example_payload("crop-salinity-plan")
         with st.form("crop_salinity_input_form"):
