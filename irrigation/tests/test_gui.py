@@ -4,6 +4,7 @@ import pytest
 
 from irrigation.gui import (
     build_design_payload,
+    build_complete_plan_payload,
     build_network_pump_payload,
     build_network_payload,
     build_water_quality_payload,
@@ -240,3 +241,102 @@ def test_dashboard_result_tables_expose_crop_salinity_screening():
     assert len(tables["crops"]) == 5
     assert tables["target_yield_potential_percent"] == 90
     assert tables["crops"][0]["screening_status"]
+
+
+def test_complete_plan_form_maps_hydraulic_soil_water_and_quality_inputs():
+    base = load_example_payload("complete-plan")
+    sector = base["sectors"][0]
+    params = sector["sector_parameters"]
+    soil = base["soil_water_by_sector"][sector["name"]]
+    row = {
+        "name": sector["name"],
+        "number_of_laterals": 14,
+        "emitters_per_lateral": 22,
+        "emitter_flow_lph": 2.2,
+        "lateral_length_m": 32.0,
+        "lateral_diameter_m": params["lateral_diameter_m"],
+        "manifold_length_m": 21.0,
+        "manifold_diameter_m": params["manifold_diameter_m"],
+        "inlet_pressure_bar": 1.6,
+        **soil,
+        "field_capacity_vwc": 0.32,
+        "wilting_point_vwc": 0.14,
+        "root_depth_m": 0.5,
+        "crop_et_mm_day": 4.8,
+    }
+    payload = build_complete_plan_payload(
+        base,
+        sector_rows=[row],
+        available_runtime_hours_per_day=5.0,
+        planning_horizon_days=12,
+        static_elevation_difference_m=2.5,
+        upstream_pipe_length_m=40.0,
+        upstream_pipe_diameter_m=0.05,
+        hazen_williams_c=145.0,
+        local_loss_coefficient=1.5,
+        motor_efficiency_percent=82.0,
+        ecw_ds_m=1.35,
+        et0_mm_day=5.2,
+        target_yield_percent=75,
+        sodium_meq_l=7.0,
+        calcium_meq_l=3.0,
+        magnesium_meq_l=1.5,
+        crop_rows=[{
+            "sector": "trees", "name": "tomato", "kc": 1.1,
+            "area_m2": 40.0, "target_ece_ds_m": 2.5,
+        }],
+    )
+    assert payload["sectors"][0]["sector_parameters"]["number_of_laterals"] == 14
+    assert payload["soil_water_by_sector"]["trees"]["root_depth_m"] == 0.5
+    assert payload["available_runtime_hours_per_day"] == 5.0
+    assert payload["planning_horizon_days"] == 12
+    assert payload["upstream_system_parameters"]["hazen_williams_c"] == 145.0
+    assert payload["salinity_parameters"]["irrigation_water_ec_ds_m"] == 1.35
+    assert payload["water_quality_parameters"]["sodium_meq_l"] == 7.0
+    assert payload["salinity_parameters"]["crops_by_sector"]["trees"][0]["name"] == "tomato"
+    assert payload["salinity_parameters"]["crops_by_sector"]["trees"][0]["target_ece_ds_m"] == 2.5
+    assert base["sectors"][0]["sector_parameters"]["number_of_laterals"] != 14
+    result = run_workflow(payload, workflow="complete-plan", language="ar")
+    assert result["report"]["sector_count"] == 1
+
+
+def test_complete_plan_form_rejects_duplicate_sector_names():
+    base = load_example_payload("complete-plan")
+    sector = base["sectors"][0]
+    row = {
+        "name": sector["name"],
+        **sector["sector_parameters"],
+        **base["soil_water_by_sector"][sector["name"]],
+    }
+    with pytest.raises(ValueError, match="unique"):
+        build_complete_plan_payload(
+            base, sector_rows=[row, row],
+            available_runtime_hours_per_day=6, planning_horizon_days=7,
+            static_elevation_difference_m=3, upstream_pipe_length_m=30,
+            upstream_pipe_diameter_m=0.04, hazen_williams_c=150,
+            local_loss_coefficient=2, motor_efficiency_percent=80,
+            ecw_ds_m=1.2, et0_mm_day=4, target_yield_percent=90,
+        )
+
+
+def test_complete_plan_form_omits_unknown_water_quality_ions():
+    base = load_example_payload("complete-plan")
+    sector = base["sectors"][0]
+    row = {
+        "name": sector["name"],
+        **sector["sector_parameters"],
+        **base["soil_water_by_sector"][sector["name"]],
+    }
+    payload = build_complete_plan_payload(
+        base, sector_rows=[row],
+        available_runtime_hours_per_day=6, planning_horizon_days=7,
+        static_elevation_difference_m=3, upstream_pipe_length_m=30,
+        upstream_pipe_diameter_m=0.04, hazen_williams_c=150,
+        local_loss_coefficient=2, motor_efficiency_percent=80,
+        ecw_ds_m=1.2, et0_mm_day=4, target_yield_percent=90,
+        sodium_meq_l=None, calcium_meq_l=2.0, magnesium_meq_l=None,
+    )
+    quality = payload["water_quality_parameters"]
+    assert "sodium_meq_l" not in quality
+    assert quality["calcium_meq_l"] == 2.0
+    assert "magnesium_meq_l" not in quality

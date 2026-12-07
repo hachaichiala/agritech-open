@@ -5,6 +5,7 @@ Run with: streamlit run irrigation/gui.py
 """
 
 import json
+import math
 from pathlib import Path
 
 from .__main__ import (
@@ -46,6 +47,10 @@ _EXAMPLE_DIRECTORY = Path(__file__).resolve().parent.parent / "examples"
 _LABELS = {
     "ar": {
         "wq_title": "تحليل جودة مياه الري",
+        "cp_title": "إدخال الخطة المتكاملة", "cp_note": "عدّل القطاعات والتربة والأنابيب والجدولة. منحنى المضخة من المثال ويجب استبداله ببيانات المصنع.",
+        "cp_sector": "القطاع", "cp_laterals": "عدد الخطوط الجانبية", "cp_emitters": "النقاطات لكل خط", "cp_emitter_flow": "تصريف النقاطة (لتر/ساعة)", "cp_lateral_length": "طول الخط الجانبي (م)", "cp_lateral_diameter": "قطر الخط الجانبي الداخلي (م)", "cp_manifold_length": "طول الموزع (م)", "cp_manifold_diameter": "قطر الموزع الداخلي (م)", "cp_inlet_pressure": "ضغط مدخل القطاع (bar)",
+        "cp_fc": "السعة الحقلية (m³/m³)", "cp_wp": "نقطة الذبول (m³/m³)", "cp_root": "عمق الجذور (م)", "cp_depletion": "نسبة الاستنزاف", "cp_etc": "ETc (ملم/يوم)", "cp_area": "المساحة المروية (م²)", "cp_efficiency": "كفاءة التطبيق (%)", "cp_runtime": "ساعات التشغيل المتاحة يومياً", "cp_horizon": "أفق التخطيط (يوم)", "cp_elevation": "فرق الارتفاع (م)", "cp_upstream_length": "طول أنبوب التغذية (م)", "cp_upstream_diameter": "قطر أنبوب التغذية الداخلي (م)", "cp_hw": "معامل Hazen-Williams", "cp_local_loss": "معامل الفواقد الموضعية", "cp_motor_eff": "كفاءة المحرك (%)", "cp_ecw": "ملوحة ماء الري ECw (dS/m)", "cp_et0": "ET0 (ملم/يوم)", "cp_yield": "المردود المستهدف (%)", "cp_na": "الصوديوم (meq/L)", "cp_ca": "الكالسيوم (meq/L)", "cp_mg": "المغنيسيوم (meq/L)", "cp_apply": "تطبيق مدخلات الخطة المتكاملة", "cp_hydraulic": "بيانات القطاعات والهيدروليك", "cp_soil": "بيانات التربة والجدولة", "cp_quality": "المياه والملوحة", "cp_pump_note": "منحنى المضخة وكفاءتها من المثال. استبدلهما ببيانات المصنع قبل اعتماد النتائج.",
+
         "wq_ec": "التوصيل الكهربائي ECw (dS/m)",
         "wq_na": "الصوديوم (meq/L)",
         "wq_ca": "الكالسيوم (meq/L)",
@@ -151,6 +156,10 @@ _LABELS = {
     },
     "fr": {
         "wq_title": "Analyse de la qualité de l’eau",
+        "cp_title": "Saisie du plan intégré", "cp_note": "Modifiez les secteurs, le sol, les conduites et le calendrier. Remplacez la courbe de pompe par les données fabricant.",
+        "cp_sector": "Secteur", "cp_laterals": "Nombre de rampes", "cp_emitters": "Goutteurs par rampe", "cp_emitter_flow": "Débit du goutteur (L/h)", "cp_lateral_length": "Longueur de rampe (m)", "cp_lateral_diameter": "Diamètre intérieur de rampe (m)", "cp_manifold_length": "Longueur du collecteur (m)", "cp_manifold_diameter": "Diamètre intérieur du collecteur (m)", "cp_inlet_pressure": "Pression d’entrée (bar)",
+        "cp_fc": "Capacité au champ (m³/m³)", "cp_wp": "Point de flétrissement (m³/m³)", "cp_root": "Profondeur racinaire (m)", "cp_depletion": "Fraction d’épuisement", "cp_etc": "ETc (mm/jour)", "cp_area": "Surface irriguée (m²)", "cp_efficiency": "Efficacité (%)", "cp_runtime": "Heures disponibles par jour", "cp_horizon": "Horizon (jours)", "cp_elevation": "Dénivelé (m)", "cp_upstream_length": "Longueur conduite amont (m)", "cp_upstream_diameter": "Diamètre intérieur amont (m)", "cp_hw": "Coefficient Hazen-Williams", "cp_local_loss": "Coefficient de pertes singulières", "cp_motor_eff": "Rendement moteur (%)", "cp_ecw": "Salinité ECw (dS/m)", "cp_et0": "ET0 (mm/jour)", "cp_yield": "Rendement cible (%)", "cp_na": "Sodium (meq/L)", "cp_ca": "Calcium (meq/L)", "cp_mg": "Magnésium (meq/L)", "cp_apply": "Appliquer le plan intégré", "cp_hydraulic": "Secteurs et hydraulique", "cp_soil": "Sol et calendrier", "cp_quality": "Eau et salinité", "cp_pump_note": "La courbe et le rendement de pompe proviennent de l’exemple. Remplacez-les par les données fabricant.",
+
         "wq_ec": "Conductivité électrique ECw (dS/m)",
         "wq_na": "Sodium (meq/L)",
         "wq_ca": "Calcium (meq/L)",
@@ -256,6 +265,10 @@ _LABELS = {
     },
     "en": {
         "wq_title": "Irrigation water quality analysis",
+        "cp_title": "Integrated plan inputs", "cp_note": "Edit sectors, soil, pipes and scheduling. Replace the example pump curve with manufacturer data.",
+        "cp_sector": "Sector", "cp_laterals": "Number of laterals", "cp_emitters": "Emitters per lateral", "cp_emitter_flow": "Emitter flow (L/h)", "cp_lateral_length": "Lateral length (m)", "cp_lateral_diameter": "Lateral internal diameter (m)", "cp_manifold_length": "Manifold length (m)", "cp_manifold_diameter": "Manifold internal diameter (m)", "cp_inlet_pressure": "Sector inlet pressure (bar)",
+        "cp_fc": "Field capacity (m³/m³)", "cp_wp": "Wilting point (m³/m³)", "cp_root": "Root depth (m)", "cp_depletion": "Depletion fraction", "cp_etc": "ETc (mm/day)", "cp_area": "Irrigated area (m²)", "cp_efficiency": "Application efficiency (%)", "cp_runtime": "Available runtime per day (h)", "cp_horizon": "Planning horizon (days)", "cp_elevation": "Static elevation difference (m)", "cp_upstream_length": "Upstream pipe length (m)", "cp_upstream_diameter": "Upstream pipe internal diameter (m)", "cp_hw": "Hazen-Williams coefficient", "cp_local_loss": "Local loss coefficient", "cp_motor_eff": "Motor efficiency (%)", "cp_ecw": "Irrigation water ECw (dS/m)", "cp_et0": "ET0 (mm/day)", "cp_yield": "Target yield (%)", "cp_na": "Sodium (meq/L)", "cp_ca": "Calcium (meq/L)", "cp_mg": "Magnesium (meq/L)", "cp_apply": "Apply integrated plan inputs", "cp_hydraulic": "Sector and hydraulic data", "cp_soil": "Soil and scheduling data", "cp_quality": "Water quality and salinity", "cp_pump_note": "The pump curve and efficiency come from the example. Replace them with manufacturer data.",
+
         "wq_ec": "Electrical conductivity ECw (dS/m)",
         "wq_na": "Sodium (meq/L)",
         "wq_ca": "Calcium (meq/L)",
@@ -618,6 +631,122 @@ def build_water_quality_payload(base_payload, *, ecw_ds_m, sodium_meq_l, calcium
     return payload
 
 
+def build_complete_plan_payload(
+    base_payload, *, sector_rows, available_runtime_hours_per_day,
+    planning_horizon_days, static_elevation_difference_m,
+    upstream_pipe_length_m, upstream_pipe_diameter_m,
+    hazen_williams_c, local_loss_coefficient, motor_efficiency_percent,
+    ecw_ds_m, et0_mm_day, target_yield_percent,
+    sodium_meq_l=None, calcium_meq_l=None, magnesium_meq_l=None,
+    crop_rows=None,
+):
+    """Map editable integrated-plan rows onto the existing Complete Plan schema."""
+    if not isinstance(base_payload, dict):
+        raise ValueError("Base complete-plan input must be a JSON object.")
+    if not isinstance(sector_rows, list) or not sector_rows:
+        raise ValueError("At least one complete-plan sector is required.")
+    payload = json.loads(json.dumps(base_payload))
+    existing = {sector["name"]: sector for sector in payload.get("sectors", [])}
+    sectors, soil_by_sector = [], {}
+    required = {
+        "name", "number_of_laterals", "emitters_per_lateral", "emitter_flow_lph",
+        "lateral_length_m", "lateral_diameter_m", "manifold_length_m",
+        "manifold_diameter_m", "inlet_pressure_bar", "field_capacity_vwc",
+        "wilting_point_vwc", "root_depth_m", "depletion_fraction",
+        "crop_et_mm_day", "irrigated_area_m2", "application_efficiency_percent",
+    }
+    for row in sector_rows:
+        if not isinstance(row, dict) or required - set(row):
+            raise ValueError("Each complete-plan sector row must contain all hydraulic and soil fields.")
+        name = str(row["name"]).strip()
+        if not name or name in soil_by_sector:
+            raise ValueError("Sector names must be non-empty and unique.")
+        sector = json.loads(json.dumps(existing.get(name, {})))
+        sector["name"] = name
+        params = dict(sector.get("sector_parameters", {}))
+        for key in (
+            "number_of_laterals", "emitters_per_lateral", "emitter_flow_lph",
+            "lateral_length_m", "lateral_diameter_m", "manifold_length_m",
+            "manifold_diameter_m", "inlet_pressure_bar",
+        ):
+            params[key] = row[key]
+        sector["sector_parameters"] = params
+        sectors.append(sector)
+        soil_by_sector[name] = {
+            key: row[key] for key in (
+                "field_capacity_vwc", "wilting_point_vwc", "root_depth_m",
+                "depletion_fraction", "crop_et_mm_day", "irrigated_area_m2",
+                "application_efficiency_percent",
+            )
+        }
+    payload["sectors"] = sectors
+    payload["soil_water_by_sector"] = soil_by_sector
+    payload["available_runtime_hours_per_day"] = available_runtime_hours_per_day
+    payload["planning_horizon_days"] = int(planning_horizon_days)
+    payload.setdefault("upstream_system_parameters", {}).update({
+        "static_elevation_difference_m": static_elevation_difference_m,
+        "upstream_pipe_length_m": upstream_pipe_length_m,
+        "upstream_pipe_diameter_m": upstream_pipe_diameter_m,
+        "hazen_williams_c": hazen_williams_c,
+        "local_loss_coefficient": local_loss_coefficient,
+    })
+    payload["motor_efficiency_percent"] = motor_efficiency_percent
+    salinity = payload.setdefault("salinity_parameters", {})
+    salinity.update({
+        "irrigation_water_ec_ds_m": ecw_ds_m,
+        "et0_mm_day": et0_mm_day,
+        "target_yield_percent": int(target_yield_percent),
+    })
+    old_crops = salinity.get("crops_by_sector", {})
+    if crop_rows is None:
+        salinity["crops_by_sector"] = {
+            name: old_crops[name] for name in soil_by_sector if name in old_crops
+        }
+    else:
+        if not isinstance(crop_rows, list):
+            raise ValueError("Complete-plan crop rows must be a list.")
+        crops_by_sector = {}
+        for row in crop_rows:
+            if not isinstance(row, dict):
+                raise ValueError("Each complete-plan crop row must be an object.")
+            sector_name = str(row.get("sector", "")).strip()
+            crop_name = str(row.get("name", "")).strip()
+            if sector_name not in soil_by_sector:
+                raise ValueError("Each crop must reference a known sector.")
+            if not crop_name:
+                raise ValueError("Every crop must have a non-empty name.")
+            try:
+                kc = float(row["kc"])
+                crop_area = float(row["area_m2"])
+            except (KeyError, TypeError, ValueError) as exc:
+                raise ValueError("Each crop requires numeric Kc and area values.") from exc
+            if not math.isfinite(kc) or kc <= 0 or not math.isfinite(crop_area) or crop_area <= 0:
+                raise ValueError("Crop Kc and area values must be finite and positive.")
+            crop = {"name": crop_name, "kc": kc, "area_m2": crop_area}
+            target_ece = row.get("target_ece_ds_m")
+            if target_ece is not None:
+                try:
+                    target_ece = float(target_ece)
+                except (TypeError, ValueError):
+                    target_ece = None
+                if target_ece is not None and math.isfinite(target_ece):
+                    crop["target_ece_ds_m"] = target_ece
+            crops_by_sector.setdefault(sector_name, []).append(crop)
+        salinity["crops_by_sector"] = crops_by_sector
+    quality = payload.setdefault("water_quality_parameters", {})
+    quality["ecw_ds_m"] = ecw_ds_m
+    for key, value in {
+        "sodium_meq_l": sodium_meq_l,
+        "calcium_meq_l": calcium_meq_l,
+        "magnesium_meq_l": magnesium_meq_l,
+    }.items():
+        if value is None:
+            quality.pop(key, None)
+        else:
+            quality[key] = value
+    return payload
+
+
 def run_complete_plan(payload, language="ar"):
     """Backward-compatible adapter for the integrated complete-plan workflow."""
     return run_workflow(payload, workflow="complete-plan", language=language)
@@ -655,6 +784,119 @@ def main():
         st.session_state.workflow_input_json = json.dumps(
             load_example_payload(workflow), ensure_ascii=False, indent=2
         )
+
+    if workflow == "complete-plan":
+        import pandas as pd
+        defaults = load_example_payload("complete-plan")
+        st.subheader(labels["cp_title"])
+        st.caption(labels["cp_note"])
+        st.caption(labels["cp_pump_note"])
+        sector_rows = []
+        for sector in defaults["sectors"]:
+            name = sector["name"]
+            params = sector["sector_parameters"]
+            sector_rows.append({
+                "name": name,
+                "number_of_laterals": params["number_of_laterals"],
+                "emitters_per_lateral": params["emitters_per_lateral"],
+                "emitter_flow_lph": params["emitter_flow_lph"],
+                "lateral_length_m": params["lateral_length_m"],
+                "lateral_diameter_m": params["lateral_diameter_m"],
+                "manifold_length_m": params["manifold_length_m"],
+                "manifold_diameter_m": params["manifold_diameter_m"],
+                "inlet_pressure_bar": params["inlet_pressure_bar"],
+                **defaults["soil_water_by_sector"][name],
+            })
+        upstream = defaults["upstream_system_parameters"]
+        salinity = defaults.get("salinity_parameters", {})
+        quality = defaults.get("water_quality_parameters", {})
+        crop_rows = [
+            {"sector": sector_name, **crop}
+            for sector_name, crops in salinity.get("crops_by_sector", {}).items()
+            for crop in crops
+        ]
+        with st.form("complete_plan_input_form"):
+            st.markdown("#### " + labels["cp_hydraulic"])
+            edited = st.data_editor(
+                pd.DataFrame(sector_rows), num_rows="dynamic",
+                use_container_width=True, key="complete_plan_sector_editor",
+                column_config={
+                    "name": st.column_config.TextColumn(labels["cp_sector"], required=True),
+                    "number_of_laterals": st.column_config.NumberColumn(labels["cp_laterals"], min_value=1, step=1),
+                    "emitters_per_lateral": st.column_config.NumberColumn(labels["cp_emitters"], min_value=1, step=1),
+                    "emitter_flow_lph": st.column_config.NumberColumn(labels["cp_emitter_flow"], min_value=0.001),
+                    "lateral_length_m": st.column_config.NumberColumn(labels["cp_lateral_length"], min_value=0.001),
+                    "lateral_diameter_m": st.column_config.NumberColumn(labels["cp_lateral_diameter"], min_value=0.001, format="%.4f"),
+                    "manifold_length_m": st.column_config.NumberColumn(labels["cp_manifold_length"], min_value=0.001),
+                    "manifold_diameter_m": st.column_config.NumberColumn(labels["cp_manifold_diameter"], min_value=0.001, format="%.4f"),
+                    "inlet_pressure_bar": st.column_config.NumberColumn(labels["cp_inlet_pressure"], min_value=0.001),
+                    "field_capacity_vwc": st.column_config.NumberColumn(labels["cp_fc"], min_value=0.0, max_value=1.0, format="%.3f"),
+                    "wilting_point_vwc": st.column_config.NumberColumn(labels["cp_wp"], min_value=0.0, max_value=1.0, format="%.3f"),
+                    "root_depth_m": st.column_config.NumberColumn(labels["cp_root"], min_value=0.001),
+                    "depletion_fraction": st.column_config.NumberColumn(labels["cp_depletion"], min_value=0.001, max_value=1.0),
+                    "crop_et_mm_day": st.column_config.NumberColumn(labels["cp_etc"], min_value=0.0),
+                    "irrigated_area_m2": st.column_config.NumberColumn(labels["cp_area"], min_value=0.001),
+                    "application_efficiency_percent": st.column_config.NumberColumn(labels["cp_efficiency"], min_value=0.01, max_value=100.0),
+                },
+            )
+            st.markdown("#### " + labels["cp_soil"])
+            c1, c2 = st.columns(2)
+            runtime = c1.number_input(labels["cp_runtime"], min_value=0.01, value=float(defaults["available_runtime_hours_per_day"]), step=0.5)
+            horizon = c2.number_input(labels["cp_horizon"], min_value=1, value=int(defaults["planning_horizon_days"]), step=1)
+            c1, c2, c3 = st.columns(3)
+            elevation = c1.number_input(labels["cp_elevation"], value=float(upstream["static_elevation_difference_m"]), step=0.5)
+            upstream_length = c2.number_input(labels["cp_upstream_length"], min_value=0.001, value=float(upstream["upstream_pipe_length_m"]), step=1.0)
+            upstream_diameter = c3.number_input(labels["cp_upstream_diameter"], min_value=0.001, value=float(upstream["upstream_pipe_diameter_m"]), format="%.4f")
+            c1, c2, c3 = st.columns(3)
+            hw = c1.number_input(labels["cp_hw"], min_value=1.0, value=float(upstream["hazen_williams_c"]), step=1.0)
+            local_loss = c2.number_input(labels["cp_local_loss"], min_value=0.0, value=float(upstream.get("local_loss_coefficient", 0.0)), step=0.5)
+            motor_eff = c3.number_input(labels["cp_motor_eff"], min_value=0.01, max_value=100.0, value=float(defaults.get("motor_efficiency_percent", 80.0)), step=1.0)
+            st.markdown("#### " + labels["cp_quality"])
+            c1, c2, c3 = st.columns(3)
+            ecw = c1.number_input(labels["cp_ecw"], min_value=0.0, value=float(salinity.get("irrigation_water_ec_ds_m", quality.get("ecw_ds_m", 0.0))), step=0.05, format="%.3f")
+            et0 = c2.number_input(labels["cp_et0"], min_value=0.0, value=float(salinity.get("et0_mm_day", 0.0)), step=0.1)
+            yields = (100, 90, 75, 50)
+            target_yield = c3.selectbox(labels["cp_yield"], options=yields, index=yields.index(int(salinity.get("target_yield_percent", 90))))
+            c1, c2, c3 = st.columns(3)
+            sodium = c1.number_input(labels["cp_na"], min_value=0.0, value=quality.get("sodium_meq_l"), step=0.1)
+            calcium = c2.number_input(labels["cp_ca"], min_value=0.0, value=quality.get("calcium_meq_l"), step=0.1)
+            magnesium = c3.number_input(labels["cp_mg"], min_value=0.0, value=quality.get("magnesium_meq_l"), step=0.1)
+            st.markdown("#### " + labels["cp_crops"])
+            edited_crops = st.data_editor(
+                pd.DataFrame(crop_rows),
+                num_rows="dynamic",
+                use_container_width=True,
+                key="complete_plan_crop_editor",
+                column_config={
+                    "sector": st.column_config.TextColumn(labels["cp_sector"], required=True),
+                    "name": st.column_config.TextColumn(labels["cp_crop_name"], required=True),
+                    "kc": st.column_config.NumberColumn(labels["cp_crop_kc"], min_value=0.001),
+                    "area_m2": st.column_config.NumberColumn(labels["cp_crop_area"], min_value=0.001),
+                    "target_ece_ds_m": st.column_config.NumberColumn(labels["cp_crop_ece"], min_value=0.001, format="%.2f"),
+                },
+            )
+            apply_complete_plan = st.form_submit_button(labels["cp_apply"])
+        if apply_complete_plan:
+            try:
+                payload = build_complete_plan_payload(
+                    defaults, sector_rows=edited.to_dict(orient="records"),
+                    available_runtime_hours_per_day=runtime,
+                    planning_horizon_days=int(horizon),
+                    static_elevation_difference_m=elevation,
+                    upstream_pipe_length_m=upstream_length,
+                    upstream_pipe_diameter_m=upstream_diameter,
+                    hazen_williams_c=hw, local_loss_coefficient=local_loss,
+                    motor_efficiency_percent=motor_eff, ecw_ds_m=ecw,
+                    et0_mm_day=et0, target_yield_percent=int(target_yield),
+                    sodium_meq_l=sodium, calcium_meq_l=calcium,
+                    magnesium_meq_l=magnesium,
+                    crop_rows=edited_crops.to_dict(orient="records"),
+                )
+                st.session_state.workflow_input_json = json.dumps(
+                    payload, ensure_ascii=False, indent=2, allow_nan=False
+                )
+            except (KeyError, TypeError, ValueError) as exc:
+                st.error(f"{labels['error']}: {exc}")
 
     if workflow == "design":
         st.subheader(labels["design_form_title"])
