@@ -143,8 +143,8 @@ def test_complete_plan_report_formats_share_data_without_embedding_html_in_json(
     assert "html" not in structured
     assert "markdown" not in structured
     assert "<!doctype html>" not in report["json"]
-    assert "1200.00" in report["markdown"]
-    assert "1200.00" in report["html"]
+    assert "1,200.00" in report["markdown"]
+    assert "1,200.00" in report["html"]
     assert "<table>" in report["html"]
     assert "<th scope=\"col\">" in report["html"]
     assert "<pre>" not in report["html"]
