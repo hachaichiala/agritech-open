@@ -360,3 +360,8 @@ The mapping is optional and must use the exact sector names from the generated s
 - `hold`: withhold the sector for the full planning horizon, for example when measured VWC is above field capacity.
 
 These decisions are supplied explicitly by the operator. The CLI does not infer them from ECw, crop names, or incomplete sensor readings. The `complete-plan` decision summary also reports each sector's `sensor_decision`, whether irrigation is withheld, counts of sectors on hold or under monitoring, and the number of first events skipped. Its warnings identify sectors awaiting sensor verification, held for drainage review, or skipping a due event for monitoring.
+
+
+### Isolated Point-Emitter Wetted Bulbs
+
+Use `calculate_isolated_emitter_bulb_wetted_fraction` when individual emitter bulbs remain separate at the selected active-root depth. Supply measured bulb width across the row, measured bulb length along the row, emitter spacing, and crop-row spacing. The function estimates elliptical bulb area divided by the ground area represented by one emitter. It rejects dimensions exceeding the emitter grid spacing, because overlapping bulbs require a measured combined wetted area rather than a sum of isolated ellipses. Use `calculate_drip_wetted_fraction` for continuous wetted strips. Both methods require field measurements at a representative root depth.
