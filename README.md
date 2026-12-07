@@ -405,3 +405,14 @@ The report exposes `depth_resolved_wetted_root_zone_assessment` and a compact en
 يقبل مسار `complete-plan` اختيارياً الحقل `depth_resolved_wetted_root_zone_parameters`. يتطلب قراءات الحساسات، والحجم الفعال لمنطقة الجذور المبتلة، والسعة الحقلية، ونقطة الذبول. يجب أن تتضمن كل قراءة الموضع وحدّي العمق وVWC والحجم الترابي الممثل الذي جرى تقديره ميدانياً. يجب توحيد الطبقات بين المواضع ومنع تداخلها، ومطابقة مجموع الأحجام للحجم الفعال.
 
 يعرض التقرير `depth_resolved_wetted_root_zone_assessment` وملخصاً داخل `decision_summary`. لا يغيّر هذا التشخيص خطة الماء أو تقويم الري، ولا يقدّر جبهة البلل، ولا يصدر قراراً بالري.
+
+
+
+### Integrated complete-plan technical report
+
+Run `complete-plan` to generate the integrated JSON result, then pass that result to `complete-plan-report` to create an Arabic Markdown summary alongside structured JSON. The report consolidates sector design, soil-water planning, irrigation-calendar fit, salinity and water-quality assessments, and available sensor diagnostics. It summarizes existing results and does not recalculate or change them.
+
+```bash
+agritech-irrigation complete-plan examples/complete_irrigation_plan.json --output complete-result.json
+agritech-irrigation complete-plan-report complete-result.json --output complete-technical-report.json
+```
