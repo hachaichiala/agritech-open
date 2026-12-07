@@ -1,6 +1,7 @@
 """Structured JSON-ready and Markdown reporting for pipe diameter decisions."""
 
 import json
+from html import escape
 
 
 def _number(value, digits=3):
@@ -230,6 +231,18 @@ def build_pipe_diameter_report(decision_result, language="ar"):
             markdown = markdown.replace(source, translations[source])
     report["title"] = {"ar": "تقرير فني لاختيار قطر أنبوب التغذية", "fr": "Rapport technique de sélection du diamètre de conduite", "en": "Pipe Diameter Technical Decision Report"}[language]
     report["markdown"] = markdown
+    html_direction = "rtl" if language == "ar" else "ltr"
+    html_title = escape(report["title"])
+    report["html"] = (
+        "<!doctype html>\\n"
+        f"<html lang=\"{language}\" dir=\"{html_direction}\">\\n"
+        "<head>\\n"
+        "<meta charset=\"utf-8\">\\n"
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\\n"
+        f"<title>{html_title}</title>\\n"
+        "<style>body{font-family:Arial,Tahoma,sans-serif;line-height:1.7;margin:2rem auto;padding:0 1.25rem;max-width:1100px;color:#17212b;background:#fff}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}@media print{body{margin:0;max-width:none;padding:0 8mm}}</style>\\n"
+        "</head>\\n<body>\\n<pre>" + escape(markdown) + "</pre>\\n</body>\\n</html>\\n"
+    )
     report["json"] = json.dumps(
         {key: value for key, value in report.items() if key not in {"markdown", "json"}},
         ensure_ascii=False,
