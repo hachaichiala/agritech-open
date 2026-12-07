@@ -444,3 +444,13 @@ agritech-irrigation complete-plan-report complete-result.json --language en --ou
 ### التقارير متعددة اللغات
 
 يدعم الأمر complete-plan-report العربية والفرنسية والإنجليزية. تبقى العربية اللغة الافتراضية، ويتغير اتجاه صفحة HTML تلقائياً حسب اللغة.
+
+
+### Multilingual pipe diameter reports
+
+The pipe-report command supports Arabic, French, and English. Arabic remains the default.
+
+```bash
+agritech-irrigation pipe-report decision.json --language fr --output rapport.json
+agritech-irrigation pipe-report decision.json --language en --output report.json
+```

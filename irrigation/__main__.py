@@ -889,10 +889,10 @@ def _run_pipe_decision(payload):
     return analyze_pipe_diameter_decision(**payload)
 
 
-def _run_pipe_report(payload):
+def _run_pipe_report(payload, language="ar"):
     if not isinstance(payload, dict):
         raise ValueError("Pipe-report input JSON must contain an object.")
-    return build_pipe_diameter_report(payload)
+    return build_pipe_diameter_report(payload, language=language)
 
 
 def _run_complete_plan_report(payload, language="ar"):
@@ -1122,6 +1122,12 @@ def main(argv=None):
         "--output",
         help="Write the report JSON to this path. Standard output is used by default.",
     )
+    pipe_report_parser.add_argument(
+        "--language",
+        choices=("ar", "fr", "en"),
+        default="ar",
+        help="Report language: Arabic (ar), French (fr), or English (en).",
+    )
     complete_plan_report_parser = subparsers.add_parser(
         "complete-plan-report",
         help="Create an Arabic Markdown and JSON technical report from a complete-plan result.",
@@ -1222,7 +1228,7 @@ def main(argv=None):
         elif args.command == "pipe-decision":
             result = _run_pipe_decision(payload)
         elif args.command == "pipe-report":
-            result = _run_pipe_report(payload)
+            result = _run_pipe_report(payload, language=args.language)
         elif args.command == "complete-plan-report":
             result = _run_complete_plan_report(payload, language=args.language)
         elif args.command == "calculate":
