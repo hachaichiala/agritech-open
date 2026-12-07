@@ -112,3 +112,76 @@ def test_rejects_zero_flow_in_network_system_curve():
             upstream_pipe_length_m=0.0,
             upstream_pipe_diameter_m=0.05,
         )
+
+
+
+def test_out_of_range_manufacturer_npsh_curve_keeps_network_analysis_available():
+    result = analyze_branched_network_pump_operation(
+        network_parameters={
+            "nodes": [
+                {"id": "root"},
+                {"id": "sector", "demand_lph": 3600.0},
+            ],
+            "pipes": [{
+                "id": "main", "from_node": "root", "to_node": "sector",
+                "length_m": 10.0, "diameter_m": 0.04,
+            }],
+            "root_node_id": "root",
+            "sector_pressure_requirements": [
+                {"name": "Sector A", "node_id": "sector", "minimum_pressure_bar": 1.0}
+            ],
+        },
+        flow_rates_m3_s=[0.0005, 0.0015],
+        pump_data={
+            "pump_curve": [(0.0005, 30.0), (0.0015, 10.0)],
+            "efficiency_curve": [(0.0005, 50.0), (0.0015, 60.0)],
+            "npsh_curve": [(0.0005, 2.0), (0.0008, 3.0)],
+        },
+        static_elevation_difference_m=1.0,
+        upstream_pipe_length_m=0.0,
+        upstream_pipe_diameter_m=0.05,
+        suction_parameters={
+            "atmospheric_pressure_bar": 1.01325,
+            "vapor_pressure_bar": 0.02339,
+            "static_suction_head_m": 1.0,
+            "suction_losses_m": 0.2,
+        },
+    )
+
+    assert result["pump_analysis"]["operating_point"]["flow_m3_s"] > 0.0008
+    assert result["npsh_analysis"]["available_npsh_m"] > 0
+    assert result["npsh_analysis"]["required_npsh_m"] is None
+    assessment = result["operating_point_assessment"]
+    assert assessment["checks"]["npsh_adequacy"]["status"] == "insufficient_data"
+    assert "npsh_adequacy" in assessment["insufficient_data_checks"]
+    assert assessment["status"] == "partially_assessed"
+
+
+def test_reports_recalculated_system_head_margin_as_an_operating_check():
+    result = analyze_branched_network_pump_operation(
+        network_parameters={
+            "nodes": [{"id": "root", "demand_lph": 3600.0}],
+            "pipes": [],
+            "root_node_id": "root",
+            "sector_pressure_requirements": [
+                {"name": "Root sector", "node_id": "root", "minimum_pressure_bar": 1.0}
+            ],
+        },
+        flow_rates_m3_s=[0.0005, 0.0015],
+        pump_data={
+            "pump_curve": [(0.0005, 30.0), (0.0015, 10.0)],
+            "efficiency_curve": [(0.0005, 50.0), (0.0015, 60.0)],
+        },
+        static_elevation_difference_m=1.0,
+        upstream_pipe_length_m=0.0,
+        upstream_pipe_diameter_m=0.05,
+    )
+
+    check = result["operating_point_assessment"]["checks"]["recalculated_system_head_margin"]
+    operating = result["operating_point_hydraulics"]
+    assert check["margin_m"] == pytest.approx(
+        operating["pump_head_m"] - operating["recalculated_system_head_m"]
+    )
+    assert check["status"] == (
+        "passed" if check["margin_m"] >= 0 else "failed"
+    )
