@@ -637,6 +637,7 @@ def build_complete_plan_payload(
     hazen_williams_c, local_loss_coefficient, motor_efficiency_percent,
     ecw_ds_m, et0_mm_day, target_yield_percent,
     sodium_meq_l=None, calcium_meq_l=None, magnesium_meq_l=None,
+    crop_rows=None,
 ):
     """Map editable integrated-plan rows onto the existing Complete Plan schema."""
     if not isinstance(base_payload, dict):
@@ -696,9 +697,29 @@ def build_complete_plan_payload(
         "target_yield_percent": int(target_yield_percent),
     })
     old_crops = salinity.get("crops_by_sector", {})
-    salinity["crops_by_sector"] = {
-        name: old_crops[name] for name in soil_by_sector if name in old_crops
-    }
+    if crop_rows is None:
+        salinity["crops_by_sector"] = {
+            name: old_crops[name] for name in soil_by_sector if name in old_crops
+        }
+    else:
+        if not isinstance(crop_rows, list):
+            raise ValueError("Complete-plan crop rows must be a list.")
+        crops_by_sector = {}
+        for row in crop_rows:
+            if not isinstance(row, dict):
+                raise ValueError("Each complete-plan crop row must be an object.")
+            sector_name = str(row.get("sector", "")).strip()
+            crop_name = str(row.get("name", "")).strip()
+            if sector_name not in soil_by_sector:
+                raise ValueError("Each crop must reference a known sector.")
+            if not crop_name:
+                raise ValueError("Every crop must have a non-empty name.")
+            crop = {"name": crop_name, "kc": float(row["kc"]), "area_m2": float(row["area_m2"])}
+            target_ece = row.get("target_ece_ds_m")
+            if target_ece is not None:
+                crop["target_ece_ds_m"] = float(target_ece)
+            crops_by_sector.setdefault(sector_name, []).append(crop)
+        salinity["crops_by_sector"] = crops_by_sector
     quality = payload.setdefault("water_quality_parameters", {})
     quality["ecw_ds_m"] = ecw_ds_m
     for key, value in {
