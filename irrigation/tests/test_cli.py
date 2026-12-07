@@ -1050,7 +1050,7 @@ def test_complete_plan_integrates_drip_water_quality_without_applying_surface_th
 
     assessment = result["water_quality_assessment"]
     assert assessment["salinity_restriction"] == "slight_to_moderate"
-    assert assessment["sar"] == pytest.approx(4.0)
+    assert assessment["sar"] == pytest.approx(8.0 / (2.0 ** 0.5))
     assert assessment["infiltration_restriction"] is None
     assert assessment["specific_ion_toxicity"]["sodium"]["restriction"] is None
     assert assessment["specific_ion_toxicity"]["boron"]["restriction"] == "none"
