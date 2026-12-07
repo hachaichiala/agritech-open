@@ -159,6 +159,11 @@ from .design_workflow import (
 )
 
 
+from .drip_wetted_root_zone import (
+    assess_drip_wetted_root_zone,
+)
+
+
 from .soil_water import (
     calculate_irrigation_trigger,
     assess_soil_moisture_trigger,
