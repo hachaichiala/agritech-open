@@ -7,7 +7,7 @@ from irrigation.gui import load_example_payload, run_complete_plan, run_workflow
 
 @pytest.mark.parametrize(
     "workflow",
-    ["design", "complete-plan", "network", "network-pump", "crop-salinity-plan", "water-quality", "soil-water-plan"],
+    ["design", "complete-plan", "network", "network-pump", "crop-salinity-plan", "water-quality", "soil-water-plan", "pipe-decision"],
 )
 def test_dashboard_runs_maintained_examples_through_existing_engines(workflow):
     payload = load_example_payload(workflow)
@@ -20,6 +20,10 @@ def test_dashboard_runs_maintained_examples_through_existing_engines(workflow):
         assert output["report"]["language"] == "fr"
         assert 'lang="fr" dir="ltr"' in output["report"]["html"]
         assert output["report"]["sector_count"] == len(payload["sectors"])
+    elif workflow == "pipe-decision":
+        assert output["report"]["language"] == "fr"
+        assert output["report"]["alternatives"]
+        assert output["report"]["html"].startswith("<!doctype html>")
     else:
         assert output["report"] is None
 
