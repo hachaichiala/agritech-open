@@ -895,10 +895,10 @@ def _run_pipe_report(payload):
     return build_pipe_diameter_report(payload)
 
 
-def _run_complete_plan_report(payload):
+def _run_complete_plan_report(payload, language="ar"):
     if not isinstance(payload, dict):
         raise ValueError("Complete-plan-report input JSON must contain an object.")
-    return build_complete_plan_report(payload)
+    return build_complete_plan_report(payload, language=language)
 
 
 def _run_flush(payload):
@@ -1138,6 +1138,12 @@ def main(argv=None):
         "--html-output",
         help="Write a standalone, print-friendly Arabic HTML report to this path.",
     )
+    complete_plan_report_parser.add_argument(
+        "--language",
+        choices=("ar", "fr", "en"),
+        default="ar",
+        help="Report language: Arabic (ar), French (fr), or English (en).",
+    )
     flush_parser = subparsers.add_parser(
         "flush",
         help="Estimate dripline flushing flow, water volume, and runtime.",
@@ -1218,7 +1224,7 @@ def main(argv=None):
         elif args.command == "pipe-report":
             result = _run_pipe_report(payload)
         elif args.command == "complete-plan-report":
-            result = _run_complete_plan_report(payload)
+            result = _run_complete_plan_report(payload, language=args.language)
         elif args.command == "calculate":
             result = _run_calculation(payload)
         else:

@@ -741,7 +741,7 @@ def test_complete_plan_cli_maps_soil_moisture_assessments_to_sensor_decisions(mo
     monkeypatch.setattr(
         irrigation_cli,
         "_run_sector_design",
-        lambda payload: {
+        lambda payload, language='ar': {
             "summary": {
                 "sectors_meeting_flow_match": 1,
                 "sectors_with_all_emitters_in_pressure_range": 1,
@@ -1428,11 +1428,11 @@ def test_complete_plan_report_cli_returns_markdown_and_json(monkeypatch, capsys,
     monkeypatch.setattr(
         irrigation_cli,
         "build_complete_plan_report",
-        lambda payload: {
+        lambda payload, language='ar': {
             "title": "Integrated Irrigation Technical Report",
             "markdown": "# تقرير فني متكامل",
             "json": '{"sector_count": 1}',
-            "html": "<!doctype html><html lang='ar' dir='rtl'></html>",
+            "html": f"<!doctype html><html lang='{language}' dir='{'rtl' if language == 'ar' else 'ltr'}'></html>",
         },
     )
     monkeypatch.setattr(
@@ -1444,9 +1444,10 @@ def test_complete_plan_report_cli_returns_markdown_and_json(monkeypatch, capsys,
     html_path = tmp_path / "technical-report.html"
     assert irrigation_cli.main([
         "complete-plan-report", "complete-result.json",
-        "--html-output", str(html_path),
+        "--html-output", str(html_path), "--language", "fr",
     ]) == 0
     assert html_path.read_text(encoding="utf-8").startswith("<!doctype html>")
+    assert "lang='fr'" in html_path.read_text(encoding="utf-8")
     output = capsys.readouterr().out
     assert '"markdown": "# تقرير فني متكامل"' in output
     assert '"json": "{\\\"sector_count\\\": 1}"' in output

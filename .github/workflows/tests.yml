@@ -35,8 +35,10 @@ jobs:
           agritech-irrigation complete-plan examples/complete_irrigation_plan.json --output /tmp/agritech-complete-report.json
           agritech-irrigation complete-plan-report /tmp/agritech-complete-report.json --output /tmp/agritech-complete-technical-report.json
           agritech-irrigation complete-plan-report /tmp/agritech-complete-report.json --output /tmp/agritech-complete-technical-report.json --html-output /tmp/agritech-complete-technical-report.html
+          agritech-irrigation complete-plan-report /tmp/agritech-complete-report.json --language fr --output /tmp/agritech-report-fr.json --html-output /tmp/agritech-report-fr.html
+          agritech-irrigation complete-plan-report /tmp/agritech-complete-report.json --language en --output /tmp/agritech-report-en.json --html-output /tmp/agritech-report-en.html
           python -c "from pathlib import Path; report=Path('/tmp/agritech-complete-technical-report.html').read_text(encoding='utf-8'); assert report.startswith('<!doctype html>'); assert 'dir=' in report and 'rtl' in report"
-          python -c "import json; report=json.load(open('/tmp/agritech-complete-technical-report.json', encoding='utf-8')); assert 'markdown' in report and 'Integrated Irrigation Technical Report' in report['title']; assert report['sector_count'] == 1"
+          python -c "import json; report=json.load(open('/tmp/agritech-complete-technical-report.json', encoding='utf-8')); assert 'markdown' in report and report['language'] == 'ar'; assert 'تقرير فني متكامل' in report['title']; assert report['sector_count'] == 1"
           agritech-irrigation network examples/branched_network.json --output /tmp/agritech-network-report.json
           python -c "import json; report=json.load(open('/tmp/agritech-network-report.json', encoding='utf-8')); assert report['nodes'] and report['sector_supply_assessment']"
           agritech-irrigation network-pump examples/branched_network_pump.json --output /tmp/agritech-network-pump-report.json
