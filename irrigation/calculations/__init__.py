@@ -387,3 +387,24 @@ from .runtime_from_depth import (
 from .tds_estimation import (
     estimate_tds_from_electrical_conductivity,
 )
+
+
+from .water_ec_trend import (
+    analyze_irrigation_water_ec_trend,
+)
+
+from .crop_coefficient import (
+    interpolate_crop_coefficient,
+)
+
+from .water_stress import (
+    calculate_fao56_water_stress_coefficient,
+)
+
+from .dual_kc import (
+    calculate_fao56_dual_kc_crop_et,
+)
+
+from .drip_wetted_fraction import (
+    calculate_drip_wetted_fraction,
+)
