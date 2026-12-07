@@ -24,6 +24,8 @@ _LABELS = {
         "runtime_fit": "مطابقة زمن التشغيل",
         "irrigation_events": "أحداث الري",
         "sectors": "أداء القطاعات",
+        "uniformity": "انتظام تصريف النقاطات",
+        "uniformity_note": "القيم المحسوبة تقديرات هيدروليكية. يلزم اختبار تصريف ميداني عند بداية الخط ووسطه ونهايته للتحقق من الأداء الفعلي.",
         "soil": "الاحتياجات المائية حسب القطاع",
         "calendar": "تقويم الري",
         "salinity": "الملوحة والغسيل",
@@ -53,6 +55,8 @@ _LABELS = {
         "runtime_fit": "Compatibilité du temps",
         "irrigation_events": "Événements d’irrigation",
         "sectors": "Performance des secteurs",
+        "uniformity": "Uniformité du débit des goutteurs",
+        "uniformity_note": "Les valeurs calculées sont des estimations hydrauliques. Des mesures au début, au milieu et à la fin des rampes sont nécessaires pour vérifier les performances réelles.",
         "soil": "Besoins hydriques par secteur",
         "calendar": "Calendrier d’irrigation",
         "salinity": "Salinité et lessivage",
@@ -82,6 +86,8 @@ _LABELS = {
         "runtime_fit": "Runtime fit",
         "irrigation_events": "Irrigation events",
         "sectors": "Sector performance",
+        "uniformity": "Emitter discharge uniformity",
+        "uniformity_note": "Calculated values are hydraulic estimates. Field flow measurements at lateral head, middle, and tail are required to verify actual performance.",
         "soil": "Water demand by sector",
         "calendar": "Irrigation calendar",
         "salinity": "Salinity and leaching",
@@ -114,6 +120,11 @@ def build_complete_plan_dashboard_data(result, report):
 
     return {
         "sectors": list(report.get("sectors") or []),
+        "emitter_uniformity": [
+            {"name": sector.get("name"), **dict(sector.get("emitter_flow_uniformity") or {})}
+            for sector in (report.get("sectors") or [])
+            if isinstance(sector, dict)
+        ],
         "soil_sectors": list(report.get("soil_water_sectors") or []),
         "salinity_sectors": list(report.get("salinity_sector_schedule") or []),
         "calendar": [
@@ -190,6 +201,10 @@ def main():
 
     st.subheader(labels["sectors"])
     st.dataframe(pd.DataFrame(data["sectors"]), use_container_width=True, hide_index=True)
+    st.subheader(labels["uniformity"])
+    st.caption(labels["uniformity_note"])
+    if data["emitter_uniformity"]:
+        st.dataframe(pd.DataFrame(data["emitter_uniformity"]), use_container_width=True, hide_index=True)
     st.subheader(labels["soil"])
     st.dataframe(pd.DataFrame(data["soil_sectors"]), use_container_width=True, hide_index=True)
 
