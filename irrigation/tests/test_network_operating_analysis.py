@@ -200,7 +200,7 @@ def test_includes_manufacturer_operating_flow_limit_in_integrated_assessment():
         flow_rates_m3_s=[0.0005, 0.0015],
         pump_data={
             "pump_curve": [(0.0005, 30.0), (0.0015, 10.0)],
-            "minimum_operating_flow_m3_s": 0.0008,
+            "minimum_operating_flow_m3_s": 0.0013,
         },
         static_elevation_difference_m=1.0,
         upstream_pipe_length_m=0.0,
