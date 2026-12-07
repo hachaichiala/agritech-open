@@ -45,12 +45,37 @@ def _is_non_negative_finite_number(value) -> bool:
 
 @dataclass(frozen=True)
 class EmitterPressureRange:
-    """Operating pressure limits in bar."""
+    """Operating pressure limits in bar, with optional manufacturer provenance."""
 
     minimum_bar: float = 1.0
     maximum_bar: float = 4.0
+    manufacturer_name: str | None = None
+    emitter_model: str | None = None
+    datasheet_reference: str | None = None
+    manufacturer_verified: bool = False
 
     def __post_init__(self):
+        for label, value in (
+            ("Manufacturer name", self.manufacturer_name),
+            ("Emitter model", self.emitter_model),
+            ("Datasheet reference", self.datasheet_reference),
+        ):
+            if value is not None and (
+                not isinstance(value, str) or not value.strip()
+            ):
+                raise ValueError(f"{label} must be a non-empty string when supplied.")
+        if not isinstance(self.manufacturer_verified, bool):
+            raise ValueError("Manufacturer verification flag must be boolean.")
+        if self.manufacturer_verified and not all((
+            self.manufacturer_name,
+            self.emitter_model,
+            self.datasheet_reference,
+        )):
+            raise ValueError(
+                "Verified manufacturer pressure limits require manufacturer, "
+                "emitter model, and datasheet reference."
+            )
+
         if not _is_positive_finite_number(self.minimum_bar):
             raise ValueError(
                 "Minimum pressure must be a positive finite number."
@@ -65,6 +90,31 @@ class EmitterPressureRange:
             raise ValueError(
                 "Minimum pressure must be lower than maximum pressure."
             )
+
+
+def _manufacturer_pressure_specification(pressure_range):
+    """Describe the provenance of configured emitter pressure limits."""
+    verified = pressure_range.manufacturer_verified
+    supplied = any((
+        pressure_range.manufacturer_name,
+        pressure_range.emitter_model,
+        pressure_range.datasheet_reference,
+    ))
+    return {
+        "status": (
+            "verified"
+            if verified
+            else "unverified_user_supplied"
+            if supplied
+            else "not_provided"
+        ),
+        "manufacturer_name": pressure_range.manufacturer_name,
+        "emitter_model": pressure_range.emitter_model,
+        "datasheet_reference": pressure_range.datasheet_reference,
+        "minimum_operating_pressure_bar": pressure_range.minimum_bar,
+        "maximum_operating_pressure_bar": pressure_range.maximum_bar,
+        "limits_confirmed_against_manufacturer_datasheet": verified,
+    }
 
 
 def is_pressure_in_compensation_range(
@@ -232,6 +282,9 @@ def analyze_emitter_pressure_distribution(
     compliance_percentage = within_count / total_count * 100.0
 
     return {
+        "manufacturer_pressure_specification": _manufacturer_pressure_specification(
+            pressure_range
+        ),
         "total_emitters": total_count,
         "emitters_within_range": within_count,
         "emitters_outside_range": total_count - within_count,

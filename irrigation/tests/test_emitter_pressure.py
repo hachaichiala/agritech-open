@@ -793,3 +793,60 @@ def test_emitter_flow_distribution_rejects_invalid_flows(flows):
     with pytest.raises(ValueError):
         analyze_emitter_flow_distribution(flows)
 
+
+def test_pressure_range_reports_unverified_limits_without_claiming_factory_approval():
+    result = analyze_emitter_pressure_distribution(
+        [2.0, 1.8, 1.6, 1.4],
+        EmitterPressureRange(1.0, 3.0),
+    )
+
+    specification = result["manufacturer_pressure_specification"]
+    assert specification["status"] == "not_provided"
+    assert specification["limits_confirmed_against_manufacturer_datasheet"] is False
+    assert specification["minimum_operating_pressure_bar"] == 1.0
+    assert specification["maximum_operating_pressure_bar"] == 3.0
+
+
+def test_pressure_range_keeps_user_supplied_manufacturer_details_unverified():
+    pressure_range = EmitterPressureRange(
+        0.8,
+        3.5,
+        manufacturer_name="Example Irrigation",
+        emitter_model="E-16",
+        datasheet_reference="datasheet-page-4",
+    )
+    result = analyze_emitter_pressure_distribution(
+        [2.0, 1.8, 1.6, 1.4],
+        pressure_range,
+    )
+
+    specification = result["manufacturer_pressure_specification"]
+    assert specification["status"] == "unverified_user_supplied"
+    assert specification["manufacturer_name"] == "Example Irrigation"
+    assert specification["emitter_model"] == "E-16"
+    assert specification["limits_confirmed_against_manufacturer_datasheet"] is False
+
+
+def test_verified_manufacturer_pressure_limits_require_complete_provenance():
+    with pytest.raises(ValueError, match="require manufacturer"):
+        EmitterPressureRange(0.8, 3.5, manufacturer_verified=True)
+
+    pressure_range = EmitterPressureRange(
+        0.8,
+        3.5,
+        manufacturer_name="Example Irrigation",
+        emitter_model="E-16",
+        datasheet_reference="datasheet-page-4",
+        manufacturer_verified=True,
+    )
+    result = analyze_emitter_pressure_distribution(
+        [2.0, 1.8, 1.6, 1.4],
+        pressure_range,
+    )
+    assert result["manufacturer_pressure_specification"]["status"] == "verified"
+    assert result["manufacturer_pressure_specification"]["limits_confirmed_against_manufacturer_datasheet"] is True
+
+
+def test_manufacturer_pressure_verification_flag_must_be_boolean():
+    with pytest.raises(ValueError, match="must be boolean"):
+        EmitterPressureRange(1.0, 4.0, manufacturer_verified=1)

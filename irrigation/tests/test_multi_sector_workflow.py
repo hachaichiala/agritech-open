@@ -39,7 +39,14 @@ def test_multiple_sectors_receive_independent_sequential_pump_analysis():
             "pump_curve": [(0.0, 30.0), (0.0001, 5.0)],
             "efficiency_curve": [(0.0, 50.0), (0.0001, 60.0)],
         },
-        pressure_range=EmitterPressureRange(0.5, 3.0),
+        pressure_range=EmitterPressureRange(
+            0.5,
+            3.0,
+            manufacturer_name="Example Irrigation",
+            emitter_model="E-16",
+            datasheet_reference="datasheet-page-4",
+            manufacturer_verified=True,
+        ),
         motor_efficiency_percent=80.0,
         suction_parameters={
             "atmospheric_pressure_bar": 1.0,
@@ -62,6 +69,12 @@ def test_multiple_sectors_receive_independent_sequential_pump_analysis():
     ]
     assert flows == pytest.approx([16.0, 24.0])
     assert result["summary"]["maximum_sector_design_flow_lph"] == pytest.approx(24.0)
+    for sector in result["sectors"]:
+        specification = sector["analysis"]["design_duty"][
+            "manufacturer_pressure_specification"
+        ]
+        assert specification["status"] == "verified"
+        assert specification["limits_confirmed_against_manufacturer_datasheet"] is True
     assert all(
         item["analysis"]["pump_system_analysis"]["pump_analysis"]["operating_point"]
         for item in result["sectors"]
