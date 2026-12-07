@@ -1,0 +1,227 @@
+"""Interactive results dashboard for the integrated irrigation plan.
+
+Run with: streamlit run irrigation/gui.py
+This file is discovered as a Streamlit multipage entry.
+"""
+
+import json
+
+import pandas as pd
+import streamlit as st
+
+from irrigation.gui import load_example_payload, run_workflow
+
+
+_LABELS = {
+    "ar": {
+        "title": "لوحة نتائج الخطة المتكاملة",
+        "intro": "تعرض النتائج المحسوبة من محرك Complete Plan دون إعادة حسابها داخل الواجهة.",
+        "language": "لغة العرض",
+        "run": "تحليل الخطة وعرض النتائج",
+        "input": "مدخلات الخطة بصيغة JSON",
+        "success": "اكتمل التحليل.",
+        "error": "تعذر تنفيذ التحليل",
+        "hydraulic": "الحالة الهيدروليكية",
+        "sector_count": "عدد القطاعات",
+        "runtime_fit": "مطابقة زمن التشغيل",
+        "irrigation_events": "أحداث الري",
+        "sectors": "أداء القطاعات",
+        "soil": "الاحتياجات المائية حسب القطاع",
+        "calendar": "تقويم الري",
+        "salinity": "الملوحة والغسيل",
+        "water": "جودة مياه الري",
+        "pump": "الشبكة والمضخة",
+        "warnings": "التحذيرات والمراجعات",
+        "details": "تفاصيل النتائج الخام",
+        "not_available": "غير متاح",
+        "not_requested": "لم يُطلب هذا التقييم",
+        "yes": "نعم",
+        "no": "لا",
+    },
+    "fr": {
+        "title": "Tableau de bord du plan intégré",
+        "intro": "Résultats du moteur Complete Plan, sans recalcul dans l’interface.",
+        "language": "Langue",
+        "run": "Analyser et afficher les résultats",
+        "input": "Entrée JSON du plan",
+        "success": "Analyse terminée.",
+        "error": "Échec de l’analyse",
+        "hydraulic": "État hydraulique",
+        "sector_count": "Nombre de secteurs",
+        "runtime_fit": "Compatibilité du temps",
+        "irrigation_events": "Événements d’irrigation",
+        "sectors": "Performance des secteurs",
+        "soil": "Besoins hydriques par secteur",
+        "calendar": "Calendrier d’irrigation",
+        "salinity": "Salinité et lessivage",
+        "water": "Qualité de l’eau",
+        "pump": "Réseau et pompe",
+        "warnings": "Alertes et vérifications",
+        "details": "Détails bruts des résultats",
+        "not_available": "Non disponible",
+        "not_requested": "Évaluation non demandée",
+        "yes": "Oui",
+        "no": "Non",
+    },
+    "en": {
+        "title": "Complete Plan Results Dashboard",
+        "intro": "Displays results from the Complete Plan engine without recalculating them in the UI.",
+        "language": "Display language",
+        "run": "Run plan and display results",
+        "input": "Plan input JSON",
+        "success": "Analysis completed.",
+        "error": "Analysis failed",
+        "hydraulic": "Hydraulic status",
+        "sector_count": "Number of sectors",
+        "runtime_fit": "Runtime fit",
+        "irrigation_events": "Irrigation events",
+        "sectors": "Sector performance",
+        "soil": "Water demand by sector",
+        "calendar": "Irrigation calendar",
+        "salinity": "Salinity and leaching",
+        "water": "Irrigation water quality",
+        "pump": "Network and pump",
+        "warnings": "Warnings and review items",
+        "details": "Raw result details",
+        "not_available": "Not available",
+        "not_requested": "Assessment not requested",
+        "yes": "Yes",
+        "no": "No",
+    },
+}
+
+
+def build_complete_plan_dashboard_data(result, report):
+    """Build display-only tables from the engine result and report summary."""
+    if not isinstance(result, dict) or not isinstance(report, dict):
+        raise ValueError("Complete-plan result and report must be objects.")
+
+    calendar_block = result.get("irrigation_calendar")
+    calendar_block = calendar_block if isinstance(calendar_block, dict) else {}
+    calendar_rows = calendar_block.get("calendar", [])
+    if not isinstance(calendar_rows, list):
+        calendar_rows = []
+
+    return {
+        "sectors": list(report.get("sectors") or []),
+        "soil_sectors": list(report.get("soil_water_sectors") or []),
+        "salinity_sectors": list(report.get("salinity_sector_schedule") or []),
+        "calendar": [
+            {
+                "day": row.get("day"),
+                "sectors": ", ".join(
+                    str(item.get("name", "")) for item in row.get("sectors", [])
+                    if isinstance(item, dict)
+                ),
+                "runtime_hours": row.get("total_runtime_hours"),
+                "fits_available_runtime": row.get("fits_available_runtime"),
+            }
+            for row in calendar_rows if isinstance(row, dict)
+        ],
+        "calendar_summary": dict(report.get("irrigation_calendar_summary") or {}),
+        "soil_summary": dict(report.get("soil_water_summary") or {}),
+        "salinity": report.get("salinity_assessment"),
+        "water_quality": report.get("water_quality_assessment"),
+        "network_pump": report.get("network_pump_assessment"),
+        "warnings": list(report.get("warnings") or []),
+    }
+
+
+def main():
+    st.set_page_config(page_title="AgriTech Open | Complete Plan", page_icon="💧", layout="wide")
+    language = st.sidebar.selectbox(
+        "العربية / Français / English",
+        options=("ar", "fr", "en"),
+        format_func=lambda value: {"ar": "العربية", "fr": "Français", "en": "English"}[value],
+    )
+    labels = _LABELS[language]
+    st.title(labels["title"])
+    st.caption(labels["intro"])
+
+    try:
+        default_json = json.dumps(
+            load_example_payload("complete-plan"),
+            ensure_ascii=False,
+            indent=2,
+            allow_nan=False,
+        )
+    except (OSError, ValueError, TypeError) as exc:
+        st.error(f"{labels['error']}: {exc}")
+        return
+
+    source = st.text_area(labels["input"], value=default_json, height=420)
+    if not st.button(labels["run"], type="primary"):
+        return
+
+    try:
+        payload = json.loads(source)
+        output = run_workflow(payload, workflow="complete-plan", language=language)
+        result, report = output["result"], output["report"]
+        data = build_complete_plan_dashboard_data(result, report)
+    except (json.JSONDecodeError, KeyError, OSError, TypeError, ValueError) as exc:
+        st.error(f"{labels['error']}: {exc}")
+        return
+
+    st.success(labels["success"])
+    soil_summary = data["soil_summary"]
+    calendar_summary = data["calendar_summary"]
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric(labels["hydraulic"], str(report.get("overall_hydraulic_status") or labels["not_available"]))
+    c2.metric(labels["sector_count"], report.get("sector_count", 0))
+    runtime_fit = soil_summary.get("fits_available_runtime")
+    c3.metric(labels["runtime_fit"], labels["yes"] if runtime_fit is True else labels["no"] if runtime_fit is False else labels["not_available"])
+    c4.metric(labels["irrigation_events"], calendar_summary.get("total_irrigation_events", labels["not_available"]))
+
+    st.subheader(labels["sectors"])
+    st.dataframe(pd.DataFrame(data["sectors"]), use_container_width=True, hide_index=True)
+    st.subheader(labels["soil"])
+    st.dataframe(pd.DataFrame(data["soil_sectors"]), use_container_width=True, hide_index=True)
+
+    if data["calendar"]:
+        st.subheader(labels["calendar"])
+        st.dataframe(pd.DataFrame(data["calendar"]), use_container_width=True, hide_index=True)
+
+    if data["salinity"] is not None or data["salinity_sectors"]:
+        st.subheader(labels["salinity"])
+        if data["salinity_sectors"]:
+            st.dataframe(pd.DataFrame(data["salinity_sectors"]), use_container_width=True, hide_index=True)
+        with st.expander(labels["details"]):
+            st.json(data["salinity"])
+    else:
+        st.caption(labels["salinity"] + ": " + labels["not_requested"])
+
+    st.subheader(labels["water"])
+    if data["water_quality"] is None:
+        st.caption(labels["not_requested"])
+    else:
+        st.json(data["water_quality"])
+
+    st.subheader(labels["pump"])
+    if data["network_pump"] is None:
+        st.caption(labels["not_requested"])
+    else:
+        st.json(data["network_pump"])
+
+    if data["warnings"]:
+        st.subheader(labels["warnings"])
+        for warning in data["warnings"]:
+            st.warning(warning)
+
+    with st.expander(labels["details"]):
+        st.json(result, expanded=False)
+    st.download_button(
+        "JSON",
+        data=json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False),
+        file_name=f"agritech-complete-plan-{language}.json",
+        mime="application/json",
+    )
+    st.download_button(
+        "HTML",
+        data=report["html"],
+        file_name=f"agritech-complete-plan-{language}.html",
+        mime="text/html",
+    )
+
+
+if __name__ == "__main__":
+    main()
