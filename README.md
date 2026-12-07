@@ -410,9 +410,9 @@ The report exposes `depth_resolved_wetted_root_zone_assessment` and a compact en
 
 ### Integrated complete-plan technical report
 
-Run `complete-plan` to generate the integrated JSON result, then pass that result to `complete-plan-report` to create an Arabic Markdown summary alongside structured JSON. The report consolidates sector design, soil-water planning, irrigation-calendar fit, salinity and water-quality assessments, and available sensor diagnostics. It summarizes existing results and does not recalculate or change them.
+Run `complete-plan` to generate the integrated JSON result, then pass that result to `complete-plan-report` to create an Arabic Markdown summary alongside structured JSON. The optional HTML output is right-to-left, self-contained, and print-friendly. The report consolidates sector design, soil-water planning, irrigation-calendar fit, salinity and water-quality assessments, and available sensor diagnostics. It summarizes existing results and does not recalculate or change them.
 
 ```bash
 agritech-irrigation complete-plan examples/complete_irrigation_plan.json --output complete-result.json
-agritech-irrigation complete-plan-report complete-result.json --output complete-technical-report.json
+agritech-irrigation complete-plan-report complete-result.json --output complete-technical-report.json --html-output complete-technical-report.html
 ```
