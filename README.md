@@ -376,3 +376,8 @@ Use `calculate_isolated_emitter_bulb_wetted_fraction` when individual emitter bu
 
 Use `assess_drip_wetted_root_zone` to relate a measured wetted fraction to represented field area and compare an independently assessed wetted root-zone volume with sensor control volumes. The function reports an implied mean depth for geometry review, not a measured wetting-front depth. Sensor control volumes must cover the supplied effective volume without overlap or gaps, as established through field assessment. This is a diagnostic only. It does not scale field-area ETc or TAW by wetted fraction and does not issue an irrigation decision or runtime.
 
+
+
+### Optional Complete-Plan Wetted Root-Zone Diagnostic
+
+The `complete-plan` JSON workflow accepts an optional `drip_wetted_root_zone_parameters` object. Supply represented field area, measured wetted fraction, independently assessed effective wetted root-zone volume, sensor readings with their represented soil volumes, and FC/WP. The report exposes `drip_wetted_root_zone_assessment` plus a compact entry in `decision_summary`. This diagnostic does not alter the soil-water plan or irrigation calendar, does not scale ETc or TAW by wetted fraction, and does not issue an irrigation decision. Sensor represented volumes must sum to the supplied effective root-zone volume.
