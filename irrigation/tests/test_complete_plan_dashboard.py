@@ -160,3 +160,25 @@ def test_emitter_uniformity_dashboard_columns_are_localized_and_distinguish_esti
     assert french[1]["Source de l’évaluation"] == "Non estimé"
     assert english[0]["Assessment source"] == "Hydraulic estimate"
     assert english[1]["Assessment source"] == "Not estimated"
+
+def test_complete_plan_report_reads_real_non_compensating_sector_model_output():
+    payload = load_example_payload("complete-plan")
+    parameters = payload["sectors"][0]["sector_parameters"]
+    parameters.update({
+        "emitter_type": "non_compensating",
+        "reference_emitter_flow_lph": 2.0,
+        "reference_emitter_pressure_bar": 1.5,
+        "discharge_exponent": 0.5,
+    })
+    output = run_workflow(payload, workflow="complete-plan", language="ar")
+    model = output["result"]["sector_design"]["sectors"][0]["analysis"]["sector_analysis"]
+    uniformity = output["report"]["sectors"][0]["emitter_flow_uniformity"]
+
+    assert model["manifold_converged"] is True
+    assert uniformity["status"] == "modeled"
+    assert uniformity["source"] == "hydraulic_model"
+    assert uniformity["low_quarter_distribution_uniformity_percent"] == model["emitter_flow_distribution"]["low_quarter_distribution_uniformity_percentage"]
+    assert uniformity["minimum_to_maximum_flow_ratio_percent"] == model["emitter_flow_distribution"]["minimum_to_maximum_flow_ratio_percentage"]
+    assert uniformity["minimum_emitter_flow_lph"] == model["emitter_flow_distribution"]["minimum_flow_lph"]
+    assert uniformity["maximum_emitter_flow_lph"] == model["emitter_flow_distribution"]["maximum_flow_lph"]
+    assert uniformity["field_measurement_required"] is True
