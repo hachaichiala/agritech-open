@@ -430,3 +430,17 @@ agritech-irrigation complete-plan-report complete-result.json --language en --ou
 ### التقارير متعددة اللغات
 
 يدعم الأمر complete-plan-report العربية والفرنسية والإنجليزية. تبقى العربية اللغة الافتراضية، ويتغير اتجاه صفحة HTML تلقائياً حسب اللغة.
+
+
+### Multilingual complete-plan reports
+
+The complete-plan-report command supports Arabic, French, and English. Arabic remains the default. HTML output uses right-to-left direction for Arabic and left-to-right direction for French and English.
+
+```bash
+agritech-irrigation complete-plan-report complete-result.json --language fr --output rapport.json --html-output rapport.html
+agritech-irrigation complete-plan-report complete-result.json --language en --output report.json --html-output report.html
+```
+
+### التقارير متعددة اللغات
+
+يدعم الأمر complete-plan-report العربية والفرنسية والإنجليزية. تبقى العربية اللغة الافتراضية، ويتغير اتجاه صفحة HTML تلقائياً حسب اللغة.
