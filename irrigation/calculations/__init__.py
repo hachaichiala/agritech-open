@@ -412,6 +412,10 @@ from .drip_wetted_fraction import (
     calculate_drip_wetted_fraction,
 )
 
+from .point_emitter_wetted_fraction import (
+    calculate_isolated_emitter_bulb_wetted_fraction,
+)
+
 
 from .drip_wetted_depth import (
     calculate_drip_wetted_zone_application_depth,
