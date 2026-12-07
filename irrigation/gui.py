@@ -45,6 +45,27 @@ _EXAMPLE_DIRECTORY = Path(__file__).resolve().parent.parent / "examples"
 
 _LABELS = {
     "ar": {
+        "np_title": "مدخلات الشبكة والمضخة",
+        "np_note": "تبقى منحنيات المضخة مأخوذة من المثال. أدخل منحنى المصنع قبل اعتماد نقطة التشغيل.",
+        "node_a_demand": "طلب القطاع A (لتر/ساعة)",
+        "node_b_demand": "طلب القطاع B (لتر/ساعة)",
+        "node_a_elevation": "ارتفاع العقدة A (م)",
+        "node_b_elevation": "ارتفاع العقدة B (م)",
+        "main_length": "طول الأنبوب الرئيسي (م)",
+        "main_diameter": "قطر الأنبوب الرئيسي الداخلي (م)",
+        "branch_a_length": "طول فرع A (م)",
+        "branch_a_diameter": "قطر فرع A الداخلي (م)",
+        "branch_b_length": "طول فرع B (م)",
+        "branch_b_diameter": "قطر فرع B الداخلي (م)",
+        "static_head": "فرق الارتفاع الساكن (م)",
+        "upstream_length": "طول أنبوب التغذية (م)",
+        "upstream_diameter": "قطر أنبوب التغذية الداخلي (م)",
+        "flow_low": "أدنى تدفق منحنى النظام (م³/ث)",
+        "flow_mid": "التدفق الأوسط (م³/ث)",
+        "flow_high": "أعلى تدفق (م³/ث)",
+        "pressure_a": "الضغط الأدنى المطلوب للقطاع A (bar)",
+        "pressure_b": "الضغط الأدنى المطلوب للقطاع B (bar)",
+        "apply_network_form": "تطبيق مدخلات الشبكة والمضخة",
         "design_form_title": "مدخلات تصميم القطاع",
         "laterals": "عدد الخطوط الجانبية",
         "emitters_per_lateral": "عدد النقاطات في كل خط",
@@ -81,6 +102,27 @@ _LABELS = {
         "missing_gui": "ثبّت الواجهة الاختيارية بالأمر: pip install -e '.[gui]'",
     },
     "fr": {
+        "np_title": "Paramètres du réseau et de la pompe",
+        "np_note": "La courbe de pompe provient de l’exemple. Saisissez la courbe fabricant avant de valider le point de fonctionnement.",
+        "node_a_demand": "Demande du secteur A (L/h)",
+        "node_b_demand": "Demande du secteur B (L/h)",
+        "node_a_elevation": "Altitude du nœud A (m)",
+        "node_b_elevation": "Altitude du nœud B (m)",
+        "main_length": "Longueur conduite principale (m)",
+        "main_diameter": "Diamètre intérieur principal (m)",
+        "branch_a_length": "Longueur branche A (m)",
+        "branch_a_diameter": "Diamètre intérieur branche A (m)",
+        "branch_b_length": "Longueur branche B (m)",
+        "branch_b_diameter": "Diamètre intérieur branche B (m)",
+        "static_head": "Dénivelé statique (m)",
+        "upstream_length": "Longueur conduite amont (m)",
+        "upstream_diameter": "Diamètre intérieur amont (m)",
+        "flow_low": "Débit minimal (m³/s)",
+        "flow_mid": "Débit intermédiaire (m³/s)",
+        "flow_high": "Débit maximal (m³/s)",
+        "pressure_a": "Pression minimale secteur A (bar)",
+        "pressure_b": "Pression minimale secteur B (bar)",
+        "apply_network_form": "Appliquer les paramètres du réseau et de la pompe",
         "design_form_title": "Paramètres du secteur",
         "laterals": "Nombre de rampes",
         "emitters_per_lateral": "Goutteurs par rampe",
@@ -117,6 +159,27 @@ _LABELS = {
         "missing_gui": "Installez l’interface optionnelle avec : pip install -e '.[gui]'",
     },
     "en": {
+        "np_title": "Network and pump inputs",
+        "np_note": "The example supplies the pump curve. Enter the manufacturer curve before relying on the operating point.",
+        "node_a_demand": "Sector A demand (L/h)",
+        "node_b_demand": "Sector B demand (L/h)",
+        "node_a_elevation": "Node A elevation (m)",
+        "node_b_elevation": "Node B elevation (m)",
+        "main_length": "Main pipe length (m)",
+        "main_diameter": "Main pipe internal diameter (m)",
+        "branch_a_length": "Branch A length (m)",
+        "branch_a_diameter": "Branch A internal diameter (m)",
+        "branch_b_length": "Branch B length (m)",
+        "branch_b_diameter": "Branch B internal diameter (m)",
+        "static_head": "Static elevation difference (m)",
+        "upstream_length": "Upstream pipe length (m)",
+        "upstream_diameter": "Upstream pipe internal diameter (m)",
+        "flow_low": "Lowest system-curve flow (m³/s)",
+        "flow_mid": "Middle flow (m³/s)",
+        "flow_high": "Highest flow (m³/s)",
+        "pressure_a": "Minimum pressure for sector A (bar)",
+        "pressure_b": "Minimum pressure for sector B (bar)",
+        "apply_network_form": "Apply network and pump inputs",
         "design_form_title": "Sector design inputs",
         "laterals": "Number of laterals",
         "emitters_per_lateral": "Emitters per lateral",
@@ -214,6 +277,31 @@ def build_design_payload(
         "static_elevation_difference_m": static_elevation_difference_m,
         "upstream_pipe_length_m": upstream_pipe_length_m,
         "upstream_pipe_diameter_m": upstream_pipe_diameter_m,
+    })
+    return payload
+
+
+
+def build_network_pump_payload(base_payload, **values):
+    """Update the example network geometry while preserving pump curves."""
+    if not isinstance(base_payload, dict):
+        raise ValueError("Base network-pump input must be a JSON object.")
+    payload = json.loads(json.dumps(base_payload))
+    network = payload["network_parameters"]
+    nodes = {node["id"]: node for node in network["nodes"]}
+    pipes = {pipe["id"]: pipe for pipe in network["pipes"]}
+    requirements = {item["name"]: item for item in network["sector_pressure_requirements"]}
+    nodes["sector_a"].update({"demand_lph": values["sector_a_demand_lph"], "elevation_m": values["sector_a_elevation_m"]})
+    nodes["sector_b"].update({"demand_lph": values["sector_b_demand_lph"], "elevation_m": values["sector_b_elevation_m"]})
+    for key in ("main", "branch_a", "branch_b"):
+        pipes[key].update({"length_m": values[f"{key}_length_m"], "diameter_m": values[f"{key}_diameter_m"]})
+    requirements["A"]["minimum_pressure_bar"] = values["sector_a_minimum_pressure_bar"]
+    requirements["B"]["minimum_pressure_bar"] = values["sector_b_minimum_pressure_bar"]
+    payload.update({
+        "static_elevation_difference_m": values["static_elevation_difference_m"],
+        "upstream_pipe_length_m": values["upstream_pipe_length_m"],
+        "upstream_pipe_diameter_m": values["upstream_pipe_diameter_m"],
+        "flow_rates_m3_s": list(values["flow_rates_m3_s"]),
     })
     return payload
 
