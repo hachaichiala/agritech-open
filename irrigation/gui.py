@@ -57,6 +57,7 @@ _LABELS = {
         "html": "تحميل تقرير HTML",
         "json": "تحميل النتائج JSON",
         "markdown": "تحميل التقرير Markdown",
+        "report_json": "تحميل التقرير JSON",
         "success": "اكتمل التحليل بنجاح.",
         "error": "تعذر تنفيذ التحليل",
         "example": "إعادة تحميل المثال",
@@ -78,6 +79,7 @@ _LABELS = {
         "html": "Télécharger le rapport HTML",
         "json": "Télécharger les résultats JSON",
         "markdown": "Télécharger le rapport Markdown",
+        "report_json": "Télécharger le rapport JSON",
         "success": "Analyse terminée.",
         "error": "Échec de l’analyse",
         "example": "Recharger l’exemple",
@@ -99,6 +101,7 @@ _LABELS = {
         "html": "Download HTML report",
         "json": "Download JSON results",
         "markdown": "Download Markdown report",
+        "report_json": "Download JSON report",
         "success": "Analysis completed.",
         "error": "Analysis failed",
         "example": "Reload example",
@@ -208,6 +211,12 @@ def main():
                 data=report["html"],
                 file_name=f"agritech-{workflow}-{language}.html",
                 mime="text/html",
+            )
+            st.download_button(
+                labels["report_json"],
+                data=report["json"],
+                file_name=f"agritech-{workflow}-{language}-report.json",
+                mime="application/json",
             )
             st.download_button(
                 labels["markdown"],
