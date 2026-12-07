@@ -1,0 +1,71 @@
+{
+  "pump_data": {
+    "manufacturer": "Example manufacturer",
+    "model": "Irrigation pump",
+    "rated_motor_power_kw": 1.1,
+    "pump_curve": [
+      [
+        0,
+        40
+      ],
+      [
+        0.0005,
+        30
+      ],
+      [
+        0.001,
+        20
+      ]
+    ],
+    "efficiency_curve": [
+      [
+        0,
+        50
+      ],
+      [
+        0.0005,
+        60
+      ],
+      [
+        0.001,
+        55
+      ]
+    ]
+  },
+  "system_curve_parameters": {
+    "flow_rates_m3_s": [
+      0,
+      0.0005,
+      0.001
+    ],
+    "static_elevation_difference_m": 2,
+    "required_sector_inlet_pressure_bar": 2,
+    "upstream_pipe_length_m": 80,
+    "upstream_pipe_diameter_m": 0.05,
+    "hazen_williams_c": 150,
+    "local_loss_coefficient": 2
+  },
+  "pipe_diameters_m": [
+    0.04,
+    0.063
+  ],
+  "pipe_costs_tnd_per_m": [
+    {
+      "diameter_m": 0.04,
+      "cost_tnd_per_m": 4
+    },
+    {
+      "diameter_m": 0.063,
+      "cost_tnd_per_m": 7
+    }
+  ],
+  "electricity_cost_tnd_per_kwh": 0.2,
+  "operating_hours_per_day": 4,
+  "operating_days_per_year": 300,
+  "analysis_period_years": 5,
+  "motor_efficiency_percent": 90,
+  "discount_rate_percent": 5,
+  "minimum_velocity_m_s": 0.1,
+  "maximum_velocity_m_s": 1.5,
+  "allow_unverified_pipe_specifications": true
+}
