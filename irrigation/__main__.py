@@ -1128,6 +1128,10 @@ def main(argv=None):
         default="ar",
         help="Report language: Arabic (ar), French (fr), or English (en).",
     )
+    pipe_report_parser.add_argument(
+        "--html-output",
+        help="Write a standalone, print-friendly HTML report to this path.",
+    )
     complete_plan_report_parser = subparsers.add_parser(
         "complete-plan-report",
         help="Create an Arabic Markdown and JSON technical report from a complete-plan result.",
@@ -1241,7 +1245,7 @@ def main(argv=None):
             indent=2,
             allow_nan=False,
         )
-        if args.command == "complete-plan-report" and args.html_output:
+        if args.command in {"complete-plan-report", "pipe-report"} and args.html_output:
             Path(args.html_output).write_text(result["html"], encoding="utf-8")
         if args.output:
             Path(args.output).write_text(rendered + "\n", encoding="utf-8")
