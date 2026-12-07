@@ -15,6 +15,18 @@ def _number(value, digits=2):
 
 
 
+def _shown(value):
+    if value is None:
+        return "غير متاح"
+    if isinstance(value, bool):
+        return "نعم" if value else "لا"
+    if isinstance(value, (int, float)):
+        return _number(value, 3)
+    if isinstance(value, (dict, list)):
+        return json.dumps(value, ensure_ascii=False, allow_nan=False)
+    return str(value)
+
+
 def _markdown_to_html(markdown):
     """Render the report's limited Markdown vocabulary as semantic HTML."""
     rendered = []
