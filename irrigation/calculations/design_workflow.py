@@ -1383,3 +1383,141 @@ def analyze_salinity_sensitivity(
         ],
     }
 
+
+
+def compare_soil_water_and_salinity_plans(
+    soil_water_plan,
+    salinity_plan,
+    relative_tolerance_percent=10.0,
+):
+    """
+    Reconcile independent soil-water refill and salinity-adjusted daily plans.
+
+    Soil-water refill volume is converted to an average daily indicator by
+    dividing it by the estimated irrigation interval. This is a comparison
+    only: the two source plans retain their original calculations and are
+    never added together.
+    """
+    if not isinstance(soil_water_plan, dict):
+        raise ValueError("Soil-water plan must be a dictionary.")
+    if not isinstance(salinity_plan, dict):
+        raise ValueError("Salinity plan must be a dictionary.")
+    if (
+        not isinstance(relative_tolerance_percent, (int, float))
+        or isinstance(relative_tolerance_percent, bool)
+        or not math.isfinite(relative_tolerance_percent)
+        or relative_tolerance_percent < 0
+        or relative_tolerance_percent >= 100
+    ):
+        raise ValueError("Relative tolerance must be finite and from 0 up to, but not including, 100 percent.")
+
+    soil_sectors = soil_water_plan.get("sectors")
+    salinity_sectors = salinity_plan.get("schedule", {}).get("sectors")
+    if not isinstance(soil_sectors, list) or not soil_sectors:
+        raise ValueError("Soil-water plan must contain a non-empty sectors list.")
+    if not isinstance(salinity_sectors, list) or not salinity_sectors:
+        raise ValueError("Salinity plan schedule must contain a non-empty sectors list.")
+
+    def index_sectors(items, label):
+        indexed = {}
+        for index, item in enumerate(items, start=1):
+            if not isinstance(item, dict):
+                raise ValueError(f"{label} sector {index} must be an object.")
+            name = item.get("name")
+            if not isinstance(name, str) or not name.strip() or name in indexed:
+                raise ValueError(f"{label} sector names must be non-empty and unique.")
+            indexed[name] = item
+        return indexed
+
+    soil_by_name = index_sectors(soil_sectors, "Soil-water")
+    salinity_by_name = index_sectors(salinity_sectors, "Salinity")
+    if set(soil_by_name) != set(salinity_by_name):
+        raise ValueError("Soil-water and salinity plans must contain the same sector names.")
+
+    comparisons = []
+    for name in sorted(soil_by_name):
+        soil = soil_by_name[name]
+        salinity = salinity_by_name[name]
+        try:
+            irrigation = soil["soil_water_trigger"]["irrigation"]
+            refill_volume = float(irrigation["gross_application_volume_l"])
+            interval_days = float(irrigation["estimated_interval_days"])
+            refill_runtime = float(soil["estimated_runtime_hours"])
+            salinity_volume = float(salinity["daily_water_requirement_l"])
+            salinity_runtime = float(salinity["runtime_hours"])
+        except (KeyError, TypeError, ValueError, OverflowError):
+            raise ValueError(
+                f"Sector '{name}' is missing comparable soil-water or salinity plan values."
+            ) from None
+
+        values = (refill_volume, interval_days, refill_runtime, salinity_volume, salinity_runtime)
+        if any(not math.isfinite(value) for value in values):
+            raise ValueError(f"Sector '{name}' comparison values must be finite.")
+        if refill_volume < 0 or refill_runtime < 0 or salinity_volume < 0 or salinity_runtime < 0:
+            raise ValueError(f"Sector '{name}' water volumes and runtimes must be non-negative.")
+        if interval_days <= 0:
+            raise ValueError(f"Sector '{name}' soil-water interval must be positive.")
+
+        soil_daily_average = refill_volume / interval_days
+        soil_daily_runtime_average = refill_runtime / interval_days
+        volume_difference = salinity_volume - soil_daily_average
+        runtime_difference = salinity_runtime - soil_daily_runtime_average
+        if soil_daily_average > 0:
+            volume_difference_percent = volume_difference / soil_daily_average * 100.0
+        else:
+            volume_difference_percent = 0.0 if salinity_volume == 0 else None
+        if soil_daily_runtime_average > 0:
+            runtime_difference_percent = runtime_difference / soil_daily_runtime_average * 100.0
+        else:
+            runtime_difference_percent = 0.0 if salinity_runtime == 0 else None
+
+        if volume_difference_percent is None:
+            status = "not_comparable_zero_soil_water_average"
+        elif volume_difference_percent > relative_tolerance_percent:
+            status = "salinity_daily_demand_higher"
+        elif volume_difference_percent < -relative_tolerance_percent:
+            status = "salinity_daily_demand_lower"
+        else:
+            status = "within_relative_tolerance"
+
+        comparisons.append({
+            "name": name,
+            "soil_water_refill_volume_l": refill_volume,
+            "soil_water_interval_days": interval_days,
+            "soil_water_average_daily_volume_l": soil_daily_average,
+            "soil_water_average_daily_runtime_hours": soil_daily_runtime_average,
+            "salinity_daily_water_requirement_l": salinity_volume,
+            "salinity_daily_runtime_hours": salinity_runtime,
+            "daily_volume_difference_l": volume_difference,
+            "daily_volume_difference_percent": volume_difference_percent,
+            "daily_runtime_difference_hours": runtime_difference,
+            "daily_runtime_difference_percent": runtime_difference_percent,
+            "status": status,
+        })
+
+    return {
+        "method": "independent_soil_water_and_salinity_plan_reconciliation",
+        "relative_tolerance_percent": float(relative_tolerance_percent),
+        "sectors": comparisons,
+        "summary": {
+            "sector_count": len(comparisons),
+            "salinity_daily_demand_higher_count": sum(
+                item["status"] == "salinity_daily_demand_higher" for item in comparisons
+            ),
+            "salinity_daily_demand_lower_count": sum(
+                item["status"] == "salinity_daily_demand_lower" for item in comparisons
+            ),
+            "within_relative_tolerance_count": sum(
+                item["status"] == "within_relative_tolerance" for item in comparisons
+            ),
+            "not_comparable_count": sum(
+                item["status"] == "not_comparable_zero_soil_water_average" for item in comparisons
+            ),
+        },
+        "interpretation": [
+            "Soil-water average daily volume equals gross refill volume divided by its estimated interval.",
+            "The comparison is diagnostic and does not replace either source plan or alter the irrigation calendar.",
+            "Differences reflect distinct model inputs and assumptions, including root-zone storage, crop mix, leaching, and application efficiency.",
+            "Do not add the two plan volumes. Validate crop areas, root depth, wetted fraction, application efficiency, soil moisture, and drainage before changing field runtime.",
+        ],
+    }
