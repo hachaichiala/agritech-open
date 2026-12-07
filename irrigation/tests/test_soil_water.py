@@ -505,12 +505,12 @@ def test_spatial_root_zone_vwc_uses_represented_volume_weights():
         (
             [{"position": "near emitter", "measured_vwc": 0.2, "represented_volume_m3": 0.05}],
             0.1,
-            "cover the effective root-zone volume",
+            "sum to the effective root-zone volume",
         ),
         (
             [{"position": "near emitter", "measured_vwc": 0.2, "represented_volume_m3": 0.11}],
             0.1,
-            "cover the effective root-zone volume",
+            "sum to the effective root-zone volume",
         ),
         (
             [{"position": "near emitter", "measured_vwc": 1.1, "represented_volume_m3": 0.1}],
