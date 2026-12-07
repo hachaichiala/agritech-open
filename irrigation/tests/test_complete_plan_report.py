@@ -1,0 +1,70 @@
+import pytest
+
+from irrigation.calculations.complete_plan_report import build_complete_plan_report
+
+
+def _plan():
+    return {
+        "sector_design": {
+            "sectors": [{
+                "name": "orchard",
+                "analysis": {"design_duty": {
+                    "sector_design_flow_lph": 1200.0,
+                    "sector_design_flow_m3_s": 0.000333,
+                    "operating_flow_m3_s": 0.00033,
+                    "flow_difference_percent": 0.9,
+                    "operating_flow_matches_sector_design": True,
+                    "all_emitters_within_pressure_range": True,
+                }},
+            }],
+        },
+        "soil_water_plan": {"summary": {
+            "fits_available_runtime": True,
+            "total_sequential_runtime_hours": 2.0,
+            "shortest_estimated_irrigation_interval_days": 2.0,
+            "longest_estimated_irrigation_interval_days": 3.0,
+        }},
+        "irrigation_calendar": {"summary": {
+            "total_irrigation_events": 4,
+            "overloaded_days": [],
+            "all_days_fit_available_runtime": True,
+        }},
+        "decision_summary": {
+            "overall_hydraulic_status": "passed",
+            "warnings": [],
+            "water_quality_assessment": {
+                "salinity_restriction": "none",
+                "sar": 1.2,
+                "infiltration_restriction": None,
+            },
+            "depth_resolved_wetted_root_zone_assessment": {
+                "status": "diagnostic_only",
+                "irrigation_decision": "not_assessed",
+                "depth_band_count": 2,
+                "spatial_or_depth_review_required": True,
+            },
+        },
+    }
+
+
+def test_complete_plan_report_summarizes_integrated_sections():
+    report = build_complete_plan_report(_plan())
+    assert report["overall_hydraulic_status"] == "passed"
+    assert report["sector_count"] == 1
+    assert report["sectors"][0]["design_flow_lph"] == 1200.0
+    assert report["water_quality_assessment"]["sar"] == 1.2
+    assert report["depth_resolved_wetted_root_zone_assessment"]["irrigation_decision"] == "not_assessed"
+    assert "تقرير فني متكامل" in report["markdown"]
+    assert "جودة المياه والملوحة" in report["markdown"]
+    assert '"sector_count": 1' in report["json"]
+
+
+@pytest.mark.parametrize("value", [None, [], "invalid"])
+def test_complete_plan_report_rejects_non_object(value):
+    with pytest.raises(ValueError, match="must be a dictionary"):
+        build_complete_plan_report(value)
+
+
+def test_complete_plan_report_requires_integrated_sections():
+    with pytest.raises(ValueError, match="requires sector_design"):
+        build_complete_plan_report({"sector_design": {}})
