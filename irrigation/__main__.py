@@ -1217,7 +1217,7 @@ def main(argv=None):
         if args.command in {"complete-plan-report", "pipe-report"}:
             json_result = {
                 key: value for key, value in result.items()
-                if key not in {"html", "json"}
+                if key != "html"
             }
         rendered = json.dumps(
             json_result,
