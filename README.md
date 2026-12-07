@@ -454,3 +454,10 @@ The pipe-report command supports Arabic, French, and English. Arabic remains the
 agritech-irrigation pipe-report decision.json --language fr --output rapport.json
 agritech-irrigation pipe-report decision.json --language en --output report.json
 ```
+
+
+Pipe diameter reports also support self-contained, print-friendly HTML output. Use `--html-output` with `pipe-report`; the generated page follows the selected report language and text direction.
+
+```bash
+agritech-irrigation pipe-report decision.json --language fr --output rapport.json --html-output rapport.html
+```
