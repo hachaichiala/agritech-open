@@ -45,6 +45,20 @@ _EXAMPLE_DIRECTORY = Path(__file__).resolve().parent.parent / "examples"
 
 _LABELS = {
     "ar": {
+        "design_form_title": "مدخلات تصميم القطاع",
+        "laterals": "عدد الخطوط الجانبية",
+        "emitters_per_lateral": "عدد النقاطات في كل خط",
+        "emitter_flow": "تصريف النقاطة (لتر/ساعة)",
+        "lateral_length": "طول الخط الجانبي (م)",
+        "lateral_diameter": "القطر الداخلي للخط الجانبي (م)",
+        "manifold_length": "طول الموزع (م)",
+        "manifold_diameter": "القطر الداخلي للموزع (م)",
+        "inlet_pressure": "ضغط مدخل القطاع (bar)",
+        "static_elevation": "فرق الارتفاع (م)",
+        "upstream_length": "طول أنبوب التغذية (م)",
+        "upstream_diameter": "قطر أنبوب التغذية الداخلي (م)",
+        "apply_form": "تطبيق المدخلات على JSON",
+        "pump_curve_note": "يستعمل النموذج منحنيات المضخة الموجودة في المثال. استبدلها بمنحنى المصنع قبل اعتماد النتائج.",
         "title": "AgriTech Open | تخطيط الري",
         "intro": "واجهة لتصميم القطاعات الهيدروليكية وتحليل الشبكات والمضخات وإعداد تقارير الري.",
         "language": "لغة التقرير",
@@ -67,6 +81,20 @@ _LABELS = {
         "missing_gui": "ثبّت الواجهة الاختيارية بالأمر: pip install -e '.[gui]'",
     },
     "fr": {
+        "design_form_title": "Paramètres du secteur",
+        "laterals": "Nombre de rampes",
+        "emitters_per_lateral": "Goutteurs par rampe",
+        "emitter_flow": "Débit du goutteur (L/h)",
+        "lateral_length": "Longueur de rampe (m)",
+        "lateral_diameter": "Diamètre intérieur de rampe (m)",
+        "manifold_length": "Longueur du collecteur (m)",
+        "manifold_diameter": "Diamètre intérieur du collecteur (m)",
+        "inlet_pressure": "Pression à l’entrée du secteur (bar)",
+        "static_elevation": "Différence d’altitude (m)",
+        "upstream_length": "Longueur de conduite amont (m)",
+        "upstream_diameter": "Diamètre intérieur amont (m)",
+        "apply_form": "Appliquer au JSON",
+        "pump_curve_note": "Le formulaire conserve la courbe de pompe de l’exemple. Remplacez-la par la courbe fabricant avant validation.",
         "title": "AgriTech Open | Planification de l’irrigation",
         "intro": "Interface de conception des secteurs, d’analyse des réseaux et pompes, et de génération des rapports.",
         "language": "Langue du rapport",
@@ -89,6 +117,20 @@ _LABELS = {
         "missing_gui": "Installez l’interface optionnelle avec : pip install -e '.[gui]'",
     },
     "en": {
+        "design_form_title": "Sector design inputs",
+        "laterals": "Number of laterals",
+        "emitters_per_lateral": "Emitters per lateral",
+        "emitter_flow": "Emitter flow (L/h)",
+        "lateral_length": "Lateral length (m)",
+        "lateral_diameter": "Lateral internal diameter (m)",
+        "manifold_length": "Manifold length (m)",
+        "manifold_diameter": "Manifold internal diameter (m)",
+        "inlet_pressure": "Sector inlet pressure (bar)",
+        "static_elevation": "Static elevation difference (m)",
+        "upstream_length": "Upstream pipe length (m)",
+        "upstream_diameter": "Upstream pipe internal diameter (m)",
+        "apply_form": "Apply inputs to JSON",
+        "pump_curve_note": "The form retains the example pump curve. Replace it with the manufacturer curve before relying on results.",
         "title": "AgriTech Open | Irrigation planning",
         "intro": "Interface for hydraulic sector design, branched-network and pump analysis, and irrigation reporting.",
         "language": "Report language",
@@ -138,6 +180,44 @@ def run_workflow(payload, workflow="complete-plan", language="ar"):
     return {"result": result, "report": report, "workflow": workflow}
 
 
+
+def build_design_payload(
+    base_payload,
+    *,
+    number_of_laterals,
+    emitters_per_lateral,
+    emitter_flow_lph,
+    lateral_length_m,
+    lateral_diameter_m,
+    manifold_length_m,
+    manifold_diameter_m,
+    inlet_pressure_bar,
+    static_elevation_difference_m,
+    upstream_pipe_length_m,
+    upstream_pipe_diameter_m,
+):
+    """Build a design input from form values while preserving pump data."""
+    if not isinstance(base_payload, dict):
+        raise ValueError("Base design input must be a JSON object.")
+    payload = json.loads(json.dumps(base_payload))
+    payload.setdefault("sector_parameters", {}).update({
+        "number_of_laterals": number_of_laterals,
+        "emitters_per_lateral": emitters_per_lateral,
+        "emitter_flow_lph": emitter_flow_lph,
+        "lateral_length_m": lateral_length_m,
+        "lateral_diameter_m": lateral_diameter_m,
+        "manifold_length_m": manifold_length_m,
+        "manifold_diameter_m": manifold_diameter_m,
+        "inlet_pressure_bar": inlet_pressure_bar,
+    })
+    payload.setdefault("upstream_system_parameters", {}).update({
+        "static_elevation_difference_m": static_elevation_difference_m,
+        "upstream_pipe_length_m": upstream_pipe_length_m,
+        "upstream_pipe_diameter_m": upstream_pipe_diameter_m,
+    })
+    return payload
+
+
 def run_complete_plan(payload, language="ar"):
     """Backward-compatible adapter for the integrated complete-plan workflow."""
     return run_workflow(payload, workflow="complete-plan", language=language)
@@ -175,6 +255,46 @@ def main():
         st.session_state.workflow_input_json = json.dumps(
             load_example_payload(workflow), ensure_ascii=False, indent=2
         )
+
+    if workflow == "design":
+        st.subheader(labels["design_form_title"])
+        st.caption(labels["pump_curve_note"])
+        defaults = load_example_payload("design")
+        sector = defaults["sector_parameters"]
+        upstream = defaults["upstream_system_parameters"]
+        with st.form("design_input_form"):
+            c1, c2, c3 = st.columns(3)
+            laterals = c1.number_input(labels["laterals"], min_value=1, value=int(sector["number_of_laterals"]), step=1)
+            emitters = c2.number_input(labels["emitters_per_lateral"], min_value=1, value=int(sector["emitters_per_lateral"]), step=1)
+            emitter_flow = c3.number_input(labels["emitter_flow"], min_value=0.01, value=float(sector["emitter_flow_lph"]), step=0.1)
+            c1, c2, c3 = st.columns(3)
+            lateral_length = c1.number_input(labels["lateral_length"], min_value=0.1, value=float(sector["lateral_length_m"]), step=1.0)
+            lateral_diameter = c2.number_input(labels["lateral_diameter"], min_value=0.001, value=float(sector["lateral_diameter_m"]), format="%.4f")
+            manifold_length = c3.number_input(labels["manifold_length"], min_value=0.1, value=float(sector["manifold_length_m"]), step=1.0)
+            c1, c2, c3 = st.columns(3)
+            manifold_diameter = c1.number_input(labels["manifold_diameter"], min_value=0.001, value=float(sector["manifold_diameter_m"]), format="%.4f")
+            inlet_pressure = c2.number_input(labels["inlet_pressure"], min_value=0.01, value=float(sector["inlet_pressure_bar"]), step=0.1)
+            elevation = c3.number_input(labels["static_elevation"], value=float(upstream["static_elevation_difference_m"]), step=0.5)
+            c1, c2 = st.columns(2)
+            upstream_length = c1.number_input(labels["upstream_length"], min_value=0.1, value=float(upstream["upstream_pipe_length_m"]), step=1.0)
+            upstream_diameter = c2.number_input(labels["upstream_diameter"], min_value=0.001, value=float(upstream["upstream_pipe_diameter_m"]), format="%.4f")
+            apply_form = st.form_submit_button(labels["apply_form"])
+        if apply_form:
+            payload = build_design_payload(
+                defaults,
+                number_of_laterals=int(laterals),
+                emitters_per_lateral=int(emitters),
+                emitter_flow_lph=emitter_flow,
+                lateral_length_m=lateral_length,
+                lateral_diameter_m=lateral_diameter,
+                manifold_length_m=manifold_length,
+                manifold_diameter_m=manifold_diameter,
+                inlet_pressure_bar=inlet_pressure,
+                static_elevation_difference_m=elevation,
+                upstream_pipe_length_m=upstream_length,
+                upstream_pipe_diameter_m=upstream_diameter,
+            )
+            st.session_state.workflow_input_json = json.dumps(payload, ensure_ascii=False, indent=2)
 
     source = st.text_area(
         labels["input"],
