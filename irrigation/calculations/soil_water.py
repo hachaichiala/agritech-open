@@ -466,8 +466,8 @@ def calculate_volume_weighted_root_zone_vwc(
         represented_volume, root_volume, rel_tol=0.0, abs_tol=tolerance
     ):
         raise ValueError(
-            "Sensor represented volumes must cover the effective root-zone volume "
-            "without overlap or gaps, within 1e-6 relative tolerance."
+            "Sensor represented volumes must sum to the effective root-zone volume "
+            "within 1e-6 relative tolerance. Check field geometry separately for gaps or overlap."
         )
 
     return {
