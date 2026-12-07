@@ -1421,3 +1421,26 @@ def test_complete_plan_validates_depth_resolved_wetted_root_zone_parameters(
     }
     with pytest.raises(ValueError, match=message):
         irrigation_cli._run_complete_plan(payload)
+
+
+
+def test_complete_plan_report_cli_returns_markdown_and_json(monkeypatch, capsys):
+    monkeypatch.setattr(
+        irrigation_cli,
+        "build_complete_plan_report",
+        lambda payload: {
+            "title": "Integrated Irrigation Technical Report",
+            "markdown": "# تقرير فني متكامل",
+            "json": '{"sector_count": 1}',
+        },
+    )
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_load_payload",
+        lambda source: {"sector_design": {}, "soil_water_plan": {},
+                        "irrigation_calendar": {}, "decision_summary": {}},
+    )
+    assert irrigation_cli.main(["complete-plan-report", "complete-result.json"]) == 0
+    output = capsys.readouterr().out
+    assert '"markdown": "# تقرير فني متكامل"' in output
+    assert '"json": "{\\\"sector_count\\\": 1}"' in output
