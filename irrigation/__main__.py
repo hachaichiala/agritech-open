@@ -68,8 +68,6 @@ _CLI_CALCULATIONS = {
     "assess_filter_cleaning_effectiveness": calculation_api.assess_filter_cleaning_effectiveness,
     "calculate_filter_backwash_water_demand": calculation_api.calculate_filter_backwash_water_demand,
     "calculate_fertigation_injection_rate": calculation_api.calculate_fertigation_injection_rate,
-    "assess_fertigation_injector_flow": calculation_api.assess_fertigation_injector_flow,
-    "calculate_actual_fertigation_concentration": calculation_api.calculate_actual_fertigation_concentration,
 }
 
 
