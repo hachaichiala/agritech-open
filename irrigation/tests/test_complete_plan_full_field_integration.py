@@ -1,0 +1,151 @@
+import json
+
+from irrigation.gui import load_example_payload, run_workflow
+from irrigation.pages.complete_plan_dashboard import build_complete_plan_dashboard_data
+
+
+def _all_optional_field_inputs():
+    return {
+        "filter_pressure_trend_parameters": {
+            "measurements": [
+                {"date": "2026-01-01", "differential_pressure_bar": 0.10, "flow_m3_h": 5.0},
+                {"date": "2026-01-08", "differential_pressure_bar": 0.20, "flow_m3_h": 5.1},
+                {"date": "2026-01-15", "differential_pressure_bar": 0.30, "flow_m3_h": 5.0},
+            ],
+            "cleaning_threshold_bar": 0.40,
+            "maximum_flow_variation_percent": 5.0,
+        },
+        "filter_cleaning_parameters": {
+            "pre_cleaning_pressure_drop_bar": 0.60,
+            "post_cleaning_pressure_drop_bar": 0.15,
+            "acceptable_post_cleaning_pressure_drop_bar": 0.20,
+        },
+        "filter_backwash_parameters": {
+            "backwash_flow_per_filter_lph": 1800,
+            "backwash_duration_minutes": 5,
+            "number_of_filters": 3,
+            "backwash_mode": "sequential",
+            "cycles_per_day": 2,
+            "available_makeup_flow_lph": 900,
+        },
+        "measured_pump_parameters": {
+            "measured_flow_m3_h": 10,
+            "measured_total_dynamic_head_m": 20,
+            "measured_electrical_input_power_kw": 1.5,
+        },
+        "fertigation_parameters": {
+            "design": {
+                "target_nutrient_mg_l": 100,
+                "irrigation_flow_m3_h": 2,
+                "fertilizer_nutrient_fraction": 0.46,
+                "stock_solution_concentration_kg_l": 0.2,
+                "irrigation_duration_hours": 3,
+            },
+            "injector_calibration": {
+                "measured_stock_volume_l": 2,
+                "measurement_duration_minutes": 30,
+                "nominal_injector_flow_lph": 4,
+                "acceptable_deviation_percent": 10,
+            },
+            "actual_delivery": {
+                "stock_nutrient_concentration_mg_l": 80000,
+                "measured_injector_flow_lph": 3,
+                "irrigation_flow_m3_h": 3,
+                "source_nutrient_concentration_mg_l": 20,
+            },
+        },
+        "metered_irrigation_parameters": {
+            "event": {
+                "target_volume_m3": 20,
+                "meter_start_m3": 100,
+                "meter_end_m3": 120,
+                "duration_minutes": 60,
+                "planned_sector_flow_m3_h": 20,
+                "acceptable_deviation_percent": 10,
+            },
+            "depth": {
+                "irrigated_area_m2": 100,
+                "target_net_depth_mm": 200,
+                "application_efficiency_percent": 80,
+                "acceptable_deviation_percent": 10,
+            },
+        },
+        "field_irrigation_application_parameters": {
+            "irrigated_area_m2": 100,
+            "soil_layers": [
+                {
+                    "depth_m": 0.3,
+                    "moisture_before_m3_m3": 0.20,
+                    "moisture_after_m3_m3": 0.30,
+                },
+                {
+                    "depth_m": 0.4,
+                    "moisture_before_m3_m3": 0.18,
+                    "moisture_after_m3_m3": 0.23,
+                },
+            ],
+        },
+        "water_meter_accuracy_parameters": {
+            "meter_start_reading_m3": 200,
+            "meter_end_reading_m3": 201.02,
+            "reference_volume_m3": 1,
+            "acceptable_error_percent": 2,
+        },
+    }
+
+
+def test_complete_plan_runs_all_field_and_maintenance_assessments_together():
+    payload = load_example_payload("complete-plan")
+    payload.update(_all_optional_field_inputs())
+    output = run_workflow(payload, workflow="complete-plan", language="en")
+
+    expected_result_keys = (
+        "filter_pressure_trend",
+        "filter_cleaning_assessment",
+        "filter_backwash_demand",
+        "measured_pump_performance",
+        "fertigation_design",
+        "fertigation_injector_assessment",
+        "actual_fertigation_assessment",
+        "metered_irrigation_event",
+        "metered_irrigation_depth",
+        "field_irrigation_application",
+        "water_meter_accuracy_assessment",
+    )
+    for key in expected_result_keys:
+        assert output["result"][key] is not None
+        assert output["report"][key] == output["result"][key]
+
+    assert output["result"]["metered_irrigation_event"]["meter"]["measured_event_volume_m3"] == 20
+    assert output["result"]["field_irrigation_application"]["applied_volume_m3"] == 20
+    assert output["result"]["water_meter_accuracy_assessment"]["assessment"]["status"] == "within_tolerance"
+
+    dashboard = build_complete_plan_dashboard_data(output["result"], output["report"])
+    for key in expected_result_keys:
+        assert dashboard[key] == output["report"][key]
+
+    markdown = output["report"]["markdown"]
+    for heading in (
+        "Filter differential-pressure monitoring",
+        "Filter cleaning effectiveness assessment",
+        "Filter backwash water demand",
+        "Fertigation design",
+        "Metered irrigation event volume check",
+        "Root-zone water balance after irrigation",
+        "Water-meter accuracy calibration",
+    ):
+        assert heading in markdown
+
+    json.dumps(output["report"])
+
+
+def test_full_field_integration_report_supports_french_and_arabic():
+    payload = load_example_payload("complete-plan")
+    payload.update(_all_optional_field_inputs())
+    french = run_workflow(payload, workflow="complete-plan", language="fr")
+    arabic = run_workflow(payload, workflow="complete-plan", language="ar")
+
+    assert "Conception de la fertigation" in french["report"]["markdown"]
+    assert "Étalonnage de la précision du compteur d’eau" in french["report"]["markdown"]
+    assert "تصميم التسميد مع مياه الري" in arabic["report"]["markdown"]
+    assert "معايرة دقة عداد المياه" in arabic["report"]["markdown"]
