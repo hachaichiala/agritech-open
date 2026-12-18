@@ -163,6 +163,14 @@ class CompletePlanInput:
             if key in payload and not isinstance(payload[key], dict):
                 raise ValueError(f"complete-plan field '{key}' must be a JSON object.")
 
+        if (
+            payload.get("sensor_based_sector_decisions") is not None
+            and payload.get("soil_moisture_assessments_by_sector") is not None
+        ):
+            raise ValueError(
+                "Provide sensor_based_sector_decisions or soil_moisture_assessments_by_sector, not both."
+            )
+
         for key in (
             "first_irrigation_day_by_sector",
             "sensor_based_sector_decisions",
