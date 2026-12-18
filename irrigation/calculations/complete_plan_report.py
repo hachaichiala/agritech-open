@@ -437,7 +437,7 @@ def build_complete_plan_report(plan_result, language="ar"):
         ]:
             lines.append(f"- {label}: {_shown(value)}")
         if makeup:
-            lines.append(f"- زمن تعويض مياه الغسيل (دقيقة): {_shown(makeup.get(chr(101)+chr(115)+chr(116)+chr(105)+chr(109)+chr(97)+chr(116)+chr(101)+chr(100)+chr(95)+chr(114)+chr(101)+chr(102)+chr(105)+chr(108)+chr(108)+chr(95)+chr(116)+chr(105)+chr(109)+chr(101)+chr(95)+chr(109)+chr(105)+chr(110)+chr(117)+chr(116)+chr(101)+chr(115)))}")
+            lines.append(f"- زمن تعويض مياه الغسيل (دقيقة): {_shown(makeup.get("estimated_refill_time_minutes"))}")
         lines.append("- يجب اعتماد تدفق الغسيل ومدته من بيانات المصنع عند ضغط التشغيل الفعلي.")
     else:
         lines.append("- بيانات الغسيل العكسي: لم تُدخل")
