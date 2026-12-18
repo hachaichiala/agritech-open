@@ -83,6 +83,22 @@ def test_complete_plan_input_rejects_unknown_top_level_fields():
         CompletePlanInput.from_mapping(payload)
 
 
+def test_complete_plan_input_rejects_unknown_emitter_measurement_sector():
+    payload = _payload()
+    payload["emitter_flow_measurements_by_sector"] = {"other": []}
+    with pytest.raises(ValueError, match="emitter_flow_measurements_by_sector"):
+        CompletePlanInput.from_mapping(payload)
+
+
+def test_complete_plan_input_rejects_emitter_measurement_with_missing_fields():
+    payload = _payload()
+    payload["emitter_flow_measurements_by_sector"] = {
+        "trees": [{"collected_volume_ml": 100}]
+    }
+    with pytest.raises(ValueError, match="missing: collection_duration_minutes"):
+        CompletePlanInput.from_mapping(payload)
+
+
 def test_complete_plan_input_rejects_unknown_sensor_decision_sector():
     payload = _payload()
     payload["sensor_based_sector_decisions"] = {"other": "hold"}
