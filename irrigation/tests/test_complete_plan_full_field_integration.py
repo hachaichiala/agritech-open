@@ -6,6 +6,14 @@ from irrigation.pages.complete_plan_dashboard import build_complete_plan_dashboa
 
 def _all_optional_field_inputs():
     return {
+        "emitter_flow_measurements_by_sector": {
+            "trees": [
+                {"collected_volume_ml": 100.0, "collection_duration_minutes": 3.0, "position": "head", "lateral_id": "L1"},
+                {"collected_volume_ml": 100.0, "collection_duration_minutes": 3.0, "position": "middle", "lateral_id": "L1"},
+                {"collected_volume_ml": 150.0, "collection_duration_minutes": 3.0, "position": "tail", "lateral_id": "L1"},
+                {"collected_volume_ml": 150.0, "collection_duration_minutes": 3.0, "position": "tail", "lateral_id": "L2"},
+            ]
+        },
         "filter_pressure_trend_parameters": {
             "measurements": [
                 {"date": "2026-01-01", "differential_pressure_bar": 0.10, "flow_m3_h": 5.0},
@@ -119,10 +127,19 @@ def test_complete_plan_runs_all_field_and_maintenance_assessments_together():
     assert output["result"]["metered_irrigation_event"]["meter"]["measured_event_volume_m3"] == 20
     assert output["result"]["field_irrigation_application"]["applied_volume_m3"] == 20
     assert output["result"]["water_meter_accuracy_assessment"]["assessment"]["status"] == "within_tolerance"
+    measured_emitters = output["result"]["field_emitter_uniformity_by_sector"]["trees"]
+    assert measured_emitters["sample"]["emitter_count"] == 4
+    assert measured_emitters["uniformity"]["low_quarter_discharge_uniformity_percent"] == 80.0
+    reported_uniformity = output["report"]["sectors"][0]["emitter_flow_uniformity"]
+    assert reported_uniformity["field_validation"] == "completed"
+    assert reported_uniformity["field_measurement"]["uniformity"] == measured_emitters["uniformity"]
 
-    dashboard = build_complete_plan_dashboard_data(output["result"], output["report"])
+    dashboard = build_complete_plan_dashboard_data(output["result"], output["report"], language="en")
     for key in expected_result_keys:
         assert dashboard[key] == output["report"][key]
+    evidence_rows = {row["assessment"]: row for row in dashboard["field_validation_summary"]}
+    assert evidence_rows["Emitter discharge uniformity: trees"]["data_status"] == "Available"
+    assert evidence_rows["Emitter discharge uniformity: trees"]["evidence_basis"] == "Field measurements"
 
     markdown = output["report"]["markdown"]
     for heading in (
