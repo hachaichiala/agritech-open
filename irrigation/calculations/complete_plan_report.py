@@ -241,6 +241,8 @@ def build_complete_plan_report(plan_result, language="ar"):
         "fertigation_design": dict(plan_result["fertigation_design"]) if isinstance(plan_result.get("fertigation_design"), dict) else None,
         "fertigation_injector_assessment": dict(plan_result["fertigation_injector_assessment"]) if isinstance(plan_result.get("fertigation_injector_assessment"), dict) else None,
         "actual_fertigation_assessment": dict(plan_result["actual_fertigation_assessment"]) if isinstance(plan_result.get("actual_fertigation_assessment"), dict) else None,
+        "metered_irrigation_event": dict(plan_result["metered_irrigation_event"]) if isinstance(plan_result.get("metered_irrigation_event"), dict) else None,
+        "metered_irrigation_depth": dict(plan_result["metered_irrigation_depth"]) if isinstance(plan_result.get("metered_irrigation_depth"), dict) else None,
         "npsh_analysis": dict(npsh) if npsh else None,
         "drip_wetted_root_zone_assessment": dict(wetting) if wetting else None,
         "depth_resolved_wetted_root_zone_assessment": dict(depth) if depth else None,
@@ -488,6 +490,43 @@ def build_complete_plan_report(plan_result, language="ar"):
     else:
         lines.append("- قياس تركيز التسميد الفعلي: لم يُدخل")
 
+    metered_event = _mapping(report.get("metered_irrigation_event"))
+    metered_depth = _mapping(report.get("metered_irrigation_depth"))
+    lines.extend(["", "## التحقق من حجم حدث الري بالعداد"])
+    if metered_event:
+        meter = _mapping(metered_event.get("meter"))
+        operation = _mapping(metered_event.get("operation"))
+        runtime = _mapping(metered_event.get("runtime_adjustment"))
+        for label, value in [
+            ("حجم الري المقاس (م³)", meter.get("measured_event_volume_m3")),
+            ("الحجم المستهدف (م³)", operation.get("planned_target_volume_m3")),
+            ("انحراف الحجم (%)", operation.get("volume_deviation_percent")),
+            ("التدفق المتوسط المقاس (م³/ساعة)", operation.get("measured_average_flow_m3_h")),
+            ("حالة حدث الري", operation.get("status")),
+            ("زمن التشغيل الكلي المقدر (دقيقة)", runtime.get("estimated_total_runtime_at_measured_flow_minutes")),
+        ]:
+            lines.append(f"- {label}: {_shown(value)}")
+        flow_comparison = _mapping(metered_event.get("flow_comparison"))
+        if flow_comparison:
+            lines.append(f"- فرق التدفق عن التصميم (%): {_shown(flow_comparison.get('flow_difference_percent'))}")
+        lines.append("- تعديل زمن التشغيل تقدير مبني على متوسط التدفق المقاس، وليس تحكماً آلياً.")
+    else:
+        lines.append("- قياسات عداد حدث الري: لم تُدخل")
+    lines.extend(["", "## عمق الري المحسوب من حجم العداد"])
+    if metered_depth:
+        application = _mapping(metered_depth.get("application"))
+        for label, key in [
+            ("عمق الإضافة الإجمالي (ملم)", "gross_applied_depth_mm"),
+            ("عمق الإضافة الصافي التقديري (ملم)", "estimated_net_depth_mm"),
+            ("العمق الصافي المستهدف (ملم)", "target_net_depth_mm"),
+            ("انحراف العمق الصافي (%)", "net_depth_deviation_percent"),
+            ("حالة تطبيق العمق", "status"),
+        ]:
+            lines.append(f"- {label}: {_shown(application.get(key))}")
+        lines.append("- العمق الصافي تقديري ويعتمد على كفاءة التطبيق المدخلة، ولا يمثل قياساً مباشراً لتخزين ماء التربة.")
+    else:
+        lines.append("- تقييم عمق الري: لم يُطلب")
+
     lines.extend(["", "## تفاصيل المضخة ونقطة التشغيل"])
     if report["network_pump_analysis"] is None:
         lines.append("- تحليل الشبكة والمضخة: لم يُطلب")
@@ -636,6 +675,24 @@ def build_complete_plan_report(plan_result, language="ar"):
         "التركيز النهائي (ملغ/لتر)": ("Concentration finale (mg/L)", "Final nutrient concentration (mg/L)"),
         "يعتمد التقييم على قياسات متزامنة لتدفق الحاقن وتدفق الري وتركيز المحلول المخزون.": ("L’évaluation repose sur des mesures simultanées du débit d’injection, du débit d’irrigation et de la concentration de la solution mère.", "The assessment uses simultaneous injector-flow, irrigation-flow, and stock-solution concentration measurements."),
         "قياس تركيز التسميد الفعلي: لم يُدخل": ("Mesure de concentration réelle : non fournie", "Actual fertigation concentration measurement: not supplied"),
+        "التحقق من حجم حدث الري بالعداد": ("Vérification du volume d’irrigation mesuré", "Metered irrigation event volume check"),
+        "حجم الري المقاس (م³)": ("Volume mesuré (m³)", "Measured irrigation volume (m³)"),
+        "الحجم المستهدف (م³)": ("Volume cible (m³)", "Target volume (m³)"),
+        "انحراف الحجم (%)": ("Écart de volume (%)", "Volume deviation (%)"),
+        "التدفق المتوسط المقاس (م³/ساعة)": ("Débit moyen mesuré (m³/h)", "Measured average flow (m³/h)"),
+        "حالة حدث الري": ("État de l’événement", "Irrigation event status"),
+        "زمن التشغيل الكلي المقدر (دقيقة)": ("Durée totale estimée (min)", "Estimated total runtime (min)"),
+        "فرق التدفق عن التصميم (%)": ("Écart de débit par rapport à la conception (%)", "Flow difference from design (%)"),
+        "قياسات عداد حدث الري: لم تُدخل": ("Mesures du compteur : non fournies", "Irrigation meter readings: not supplied"),
+        "تعديل زمن التشغيل تقدير مبني على متوسط التدفق المقاس، وليس تحكماً آلياً.": ("La correction du temps est une estimation fondée sur le débit moyen mesuré, pas une commande automatique.", "Runtime correction is an estimate based on measured average flow, not automatic control."),
+        "عمق الري المحسوب من حجم العداد": ("Profondeur d’irrigation calculée à partir du compteur", "Irrigation depth calculated from metered volume"),
+        "عمق الإضافة الإجمالي (ملم)": ("Lame brute appliquée (mm)", "Gross applied depth (mm)"),
+        "عمق الإضافة الصافي التقديري (ملم)": ("Lame nette estimée (mm)", "Estimated net applied depth (mm)"),
+        "العمق الصافي المستهدف (ملم)": ("Lame nette cible (mm)", "Target net depth (mm)"),
+        "انحراف العمق الصافي (%)": ("Écart de lame nette (%)", "Net depth deviation (%)"),
+        "حالة تطبيق العمق": ("État de la profondeur appliquée", "Applied depth status"),
+        "العمق الصافي تقديري ويعتمد على كفاءة التطبيق المدخلة، ولا يمثل قياساً مباشراً لتخزين ماء التربة.": ("La lame nette est estimée selon l’efficacité saisie et ne mesure pas directement le stockage d’eau dans le sol.", "Net depth is estimated from the supplied application efficiency and does not directly measure soil-water storage."),
+        "تقييم عمق الري: لم يُطلب": ("Évaluation de la profondeur : non demandée", "Irrigation depth assessment: not requested"),
         "قياس أداء المضخة ميدانياً": ("Mesure sur site des performances de la pompe", "Field measurement of pump performance"),
         "التدفق المقاس (م³/ساعة)": ("Débit mesuré (m³/h)", "Measured flow (m³/h)"),
         "الارتفاع الديناميكي الكلي المقاس (م)": ("Hauteur manométrique totale mesurée (m)", "Measured total dynamic head (m)"),
