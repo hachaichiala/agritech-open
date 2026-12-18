@@ -340,3 +340,28 @@ def test_complete_plan_form_omits_unknown_water_quality_ions():
     assert "sodium_meq_l" not in quality
     assert quality["calcium_meq_l"] == 2.0
     assert "magnesium_meq_l" not in quality
+
+
+
+def test_complete_plan_converts_raw_field_samples_and_reports_measured_emitter_uniformity():
+    payload = load_example_payload("complete-plan")
+    payload["emitter_flow_measurements_by_sector"] = {
+        "trees": [
+            {"collected_volume_ml": 100.0, "collection_duration_minutes": 3.0},
+            {"collected_volume_ml": 100.0, "collection_duration_minutes": 3.0},
+            {"collected_volume_ml": 150.0, "collection_duration_minutes": 3.0},
+            {"collected_volume_ml": 150.0, "collection_duration_minutes": 3.0},
+        ]
+    }
+
+    output = run_workflow(payload, workflow="complete-plan", language="ar")
+    measured = output["result"]["field_emitter_uniformity_by_sector"]["trees"]
+    reported = output["report"]["sectors"][0]["emitter_flow_uniformity"]
+
+    assert measured["sample"]["emitter_count"] == 4
+    assert measured["uniformity"]["low_quarter_discharge_uniformity_percent"] == pytest.approx(80.0)
+    assert measured["uniformity"]["flow_coefficient_of_variation_percent"] == pytest.approx(20.0)
+    assert reported["field_validation"] == "completed"
+    assert reported["field_measurement_required"] is False
+    assert reported["field_measurement"]["uniformity"]["low_quarter_discharge_uniformity_percent"] == pytest.approx(80.0)
+    assert "80.00" in output["report"]["markdown"]
