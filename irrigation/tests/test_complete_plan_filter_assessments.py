@@ -74,3 +74,59 @@ def test_complete_plan_validates_filter_assessment_parameter_fields(field, param
     }
     with pytest.raises(ValueError, match=field):
         CompletePlanInput.from_mapping(payload)
+
+
+def _filter_backwash_parameters():
+    return {
+        "backwash_flow_per_filter_lph": 1800,
+        "backwash_duration_minutes": 5,
+        "number_of_filters": 3,
+        "backwash_mode": "sequential",
+        "cycles_per_day": 2,
+        "available_makeup_flow_lph": 900,
+    }
+
+
+def test_complete_plan_integrates_filter_backwash_demand_into_report_and_dashboard():
+    payload = load_example_payload("complete-plan")
+    payload["filter_backwash_parameters"] = _filter_backwash_parameters()
+    output = run_workflow(payload, workflow="complete-plan", language="en")
+
+    demand = output["result"]["filter_backwash_demand"]
+    assert demand["per_filter"]["backwash_water_volume_l"] == pytest.approx(150)
+    assert demand["per_cycle"]["total_backwash_water_volume_l"] == pytest.approx(450)
+    assert demand["per_cycle"]["peak_backwash_flow_lph"] == pytest.approx(1800)
+    assert demand["per_cycle"]["elapsed_backwash_time_minutes"] == pytest.approx(15)
+    assert demand["daily"]["backwash_water_volume_l"] == pytest.approx(900)
+    assert demand["makeup_supply"]["estimated_refill_time_minutes"] == pytest.approx(60)
+    assert output["report"]["filter_backwash_demand"] == demand
+    assert "Filter backwash water demand" in output["report"]["markdown"]
+
+    dashboard = build_complete_plan_dashboard_data(output["result"], output["report"])
+    assert dashboard["filter_backwash_demand"] == demand
+
+
+def test_complete_plan_keeps_filter_backwash_optional_when_not_supplied():
+    output = run_workflow(load_example_payload("complete-plan"), workflow="complete-plan", language="en")
+    assert output["result"]["filter_backwash_demand"] is None
+    assert output["report"]["filter_backwash_demand"] is None
+    dashboard = build_complete_plan_dashboard_data(output["result"], output["report"])
+    assert dashboard["filter_backwash_demand"] is None
+
+
+def test_complete_plan_validates_filter_backwash_parameter_schema():
+    payload = load_example_payload("complete-plan")
+    payload["filter_backwash_parameters"] = {
+        "backwash_flow_per_filter_lph": 1800,
+        "backwash_duration_minutes": 5,
+    }
+    with pytest.raises(ValueError, match="filter_backwash_parameters"):
+        CompletePlanInput.from_mapping(payload)
+
+
+def test_complete_plan_rejects_invalid_filter_backwash_values():
+    payload = load_example_payload("complete-plan")
+    payload["filter_backwash_parameters"] = _filter_backwash_parameters()
+    payload["filter_backwash_parameters"]["number_of_filters"] = 0
+    with pytest.raises(ValueError, match="Number of filters"):
+        run_workflow(payload, workflow="complete-plan", language="en")

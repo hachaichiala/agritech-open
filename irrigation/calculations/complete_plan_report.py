@@ -237,6 +237,7 @@ def build_complete_plan_report(plan_result, language="ar"):
         "measured_pump_performance": dict(plan_result["measured_pump_performance"]) if isinstance(plan_result.get("measured_pump_performance"), dict) else None,
         "filter_pressure_trend": dict(plan_result["filter_pressure_trend"]) if isinstance(plan_result.get("filter_pressure_trend"), dict) else None,
         "filter_cleaning_assessment": dict(plan_result["filter_cleaning_assessment"]) if isinstance(plan_result.get("filter_cleaning_assessment"), dict) else None,
+        "filter_backwash_demand": dict(plan_result["filter_backwash_demand"]) if isinstance(plan_result.get("filter_backwash_demand"), dict) else None,
         "npsh_analysis": dict(npsh) if npsh else None,
         "drip_wetted_root_zone_assessment": dict(wetting) if wetting else None,
         "depth_resolved_wetted_root_zone_assessment": dict(depth) if depth else None,
@@ -419,6 +420,28 @@ def build_complete_plan_report(plan_result, language="ar"):
     else:
         lines.append("- تقييم التنظيف: لم يُدخل")
 
+    backwash = _mapping(report.get("filter_backwash_demand"))
+    lines.extend(["", "## احتياجات مياه الغسيل العكسي للمرشحات"])
+    if backwash:
+        per_filter = _mapping(backwash.get("per_filter"))
+        per_cycle = _mapping(backwash.get("per_cycle"))
+        daily = _mapping(backwash.get("daily"))
+        makeup = _mapping(backwash.get("makeup_supply"))
+        for label, value in [
+            ("حجم الغسيل لكل مرشح (لتر)", per_filter.get("backwash_water_volume_l")),
+            ("حجم الغسيل لكل دورة (لتر)", per_cycle.get("total_backwash_water_volume_l")),
+            ("ذروة تدفق الغسيل (لتر/ساعة)", per_cycle.get("peak_backwash_flow_lph")),
+            ("زمن دورة الغسيل (دقيقة)", per_cycle.get("elapsed_backwash_time_minutes")),
+            ("حجم الغسيل اليومي (لتر)", daily.get("backwash_water_volume_l")),
+            ("حجم الغسيل اليومي (م³)", daily.get("backwash_water_volume_m3")),
+        ]:
+            lines.append(f"- {label}: {_shown(value)}")
+        if makeup:
+            lines.append(f"- زمن تعويض مياه الغسيل (دقيقة): {_shown(makeup.get("estimated_refill_time_minutes"))}")
+        lines.append("- يجب اعتماد تدفق الغسيل ومدته من بيانات المصنع عند ضغط التشغيل الفعلي.")
+    else:
+        lines.append("- بيانات الغسيل العكسي: لم تُدخل")
+
     lines.extend(["", "## تفاصيل المضخة ونقطة التشغيل"])
     if report["network_pump_analysis"] is None:
         lines.append("- تحليل الشبكة والمضخة: لم يُطلب")
@@ -536,6 +559,15 @@ def build_complete_plan_report(plan_result, language="ar"):
         "نسبة الانخفاض (%)": ("Pourcentage de réduction (%)", "Reduction percentage (%)"),
         "حالة التنظيف": ("État du nettoyage", "Cleaning status"),
         "تقييم التنظيف: لم يُدخل": ("Évaluation du nettoyage : non fournie", "Cleaning assessment: not supplied"),
+        "احتياجات مياه الغسيل العكسي للمرشحات": ("Besoins en eau de contre-lavage des filtres", "Filter backwash water demand"),
+        "حجم الغسيل لكل مرشح (لتر)": ("Volume de contre-lavage par filtre (L)", "Backwash volume per filter (L)"),
+        "حجم الغسيل لكل دورة (لتر)": ("Volume de contre-lavage par cycle (L)", "Backwash volume per cycle (L)"),
+        "ذروة تدفق الغسيل (لتر/ساعة)": ("Débit de pointe du contre-lavage (L/h)", "Peak backwash flow (L/h)"),
+        "زمن دورة الغسيل (دقيقة)": ("Durée du cycle de contre-lavage (min)", "Backwash cycle duration (min)"),
+        "حجم الغسيل اليومي (لتر)": ("Volume quotidien de contre-lavage (L)", "Daily backwash volume (L)"),
+        "حجم الغسيل اليومي (م³)": ("Volume quotidien de contre-lavage (m³)", "Daily backwash volume (m³)"),
+        "بيانات الغسيل العكسي: لم تُدخل": ("Données de contre-lavage : non fournies", "Backwash data: not supplied"),
+        "يجب اعتماد تدفق الغسيل ومدته من بيانات المصنع عند ضغط التشغيل الفعلي.": ("Le débit et la durée doivent provenir des données fabricant à la pression réelle de fonctionnement.", "Use manufacturer backwash flow and duration at the actual operating pressure."),
         "التوقع مؤشر صيانة يفترض استمرار الاتجاه المرصود عند تدفق مماثل.": ("La projection est un indicateur de maintenance supposant la poursuite de la tendance à débit comparable.", "The projection is a maintenance indicator assuming the observed trend continues at comparable flow."),
         "يجب قياس الضغط قبل التنظيف وبعده عند تدفق مستقر ومتقارب.": ("Mesurer la pression avant et après nettoyage à débit stable et comparable.", "Measure pressure before and after cleaning at stable, comparable flow."),
         "قياس أداء المضخة ميدانياً": ("Mesure sur site des performances de la pompe", "Field measurement of pump performance"),

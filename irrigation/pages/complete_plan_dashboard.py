@@ -50,6 +50,7 @@ _LABELS = {
         "measured_pump": "أداء المضخة من القياسات الحقلية",
         "filter_trend": "متابعة ضغط المرشح",
         "filter_cleaning": "فعالية تنظيف المرشح",
+        "filter_backwash": "احتياجات مياه الغسيل العكسي",
         "warnings": "التحذيرات والمراجعات",
         "calendar_summary": "ملخص تقويم الري",
         "reconciliation": "مطابقة موازنة التربة والملوحة",
@@ -100,6 +101,7 @@ _LABELS = {
         "measured_pump": "Performance de la pompe mesurée sur site",
         "filter_trend": "Suivi de la pression du filtre",
         "filter_cleaning": "Efficacité du nettoyage du filtre",
+        "filter_backwash": "Besoins en eau de contre-lavage",
         "warnings": "Alertes et vérifications",
         "calendar_summary": "Résumé du calendrier",
         "reconciliation": "Cohérence sol et salinité",
@@ -150,6 +152,7 @@ _LABELS = {
         "measured_pump": "Pump performance from field measurements",
         "filter_trend": "Filter pressure monitoring",
         "filter_cleaning": "Filter cleaning effectiveness",
+        "filter_backwash": "Filter backwash water demand",
         "warnings": "Warnings and review items",
         "calendar_summary": "Irrigation calendar summary",
         "reconciliation": "Soil-water and salinity reconciliation",
@@ -204,6 +207,7 @@ def build_complete_plan_dashboard_data(result, report):
         "measured_pump_performance": report.get("measured_pump_performance"),
         "filter_pressure_trend": report.get("filter_pressure_trend"),
         "filter_cleaning_assessment": report.get("filter_cleaning_assessment"),
+        "filter_backwash_demand": report.get("filter_backwash_demand"),
         "reconciliation": report.get("soil_water_salinity_reconciliation"),
         "wetted_root_zone": report.get("drip_wetted_root_zone_assessment"),
         "depth_resolved": report.get("depth_resolved_wetted_root_zone_assessment"),
@@ -360,6 +364,12 @@ def main():
         st.caption(labels["not_requested"])
     else:
         st.json(data["filter_cleaning_assessment"])
+
+    st.subheader(labels["filter_backwash"])
+    if data["filter_backwash_demand"] is None:
+        st.caption(labels["not_requested"])
+    else:
+        st.json(data["filter_backwash_demand"])
 
     st.subheader(labels["pump"])
     if data["network_pump"] is None:

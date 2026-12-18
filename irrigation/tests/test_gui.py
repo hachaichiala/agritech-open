@@ -425,3 +425,50 @@ def test_complete_plan_form_removes_filter_assessments_when_not_supplied():
     )
     assert "filter_pressure_trend_parameters" not in payload
     assert "filter_cleaning_parameters" not in payload
+
+
+def test_complete_plan_form_passes_filter_backwash_parameters():
+    base = load_example_payload("complete-plan")
+    sector = base["sectors"][0]
+    row = {
+        "name": sector["name"],
+        **sector["sector_parameters"],
+        **base["soil_water_by_sector"][sector["name"]],
+    }
+    backwash = {
+        "backwash_flow_per_filter_lph": 1800,
+        "backwash_duration_minutes": 5,
+        "number_of_filters": 2,
+        "backwash_mode": "sequential",
+        "cycles_per_day": 1,
+    }
+    payload = build_complete_plan_payload(
+        base, sector_rows=[row],
+        available_runtime_hours_per_day=6, planning_horizon_days=7,
+        static_elevation_difference_m=3, upstream_pipe_length_m=30,
+        upstream_pipe_diameter_m=0.04, hazen_williams_c=150,
+        local_loss_coefficient=2, motor_efficiency_percent=80,
+        ecw_ds_m=1.2, et0_mm_day=4, target_yield_percent=90,
+        filter_backwash_parameters=backwash,
+    )
+    assert payload["filter_backwash_parameters"] == backwash
+
+
+def test_complete_plan_form_removes_stale_filter_backwash_parameters():
+    base = load_example_payload("complete-plan")
+    base["filter_backwash_parameters"] = {"stale": True}
+    sector = base["sectors"][0]
+    row = {
+        "name": sector["name"],
+        **sector["sector_parameters"],
+        **base["soil_water_by_sector"][sector["name"]],
+    }
+    payload = build_complete_plan_payload(
+        base, sector_rows=[row],
+        available_runtime_hours_per_day=6, planning_horizon_days=7,
+        static_elevation_difference_m=3, upstream_pipe_length_m=30,
+        upstream_pipe_diameter_m=0.04, hazen_williams_c=150,
+        local_loss_coefficient=2, motor_efficiency_percent=80,
+        ecw_ds_m=1.2, et0_mm_day=4, target_yield_percent=90,
+    )
+    assert "filter_backwash_parameters" not in payload

@@ -34,6 +34,7 @@ _OPTIONAL = {
     "measured_pump_parameters",
     "filter_pressure_trend_parameters",
     "filter_cleaning_parameters",
+    "filter_backwash_parameters",
 }
 
 
@@ -200,6 +201,16 @@ class CompletePlanInput:
                 )
 
         filter_schemas = {
+            "filter_backwash_parameters": {
+                "required": {
+                    "backwash_flow_per_filter_lph",
+                    "backwash_duration_minutes",
+                    "number_of_filters",
+                },
+                "optional": {
+                    "backwash_mode", "cycles_per_day", "available_makeup_flow_lph",
+                },
+            },
             "filter_pressure_trend_parameters": {
                 "required": {"measurements", "cleaning_threshold_bar"},
                 "optional": {"maximum_flow_variation_percent"},
