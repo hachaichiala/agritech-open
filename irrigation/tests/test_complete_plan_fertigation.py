@@ -53,7 +53,7 @@ def test_complete_plan_integrates_fertigation_design_and_field_assessments():
         assert output["report"][key] == expected
     assert "Fertigation design" in output["report"]["markdown"]
     assert "Fertilizer injector calibration" in output["report"]["markdown"]
-    assert "Actual fertigation concentration" in output["report"]["markdown"]
+    assert "Measured nutrient concentration during fertigation" in output["report"]["markdown"]
 
     dashboard = build_complete_plan_dashboard_data(output["result"], output["report"])
     assert dashboard["fertigation_design"] == design
