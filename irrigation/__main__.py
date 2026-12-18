@@ -413,6 +413,8 @@ def _run_complete_plan(payload):
                 "sample_number": index,
                 "collected_volume_ml": measurement["inputs"]["collected_volume_ml"],
                 "collection_duration_minutes": measurement["inputs"]["collection_duration_minutes"],
+                "position": sample["position"],
+                "lateral_id": sample.get("lateral_id"),
                 "measured_flow_lph": flow_lph,
             })
         assessment = calculation_api.assess_emitter_flow_uniformity(
