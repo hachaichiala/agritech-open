@@ -93,9 +93,22 @@ def test_complete_plan_input_rejects_unknown_emitter_measurement_sector():
 def test_complete_plan_input_rejects_emitter_measurement_with_missing_fields():
     payload = _payload()
     payload["emitter_flow_measurements_by_sector"] = {
-        "trees": [{"collected_volume_ml": 100}]
+        "trees": [{"collected_volume_ml": 100, "position": "head"}]
     }
     with pytest.raises(ValueError, match="missing: collection_duration_minutes"):
+        CompletePlanInput.from_mapping(payload)
+
+
+def test_complete_plan_input_requires_head_middle_and_tail_measurement_positions():
+    payload = _payload()
+    payload["emitter_flow_measurements_by_sector"] = {
+        "trees": [
+            {"collected_volume_ml": 100, "collection_duration_minutes": 3, "position": "head"},
+            {"collected_volume_ml": 100, "collection_duration_minutes": 3, "position": "head"},
+            {"collected_volume_ml": 100, "collection_duration_minutes": 3, "position": "tail"},
+        ]
+    }
+    with pytest.raises(ValueError, match="cover head, middle, and tail"):
         CompletePlanInput.from_mapping(payload)
 
 
