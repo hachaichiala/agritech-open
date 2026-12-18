@@ -215,8 +215,9 @@ _LABELS = {
 }
 
 
-def build_complete_plan_dashboard_data(result, report):
+def build_complete_plan_dashboard_data(result, report, language="ar"):
     """Build display-only tables from the engine result and report summary."""
+    labels = _LABELS.get(language, _LABELS["ar"])
     if not isinstance(result, dict) or not isinstance(report, dict):
         raise ValueError("Complete-plan result and report must be objects.")
 
@@ -372,7 +373,7 @@ def main():
         payload = json.loads(source)
         output = run_workflow(payload, workflow="complete-plan", language=language)
         result, report = output["result"], output["report"]
-        data = build_complete_plan_dashboard_data(result, report)
+        data = build_complete_plan_dashboard_data(result, report, language=language)
     except (json.JSONDecodeError, KeyError, OSError, TypeError, ValueError) as exc:
         st.error(f"{labels['error']}: {exc}")
         return
