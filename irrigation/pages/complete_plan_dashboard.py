@@ -56,6 +56,7 @@ _LABELS = {
         "actual_fertigation": "تركيز التسميد الفعلي",
         "metered_event": "التحقق من عداد الري",
         "metered_depth": "عمق الري الفعلي",
+        "field_application": "موازنة ماء التربة بعد الري",
         "warnings": "التحذيرات والمراجعات",
         "calendar_summary": "ملخص تقويم الري",
         "reconciliation": "مطابقة موازنة التربة والملوحة",
@@ -112,6 +113,7 @@ _LABELS = {
         "actual_fertigation": "Concentration réelle de fertigation",
         "metered_event": "Vérification du compteur d’irrigation",
         "metered_depth": "Profondeur d’irrigation appliquée",
+        "field_application": "Bilan hydrique du sol après irrigation",
         "warnings": "Alertes et vérifications",
         "calendar_summary": "Résumé du calendrier",
         "reconciliation": "Cohérence sol et salinité",
@@ -168,6 +170,7 @@ _LABELS = {
         "actual_fertigation": "Actual fertigation concentration",
         "metered_event": "Irrigation meter verification",
         "metered_depth": "Applied irrigation depth",
+        "field_application": "Soil-water balance after irrigation",
         "warnings": "Warnings and review items",
         "calendar_summary": "Irrigation calendar summary",
         "reconciliation": "Soil-water and salinity reconciliation",
@@ -228,6 +231,7 @@ def build_complete_plan_dashboard_data(result, report):
         "actual_fertigation_assessment": report.get("actual_fertigation_assessment"),
         "metered_irrigation_event": report.get("metered_irrigation_event"),
         "metered_irrigation_depth": report.get("metered_irrigation_depth"),
+        "field_irrigation_application": report.get("field_irrigation_application"),
         "reconciliation": report.get("soil_water_salinity_reconciliation"),
         "wetted_root_zone": report.get("drip_wetted_root_zone_assessment"),
         "depth_resolved": report.get("depth_resolved_wetted_root_zone_assessment"),
@@ -404,6 +408,12 @@ def main():
             st.caption(labels["not_requested"])
         else:
             st.json(data[key])
+
+    st.subheader(labels["field_application"])
+    if data["field_irrigation_application"] is None:
+        st.caption(labels["not_requested"])
+    else:
+        st.json(data["field_irrigation_application"])
 
     st.subheader(labels["pump"])
     if data["network_pump"] is None:

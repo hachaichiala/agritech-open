@@ -133,3 +133,19 @@ def test_calculate_cli_exposes_metered_irrigation_depth_assessment():
         },
     })
     assert result["application"]["estimated_net_depth_mm"] == pytest.approx(8)
+
+
+def test_calculate_cli_exposes_field_irrigation_storage_assessment():
+    result = irrigation_cli._run_calculation({
+        "function": "assess_field_irrigation_application",
+        "parameters": {
+            "applied_volume_m3": 20,
+            "irrigated_area_m2": 100,
+            "soil_layers": [{
+                "depth_m": 0.3,
+                "moisture_before_m3_m3": 0.2,
+                "moisture_after_m3_m3": 0.3,
+            }],
+        },
+    })
+    assert result["root_zone_stored_water_depth_mm"] == pytest.approx(30)

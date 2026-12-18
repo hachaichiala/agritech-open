@@ -70,6 +70,7 @@ _CLI_CALCULATIONS = {
     "calculate_fertigation_injection_rate": calculation_api.calculate_fertigation_injection_rate,
     "assess_metered_irrigation_event": calculation_api.assess_metered_irrigation_event,
     "assess_metered_irrigation_depth": calculation_api.assess_metered_irrigation_depth,
+    "assess_field_irrigation_application": calculation_api.assess_field_irrigation_application,
 }
 
 
@@ -854,6 +855,18 @@ def _run_complete_plan(payload):
             decision_summary.setdefault("warnings", []).append(
                 "Branched network or pump operating-point assessment failed."
             )
+    field_irrigation_application = None
+    field_application_parameters = payload.get("field_irrigation_application_parameters")
+    if field_application_parameters is not None:
+        applied_volume = field_application_parameters.get("applied_volume_m3")
+        if applied_volume is None:
+            applied_volume = metered_irrigation_event["meter"]["measured_event_volume_m3"]
+        field_irrigation_application = calculation_api.assess_field_irrigation_application(
+            applied_volume_m3=applied_volume,
+            irrigated_area_m2=field_application_parameters["irrigated_area_m2"],
+            soil_layers=field_application_parameters["soil_layers"],
+        )
+
     return {
         "sector_design": sector_design,
         "soil_water_plan": soil_water_plan,
@@ -870,6 +883,7 @@ def _run_complete_plan(payload):
         "actual_fertigation_assessment": actual_fertigation_assessment,
         "metered_irrigation_event": metered_irrigation_event,
         "metered_irrigation_depth": metered_irrigation_depth,
+        "field_irrigation_application": field_irrigation_application,
         "salinity_plan": salinity_plan,
         "soil_water_salinity_reconciliation": reconciliation if salinity_plan is not None else None,
         "water_quality_assessment": water_quality_assessment,
