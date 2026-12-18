@@ -51,6 +51,9 @@ _LABELS = {
         "filter_trend": "متابعة ضغط المرشح",
         "filter_cleaning": "فعالية تنظيف المرشح",
         "filter_backwash": "احتياجات مياه الغسيل العكسي",
+        "fertigation_design": "تصميم التسميد",
+        "fertigation_injector": "معايرة حاقن السماد",
+        "actual_fertigation": "تركيز التسميد الفعلي",
         "warnings": "التحذيرات والمراجعات",
         "calendar_summary": "ملخص تقويم الري",
         "reconciliation": "مطابقة موازنة التربة والملوحة",
@@ -102,6 +105,9 @@ _LABELS = {
         "filter_trend": "Suivi de la pression du filtre",
         "filter_cleaning": "Efficacité du nettoyage du filtre",
         "filter_backwash": "Besoins en eau de contre-lavage",
+        "fertigation_design": "Conception de la fertigation",
+        "fertigation_injector": "Étalonnage de l’injecteur",
+        "actual_fertigation": "Concentration réelle de fertigation",
         "warnings": "Alertes et vérifications",
         "calendar_summary": "Résumé du calendrier",
         "reconciliation": "Cohérence sol et salinité",
@@ -153,6 +159,9 @@ _LABELS = {
         "filter_trend": "Filter pressure monitoring",
         "filter_cleaning": "Filter cleaning effectiveness",
         "filter_backwash": "Filter backwash water demand",
+        "fertigation_design": "Fertigation design",
+        "fertigation_injector": "Fertilizer injector calibration",
+        "actual_fertigation": "Actual fertigation concentration",
         "warnings": "Warnings and review items",
         "calendar_summary": "Irrigation calendar summary",
         "reconciliation": "Soil-water and salinity reconciliation",
@@ -208,6 +217,9 @@ def build_complete_plan_dashboard_data(result, report):
         "filter_pressure_trend": report.get("filter_pressure_trend"),
         "filter_cleaning_assessment": report.get("filter_cleaning_assessment"),
         "filter_backwash_demand": report.get("filter_backwash_demand"),
+        "fertigation_design": report.get("fertigation_design"),
+        "fertigation_injector_assessment": report.get("fertigation_injector_assessment"),
+        "actual_fertigation_assessment": report.get("actual_fertigation_assessment"),
         "reconciliation": report.get("soil_water_salinity_reconciliation"),
         "wetted_root_zone": report.get("drip_wetted_root_zone_assessment"),
         "depth_resolved": report.get("depth_resolved_wetted_root_zone_assessment"),
@@ -370,6 +382,13 @@ def main():
         st.caption(labels["not_requested"])
     else:
         st.json(data["filter_backwash_demand"])
+
+    for key, label in (("fertigation_design", "fertigation_design"), ("fertigation_injector_assessment", "fertigation_injector"), ("actual_fertigation_assessment", "actual_fertigation")):
+        st.subheader(labels[label])
+        if data[key] is None:
+            st.caption(labels["not_requested"])
+        else:
+            st.json(data[key])
 
     st.subheader(labels["pump"])
     if data["network_pump"] is None:

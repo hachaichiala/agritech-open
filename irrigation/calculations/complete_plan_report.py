@@ -238,6 +238,9 @@ def build_complete_plan_report(plan_result, language="ar"):
         "filter_pressure_trend": dict(plan_result["filter_pressure_trend"]) if isinstance(plan_result.get("filter_pressure_trend"), dict) else None,
         "filter_cleaning_assessment": dict(plan_result["filter_cleaning_assessment"]) if isinstance(plan_result.get("filter_cleaning_assessment"), dict) else None,
         "filter_backwash_demand": dict(plan_result["filter_backwash_demand"]) if isinstance(plan_result.get("filter_backwash_demand"), dict) else None,
+        "fertigation_design": dict(plan_result["fertigation_design"]) if isinstance(plan_result.get("fertigation_design"), dict) else None,
+        "fertigation_injector_assessment": dict(plan_result["fertigation_injector_assessment"]) if isinstance(plan_result.get("fertigation_injector_assessment"), dict) else None,
+        "actual_fertigation_assessment": dict(plan_result["actual_fertigation_assessment"]) if isinstance(plan_result.get("actual_fertigation_assessment"), dict) else None,
         "npsh_analysis": dict(npsh) if npsh else None,
         "drip_wetted_root_zone_assessment": dict(wetting) if wetting else None,
         "depth_resolved_wetted_root_zone_assessment": dict(depth) if depth else None,
@@ -442,6 +445,49 @@ def build_complete_plan_report(plan_result, language="ar"):
     else:
         lines.append("- بيانات الغسيل العكسي: لم تُدخل")
 
+    fertigation_design = _mapping(report.get("fertigation_design"))
+    injector_assessment = _mapping(report.get("fertigation_injector_assessment"))
+    actual_fertigation = _mapping(report.get("actual_fertigation_assessment"))
+    lines.extend(["", "## تصميم التسميد مع مياه الري"])
+    if fertigation_design:
+        rates = _mapping(fertigation_design.get("rates"))
+        totals = _mapping(fertigation_design.get("totals"))
+        for label, value in [
+            ("معدل حقن المحلول المخزون (لتر/ساعة)", rates.get("stock_solution_injection_l_h")),
+            ("كتلة السماد المطلوبة (كغ/ساعة)", rates.get("fertilizer_mass_kg_h")),
+            ("كتلة العنصر الغذائي (كغ/ساعة)", rates.get("nutrient_mass_kg_h")),
+            ("إجمالي حجم المحلول (لتر)", totals.get("stock_solution_volume_l")),
+            ("إجمالي كتلة السماد (كغ)", totals.get("fertilizer_mass_kg")),
+        ]:
+            lines.append(f"- {label}: {_shown(value)}")
+        lines.append("- تركيز العنصر المستهدف هو التركيز المضاف، وليس التركيز الكلي الموجود مسبقاً في ماء المصدر.")
+    else:
+        lines.append("- تصميم جرعة التسميد: لم يُدخل")
+    lines.extend(["", "## معايرة حاقن السماد"])
+    if injector_assessment:
+        assessment = _mapping(injector_assessment.get("assessment"))
+        for label, key in [
+            ("تدفق الحاقن المقاس (لتر/ساعة)", "measured_injector_flow_lph"),
+            ("فرق التدفق عن الاسمي (لتر/ساعة)", "flow_difference_lph"),
+            ("انحراف التدفق (%)", "flow_deviation_percent"),
+            ("حالة المعايرة", "status"),
+        ]:
+            lines.append(f"- {label}: {_shown(assessment.get(key))}")
+    else:
+        lines.append("- قياسات معايرة الحاقن: لم تُدخل")
+    lines.extend(["", "## تركيز السماد المقاس أثناء الحقن"])
+    if actual_fertigation:
+        delivered = _mapping(actual_fertigation.get("delivered_concentration"))
+        for label, key in [
+            ("تركيز العنصر المضاف (ملغ/لتر)", "added_nutrient_concentration_mg_l"),
+            ("تركيز العنصر في ماء المصدر (ملغ/لتر)", "source_nutrient_concentration_mg_l"),
+            ("التركيز النهائي (ملغ/لتر)", "final_nutrient_concentration_mg_l"),
+        ]:
+            lines.append(f"- {label}: {_shown(delivered.get(key))}")
+        lines.append("- يعتمد التقييم على قياسات متزامنة لتدفق الحاقن وتدفق الري وتركيز المحلول المخزون.")
+    else:
+        lines.append("- قياس تركيز التسميد الفعلي: لم يُدخل")
+
     lines.extend(["", "## تفاصيل المضخة ونقطة التشغيل"])
     if report["network_pump_analysis"] is None:
         lines.append("- تحليل الشبكة والمضخة: لم يُطلب")
@@ -570,6 +616,26 @@ def build_complete_plan_report(plan_result, language="ar"):
         "يجب اعتماد تدفق الغسيل ومدته من بيانات المصنع عند ضغط التشغيل الفعلي.": ("Le débit et la durée doivent provenir des données fabricant à la pression réelle de fonctionnement.", "Use manufacturer backwash flow and duration at the actual operating pressure."),
         "التوقع مؤشر صيانة يفترض استمرار الاتجاه المرصود عند تدفق مماثل.": ("La projection est un indicateur de maintenance supposant la poursuite de la tendance à débit comparable.", "The projection is a maintenance indicator assuming the observed trend continues at comparable flow."),
         "يجب قياس الضغط قبل التنظيف وبعده عند تدفق مستقر ومتقارب.": ("Mesurer la pression avant et après nettoyage à débit stable et comparable.", "Measure pressure before and after cleaning at stable, comparable flow."),
+        "تصميم التسميد مع مياه الري": ("Conception de la fertigation", "Fertigation design"),
+        "معدل حقن المحلول المخزون (لتر/ساعة)": ("Débit d’injection de la solution mère (L/h)", "Stock solution injection rate (L/h)"),
+        "كتلة السماد المطلوبة (كغ/ساعة)": ("Masse d’engrais requise (kg/h)", "Required fertilizer mass (kg/h)"),
+        "كتلة العنصر الغذائي (كغ/ساعة)": ("Masse d’élément nutritif (kg/h)", "Nutrient mass (kg/h)"),
+        "إجمالي حجم المحلول (لتر)": ("Volume total de solution (L)", "Total stock solution volume (L)"),
+        "إجمالي كتلة السماد (كغ)": ("Masse totale d’engrais (kg)", "Total fertilizer mass (kg)"),
+        "تركيز العنصر المستهدف هو التركيز المضاف، وليس التركيز الكلي الموجود مسبقاً في ماء المصدر.": ("La cible représente la concentration ajoutée, pas la concentration totale déjà présente dans l’eau source.", "The target is the added concentration, not the total concentration already present in source water."),
+        "تصميم جرعة التسميد: لم يُدخل": ("Conception de la dose : non fournie", "Fertilizer dose design: not supplied"),
+        "معايرة حاقن السماد": ("Étalonnage de l’injecteur d’engrais", "Fertilizer injector calibration"),
+        "تدفق الحاقن المقاس (لتر/ساعة)": ("Débit mesuré de l’injecteur (L/h)", "Measured injector flow (L/h)"),
+        "فرق التدفق عن الاسمي (لتر/ساعة)": ("Écart par rapport au débit nominal (L/h)", "Flow difference from nominal (L/h)"),
+        "انحراف التدفق (%)": ("Écart de débit (%)", "Flow deviation (%)"),
+        "حالة المعايرة": ("État de l’étalonnage", "Calibration status"),
+        "قياسات معايرة الحاقن: لم تُدخل": ("Mesures d’étalonnage : non fournies", "Injector calibration measurements: not supplied"),
+        "تركيز السماد المقاس أثناء الحقن": ("Concentration mesurée pendant la fertigation", "Measured nutrient concentration during fertigation"),
+        "تركيز العنصر المضاف (ملغ/لتر)": ("Concentration nutritive ajoutée (mg/L)", "Added nutrient concentration (mg/L)"),
+        "تركيز العنصر في ماء المصدر (ملغ/لتر)": ("Concentration nutritive dans l’eau source (mg/L)", "Source-water nutrient concentration (mg/L)"),
+        "التركيز النهائي (ملغ/لتر)": ("Concentration finale (mg/L)", "Final nutrient concentration (mg/L)"),
+        "يعتمد التقييم على قياسات متزامنة لتدفق الحاقن وتدفق الري وتركيز المحلول المخزون.": ("L’évaluation repose sur des mesures simultanées du débit d’injection, du débit d’irrigation et de la concentration de la solution mère.", "The assessment uses simultaneous injector-flow, irrigation-flow, and stock-solution concentration measurements."),
+        "قياس تركيز التسميد الفعلي: لم يُدخل": ("Mesure de concentration réelle : non fournie", "Actual fertigation concentration measurement: not supplied"),
         "قياس أداء المضخة ميدانياً": ("Mesure sur site des performances de la pompe", "Field measurement of pump performance"),
         "التدفق المقاس (م³/ساعة)": ("Débit mesuré (m³/h)", "Measured flow (m³/h)"),
         "الارتفاع الديناميكي الكلي المقاس (م)": ("Hauteur manométrique totale mesurée (m)", "Measured total dynamic head (m)"),
