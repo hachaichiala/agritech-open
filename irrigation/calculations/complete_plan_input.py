@@ -35,6 +35,7 @@ _OPTIONAL = {
     "filter_pressure_trend_parameters",
     "filter_cleaning_parameters",
     "filter_backwash_parameters",
+    "fertigation_parameters",
 }
 
 
@@ -224,6 +225,62 @@ class CompletePlanInput:
                 "optional": set(),
             },
         }
+        fertigation_parameters = payload.get("fertigation_parameters")
+        if fertigation_parameters is not None:
+            if not isinstance(fertigation_parameters, dict):
+                raise ValueError("complete-plan field 'fertigation_parameters' must be a JSON object.")
+            fertigation_schemas = {
+                "design": {
+                    "required": {
+                        "target_nutrient_mg_l", "irrigation_flow_m3_h",
+                        "fertilizer_nutrient_fraction",
+                        "stock_solution_concentration_kg_l",
+                        "irrigation_duration_hours",
+                    },
+                    "optional": set(),
+                },
+                "injector_calibration": {
+                    "required": {
+                        "measured_stock_volume_l", "measurement_duration_minutes",
+                        "nominal_injector_flow_lph",
+                    },
+                    "optional": {"acceptable_deviation_percent"},
+                },
+                "actual_delivery": {
+                    "required": {
+                        "stock_nutrient_concentration_mg_l",
+                        "measured_injector_flow_lph", "irrigation_flow_m3_h",
+                    },
+                    "optional": {"source_nutrient_concentration_mg_l"},
+                },
+            }
+            unknown_sections = sorted(set(fertigation_parameters) - set(fertigation_schemas))
+            if unknown_sections:
+                raise ValueError(
+                    "complete-plan field 'fertigation_parameters' contains unknown sections: "
+                    + ", ".join(unknown_sections)
+                )
+            if not fertigation_parameters:
+                raise ValueError("complete-plan field 'fertigation_parameters' must contain at least one assessment.")
+            for section, schema in fertigation_schemas.items():
+                parameters = fertigation_parameters.get(section)
+                if parameters is None:
+                    continue
+                if not isinstance(parameters, dict):
+                    raise ValueError(f"complete-plan fertigation section '{section}' must be a JSON object.")
+                missing_fields = sorted(schema["required"] - set(parameters))
+                unknown_fields = sorted(set(parameters) - schema["required"] - schema["optional"])
+                if missing_fields or unknown_fields:
+                    details = []
+                    if missing_fields:
+                        details.append("missing: " + ", ".join(missing_fields))
+                    if unknown_fields:
+                        details.append("unknown: " + ", ".join(unknown_fields))
+                    raise ValueError(
+                        f"complete-plan fertigation section '{section}' has invalid fields ("
+                        + "; ".join(details) + ")."
+                    )
+
         for field, schema in filter_schemas.items():
             parameters = payload.get(field)
             if parameters is None:
