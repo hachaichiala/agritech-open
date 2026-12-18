@@ -54,6 +54,8 @@ _LABELS = {
         "fertigation_design": "تصميم التسميد",
         "fertigation_injector": "معايرة حاقن السماد",
         "actual_fertigation": "تركيز التسميد الفعلي",
+        "metered_event": "التحقق من عداد الري",
+        "metered_depth": "عمق الري الفعلي",
         "warnings": "التحذيرات والمراجعات",
         "calendar_summary": "ملخص تقويم الري",
         "reconciliation": "مطابقة موازنة التربة والملوحة",
@@ -108,6 +110,8 @@ _LABELS = {
         "fertigation_design": "Conception de la fertigation",
         "fertigation_injector": "Étalonnage de l’injecteur",
         "actual_fertigation": "Concentration réelle de fertigation",
+        "metered_event": "Vérification du compteur d’irrigation",
+        "metered_depth": "Profondeur d’irrigation appliquée",
         "warnings": "Alertes et vérifications",
         "calendar_summary": "Résumé du calendrier",
         "reconciliation": "Cohérence sol et salinité",
@@ -162,6 +166,8 @@ _LABELS = {
         "fertigation_design": "Fertigation design",
         "fertigation_injector": "Fertilizer injector calibration",
         "actual_fertigation": "Actual fertigation concentration",
+        "metered_event": "Irrigation meter verification",
+        "metered_depth": "Applied irrigation depth",
         "warnings": "Warnings and review items",
         "calendar_summary": "Irrigation calendar summary",
         "reconciliation": "Soil-water and salinity reconciliation",
@@ -220,6 +226,8 @@ def build_complete_plan_dashboard_data(result, report):
         "fertigation_design": report.get("fertigation_design"),
         "fertigation_injector_assessment": report.get("fertigation_injector_assessment"),
         "actual_fertigation_assessment": report.get("actual_fertigation_assessment"),
+        "metered_irrigation_event": report.get("metered_irrigation_event"),
+        "metered_irrigation_depth": report.get("metered_irrigation_depth"),
         "reconciliation": report.get("soil_water_salinity_reconciliation"),
         "wetted_root_zone": report.get("drip_wetted_root_zone_assessment"),
         "depth_resolved": report.get("depth_resolved_wetted_root_zone_assessment"),
@@ -384,6 +392,13 @@ def main():
         st.json(data["filter_backwash_demand"])
 
     for key, label in (("fertigation_design", "fertigation_design"), ("fertigation_injector_assessment", "fertigation_injector"), ("actual_fertigation_assessment", "actual_fertigation")):
+        st.subheader(labels[label])
+        if data[key] is None:
+            st.caption(labels["not_requested"])
+        else:
+            st.json(data[key])
+
+    for key, label in (("metered_irrigation_event", "metered_event"), ("metered_irrigation_depth", "metered_depth")):
         st.subheader(labels[label])
         if data[key] is None:
             st.caption(labels["not_requested"])
