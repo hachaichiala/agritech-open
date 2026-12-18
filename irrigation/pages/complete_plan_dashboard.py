@@ -47,6 +47,7 @@ _LABELS = {
         "salinity": "الملوحة والغسيل",
         "water": "جودة مياه الري",
         "pump": "الشبكة والمضخة",
+        "measured_pump": "أداء المضخة من القياسات الحقلية",
         "warnings": "التحذيرات والمراجعات",
         "calendar_summary": "ملخص تقويم الري",
         "reconciliation": "مطابقة موازنة التربة والملوحة",
@@ -94,6 +95,7 @@ _LABELS = {
         "salinity": "Salinité et lessivage",
         "water": "Qualité de l’eau",
         "pump": "Réseau et pompe",
+        "measured_pump": "Performance de la pompe mesurée sur site",
         "warnings": "Alertes et vérifications",
         "calendar_summary": "Résumé du calendrier",
         "reconciliation": "Cohérence sol et salinité",
@@ -141,6 +143,7 @@ _LABELS = {
         "salinity": "Salinity and leaching",
         "water": "Irrigation water quality",
         "pump": "Network and pump",
+        "measured_pump": "Pump performance from field measurements",
         "warnings": "Warnings and review items",
         "calendar_summary": "Irrigation calendar summary",
         "reconciliation": "Soil-water and salinity reconciliation",
@@ -192,6 +195,7 @@ def build_complete_plan_dashboard_data(result, report):
         "salinity": report.get("salinity_assessment"),
         "water_quality": report.get("water_quality_assessment"),
         "network_pump": report.get("network_pump_assessment"),
+        "measured_pump_performance": report.get("measured_pump_performance"),
         "reconciliation": report.get("soil_water_salinity_reconciliation"),
         "wetted_root_zone": report.get("drip_wetted_root_zone_assessment"),
         "depth_resolved": report.get("depth_resolved_wetted_root_zone_assessment"),
@@ -330,6 +334,12 @@ def main():
             st.caption(labels["not_requested"])
         else:
             st.json(assessment)
+
+    st.subheader(labels["measured_pump"])
+    if data["measured_pump_performance"] is None:
+        st.caption(labels["not_requested"])
+    else:
+        st.json(data["measured_pump_performance"])
 
     st.subheader(labels["pump"])
     if data["network_pump"] is None:
