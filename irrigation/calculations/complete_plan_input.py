@@ -31,6 +31,7 @@ _OPTIONAL = {
     "drip_wetted_root_zone_parameters",
     "depth_resolved_wetted_root_zone_parameters",
     "emitter_flow_measurements_by_sector",
+    "measured_pump_parameters",
 }
 
 
@@ -167,6 +168,34 @@ class CompletePlanInput:
                         f"complete-plan field '{key}' contains unknown sectors: "
                         + ", ".join(unknown_sectors)
                     )
+
+        measured_pump_parameters = payload.get("measured_pump_parameters")
+        if measured_pump_parameters is not None:
+            if not isinstance(measured_pump_parameters, dict):
+                raise ValueError(
+                    "complete-plan field 'measured_pump_parameters' must be a JSON object."
+                )
+            required_measured_pump_fields = {
+                "measured_flow_m3_h",
+                "measured_total_dynamic_head_m",
+                "measured_electrical_input_power_kw",
+            }
+            missing_measured_pump_fields = sorted(
+                required_measured_pump_fields - set(measured_pump_parameters)
+            )
+            unknown_measured_pump_fields = sorted(
+                set(measured_pump_parameters) - required_measured_pump_fields
+            )
+            if missing_measured_pump_fields or unknown_measured_pump_fields:
+                details = []
+                if missing_measured_pump_fields:
+                    details.append("missing: " + ", ".join(missing_measured_pump_fields))
+                if unknown_measured_pump_fields:
+                    details.append("unknown: " + ", ".join(unknown_measured_pump_fields))
+                raise ValueError(
+                    "complete-plan field 'measured_pump_parameters' has invalid fields ("
+                    + "; ".join(details) + ")."
+                )
 
         emitter_measurements = payload.get("emitter_flow_measurements_by_sector")
         if emitter_measurements is not None:

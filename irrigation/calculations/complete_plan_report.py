@@ -234,6 +234,7 @@ def build_complete_plan_report(plan_result, language="ar"):
         "network_pump_analysis": dict(network_analysis) if network_analysis else None,
         "pump_operating_point": dict(pump_operating_point) if pump_operating_point else None,
         "pump_power": dict(pump_power) if pump_power else None,
+        "measured_pump_performance": dict(plan_result["measured_pump_performance"]) if isinstance(plan_result.get("measured_pump_performance"), dict) else None,
         "npsh_analysis": dict(npsh) if npsh else None,
         "drip_wetted_root_zone_assessment": dict(wetting) if wetting else None,
         "depth_resolved_wetted_root_zone_assessment": dict(depth) if depth else None,
@@ -366,6 +367,26 @@ def build_complete_plan_report(plan_result, language="ar"):
             f"- الفحوصات الفاشلة: {', '.join(network.get('failed_checks', [])) or 'لا يوجد'}",
         ])
 
+    measured_pump = _mapping(report.get("measured_pump_performance"))
+    lines.extend(["", "## قياس أداء المضخة ميدانياً"])
+    if measured_pump:
+        measured_performance = _mapping(measured_pump.get("performance"))
+        for label, key in [
+            ("التدفق المقاس (م³/ساعة)", "measured_flow_m3_h"),
+            ("الارتفاع الديناميكي الكلي المقاس (م)", "measured_total_dynamic_head_m"),
+            ("القدرة الكهربائية المقاسة (kW)", "measured_electrical_input_power_kw"),
+        ]:
+            lines.append(f"- {label}: {_shown(_mapping(measured_pump.get('measurements')).get(key))}")
+        for label, key in [
+            ("كفاءة الماء إلى السلك (%)", "wire_to_water_efficiency_percent"),
+            ("الطاقة النوعية (kWh/m³)", "specific_energy_consumption_kwh_per_m3"),
+            ("اتساق القياسات الفيزيائي", "physical_consistency_status"),
+        ]:
+            lines.append(f"- {label}: {_shown(measured_performance.get(key))}")
+        lines.append("- هذا تقييم لنقطة التشغيل من قياسات متزامنة، وليس منحنى أداء للمضخة.")
+    else:
+        lines.append("- القياسات الميدانية لأداء المضخة: لم تُدخل")
+
     lines.extend(["", "## تفاصيل المضخة ونقطة التشغيل"])
     if report["network_pump_analysis"] is None:
         lines.append("- تحليل الشبكة والمضخة: لم يُطلب")
@@ -471,6 +492,15 @@ def build_complete_plan_report(plan_result, language="ar"):
         for source in sorted(translations, key=len, reverse=True):
             markdown = markdown.replace(source, translations[source])
     extra_translations = {
+        "قياس أداء المضخة ميدانياً": ("Mesure sur site des performances de la pompe", "Field measurement of pump performance"),
+        "التدفق المقاس (م³/ساعة)": ("Débit mesuré (m³/h)", "Measured flow (m³/h)"),
+        "الارتفاع الديناميكي الكلي المقاس (م)": ("Hauteur manométrique totale mesurée (m)", "Measured total dynamic head (m)"),
+        "القدرة الكهربائية المقاسة (kW)": ("Puissance électrique mesurée (kW)", "Measured electrical input power (kW)"),
+        "كفاءة الماء إلى السلك (%)": ("Rendement global eau-électricité (%)", "Wire-to-water efficiency (%)"),
+        "الطاقة النوعية (kWh/m³)": ("Consommation énergétique spécifique (kWh/m³)", "Specific energy consumption (kWh/m³)"),
+        "اتساق القياسات الفيزيائي": ("Cohérence physique des mesures", "Measurement physical consistency"),
+        "هذا تقييم لنقطة التشغيل من قياسات متزامنة، وليس منحنى أداء للمضخة.": ("Évaluation du point de fonctionnement à partir de mesures simultanées, pas une courbe de pompe.", "Operating-point assessment from simultaneous measurements, not a pump performance curve."),
+        "القياسات الميدانية لأداء المضخة: لم تُدخل": ("Mesures de terrain des performances de la pompe : non fournies", "Pump field measurements: not supplied"),
         "تفاصيل المضخة ونقطة التشغيل": ("Détails de la pompe et du point de fonctionnement", "Pump and operating-point details"),
         "تحليل الشبكة والمضخة: لم يُطلب": ("Analyse du réseau et de la pompe : non demandée", "Network and pump analysis: not requested"),
         "تدفق نقطة التشغيل (لتر/ساعة)": ("Débit au point de fonctionnement (L/h)", "Operating-point flow (L/h)"),

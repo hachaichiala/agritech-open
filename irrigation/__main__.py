@@ -426,6 +426,15 @@ def _run_complete_plan(payload):
         assessment["measurements"] = measured_samples
         field_emitter_uniformity_by_sector[sector_name] = assessment
 
+    measured_pump_performance = None
+    if "measured_pump_parameters" in payload:
+        parameters = payload["measured_pump_parameters"]
+        if not isinstance(parameters, dict):
+            raise ValueError("measured_pump_parameters must be a JSON object.")
+        measured_pump_performance = calculation_api.assess_measured_pump_efficiency(
+            **parameters
+        )
+
     soil_water_plan = plan_irrigation_from_soil_water(
         sector_design=sector_design,
         soil_water_by_sector=payload["soil_water_by_sector"],
@@ -804,6 +813,7 @@ def _run_complete_plan(payload):
         "decision_summary": decision_summary,
         "network_pump_analysis": network_pump_analysis,
         "field_emitter_uniformity_by_sector": field_emitter_uniformity_by_sector,
+        "measured_pump_performance": measured_pump_performance,
         "salinity_plan": salinity_plan,
         "soil_water_salinity_reconciliation": reconciliation if salinity_plan is not None else None,
         "water_quality_assessment": water_quality_assessment,
