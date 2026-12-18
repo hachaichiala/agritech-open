@@ -67,6 +67,9 @@ _CLI_CALCULATIONS = {
     "analyze_filter_pressure_drop_trend": calculation_api.analyze_filter_pressure_drop_trend,
     "assess_filter_cleaning_effectiveness": calculation_api.assess_filter_cleaning_effectiveness,
     "calculate_filter_backwash_water_demand": calculation_api.calculate_filter_backwash_water_demand,
+    "calculate_fertigation_injection_rate": calculation_api.calculate_fertigation_injection_rate,
+    "assess_fertigation_injector_flow": calculation_api.assess_fertigation_injector_flow,
+    "calculate_actual_fertigation_concentration": calculation_api.calculate_actual_fertigation_concentration,
 }
 
 
@@ -451,6 +454,22 @@ def _run_complete_plan(payload):
         filter_backwash_demand = calculation_api.calculate_filter_backwash_water_demand(
             **payload["filter_backwash_parameters"]
         )
+    fertigation_parameters = payload.get("fertigation_parameters", {})
+    fertigation_design = None
+    if "design" in fertigation_parameters:
+        fertigation_design = calculation_api.calculate_fertigation_injection_rate(
+            **fertigation_parameters["design"]
+        )
+    fertigation_injector_assessment = None
+    if "injector_calibration" in fertigation_parameters:
+        fertigation_injector_assessment = calculation_api.assess_fertigation_injector_flow(
+            **fertigation_parameters["injector_calibration"]
+        )
+    actual_fertigation_assessment = None
+    if "actual_delivery" in fertigation_parameters:
+        actual_fertigation_assessment = calculation_api.calculate_actual_fertigation_concentration(
+            **fertigation_parameters["actual_delivery"]
+        )
 
     soil_water_plan = plan_irrigation_from_soil_water(
         sector_design=sector_design,
@@ -834,6 +853,9 @@ def _run_complete_plan(payload):
         "filter_pressure_trend": filter_pressure_trend,
         "filter_cleaning_assessment": filter_cleaning_assessment,
         "filter_backwash_demand": filter_backwash_demand,
+        "fertigation_design": fertigation_design,
+        "fertigation_injector_assessment": fertigation_injector_assessment,
+        "actual_fertigation_assessment": actual_fertigation_assessment,
         "salinity_plan": salinity_plan,
         "soil_water_salinity_reconciliation": reconciliation if salinity_plan is not None else None,
         "water_quality_assessment": water_quality_assessment,
