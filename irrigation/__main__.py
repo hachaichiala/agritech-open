@@ -398,6 +398,29 @@ def _run_complete_plan(payload):
         key: value for key, value in payload.items() if key in design_keys
     }
     sector_design = _run_sector_design(design_payload)
+    field_emitter_uniformity_by_sector = {}
+    for sector_name, samples in payload.get("emitter_flow_measurements_by_sector", {}).items():
+        measured_flows_lph = []
+        measured_samples = []
+        for index, sample in enumerate(samples, start=1):
+            measurement = calculation_api.calculate_emitter_flow_from_collected_volume(
+                collected_volume_ml=sample["collected_volume_ml"],
+                collection_duration_minutes=sample["collection_duration_minutes"],
+            )
+            flow_lph = measurement["measurement"]["calculated_emitter_flow_lph"]
+            measured_flows_lph.append(flow_lph)
+            measured_samples.append({
+                "sample_number": index,
+                "collected_volume_ml": measurement["inputs"]["collected_volume_ml"],
+                "collection_duration_minutes": measurement["inputs"]["collection_duration_minutes"],
+                "measured_flow_lph": flow_lph,
+            })
+        assessment = calculation_api.assess_emitter_flow_uniformity(
+            measured_flows_lph
+        )
+        assessment["measurements"] = measured_samples
+        field_emitter_uniformity_by_sector[sector_name] = assessment
+
     soil_water_plan = plan_irrigation_from_soil_water(
         sector_design=sector_design,
         soil_water_by_sector=payload["soil_water_by_sector"],
@@ -775,6 +798,7 @@ def _run_complete_plan(payload):
         "irrigation_calendar": irrigation_calendar,
         "decision_summary": decision_summary,
         "network_pump_analysis": network_pump_analysis,
+        "field_emitter_uniformity_by_sector": field_emitter_uniformity_by_sector,
         "salinity_plan": salinity_plan,
         "soil_water_salinity_reconciliation": reconciliation if salinity_plan is not None else None,
         "water_quality_assessment": water_quality_assessment,
