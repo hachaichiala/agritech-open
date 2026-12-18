@@ -235,6 +235,8 @@ def build_complete_plan_report(plan_result, language="ar"):
         "pump_operating_point": dict(pump_operating_point) if pump_operating_point else None,
         "pump_power": dict(pump_power) if pump_power else None,
         "measured_pump_performance": dict(plan_result["measured_pump_performance"]) if isinstance(plan_result.get("measured_pump_performance"), dict) else None,
+        "filter_pressure_trend": dict(plan_result["filter_pressure_trend"]) if isinstance(plan_result.get("filter_pressure_trend"), dict) else None,
+        "filter_cleaning_assessment": dict(plan_result["filter_cleaning_assessment"]) if isinstance(plan_result.get("filter_cleaning_assessment"), dict) else None,
         "npsh_analysis": dict(npsh) if npsh else None,
         "drip_wetted_root_zone_assessment": dict(wetting) if wetting else None,
         "depth_resolved_wetted_root_zone_assessment": dict(depth) if depth else None,
@@ -387,6 +389,36 @@ def build_complete_plan_report(plan_result, language="ar"):
     else:
         lines.append("- القياسات الميدانية لأداء المضخة: لم تُدخل")
 
+    filter_trend = _mapping(report.get("filter_pressure_trend"))
+    lines.extend(["", "## متابعة فرق ضغط المرشح"])
+    if filter_trend:
+        trend = _mapping(filter_trend.get("trend"))
+        for label, key in [
+            ("آخر فرق ضغط (bar)", "latest_differential_pressure_bar"),
+            ("عتبة التنظيف (bar)", "cleaning_threshold_bar"),
+            ("ميل تغير الضغط (bar/30 يوم)", "slope_bar_per_30_days"),
+            ("الأيام المتوقعة لبلوغ العتبة", "projected_days_to_cleaning_threshold"),
+            ("حالة الاتجاه", "status"),
+        ]:
+            lines.append(f"- {label}: {_shown(trend.get(key))}")
+        lines.append("- التوقع مؤشر صيانة يفترض استمرار الاتجاه المرصود عند تدفق مماثل.")
+    else:
+        lines.append("- سجل فرق ضغط المرشح: لم يُدخل")
+
+    filter_cleaning = _mapping(report.get("filter_cleaning_assessment"))
+    lines.extend(["", "## تقييم فعالية تنظيف المرشح"])
+    if filter_cleaning:
+        cleaning = _mapping(filter_cleaning.get("assessment"))
+        for label, key in [
+            ("انخفاض فرق الضغط (bar)", "pressure_drop_reduction_bar"),
+            ("نسبة الانخفاض (%)", "pressure_drop_reduction_percent"),
+            ("حالة التنظيف", "cleaning_status"),
+        ]:
+            lines.append(f"- {label}: {_shown(cleaning.get(key))}")
+        lines.append("- يجب قياس الضغط قبل التنظيف وبعده عند تدفق مستقر ومتقارب.")
+    else:
+        lines.append("- تقييم التنظيف: لم يُدخل")
+
     lines.extend(["", "## تفاصيل المضخة ونقطة التشغيل"])
     if report["network_pump_analysis"] is None:
         lines.append("- تحليل الشبكة والمضخة: لم يُطلب")
@@ -492,6 +524,20 @@ def build_complete_plan_report(plan_result, language="ar"):
         for source in sorted(translations, key=len, reverse=True):
             markdown = markdown.replace(source, translations[source])
     extra_translations = {
+        "متابعة فرق ضغط المرشح": ("Suivi de la perte de charge du filtre", "Filter differential-pressure monitoring"),
+        "آخر فرق ضغط (bar)": ("Dernière perte de charge (bar)", "Latest differential pressure (bar)"),
+        "عتبة التنظيف (bar)": ("Seuil de nettoyage (bar)", "Cleaning threshold (bar)"),
+        "ميل تغير الضغط (bar/30 يوم)": ("Pente de pression (bar/30 jours)", "Pressure trend slope (bar/30 days)"),
+        "الأيام المتوقعة لبلوغ العتبة": ("Jours estimés avant le seuil", "Estimated days to threshold"),
+        "حالة الاتجاه": ("État de la tendance", "Trend status"),
+        "سجل فرق ضغط المرشح: لم يُدخل": ("Historique de pression du filtre : non fourni", "Filter pressure history: not supplied"),
+        "تقييم فعالية تنظيف المرشح": ("Évaluation de l’efficacité du nettoyage du filtre", "Filter cleaning effectiveness assessment"),
+        "انخفاض فرق الضغط (bar)": ("Réduction de la perte de charge (bar)", "Pressure-drop reduction (bar)"),
+        "نسبة الانخفاض (%)": ("Pourcentage de réduction (%)", "Reduction percentage (%)"),
+        "حالة التنظيف": ("État du nettoyage", "Cleaning status"),
+        "تقييم التنظيف: لم يُدخل": ("Évaluation du nettoyage : non fournie", "Cleaning assessment: not supplied"),
+        "التوقع مؤشر صيانة يفترض استمرار الاتجاه المرصود عند تدفق مماثل.": ("La projection est un indicateur de maintenance supposant la poursuite de la tendance à débit comparable.", "The projection is a maintenance indicator assuming the observed trend continues at comparable flow."),
+        "يجب قياس الضغط قبل التنظيف وبعده عند تدفق مستقر ومتقارب.": ("Mesurer la pression avant et après nettoyage à débit stable et comparable.", "Measure pressure before and after cleaning at stable, comparable flow."),
         "قياس أداء المضخة ميدانياً": ("Mesure sur site des performances de la pompe", "Field measurement of pump performance"),
         "التدفق المقاس (م³/ساعة)": ("Débit mesuré (m³/h)", "Measured flow (m³/h)"),
         "الارتفاع الديناميكي الكلي المقاس (م)": ("Hauteur manométrique totale mesurée (m)", "Measured total dynamic head (m)"),

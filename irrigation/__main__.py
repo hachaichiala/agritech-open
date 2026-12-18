@@ -435,6 +435,17 @@ def _run_complete_plan(payload):
             **parameters
         )
 
+    filter_pressure_trend = None
+    if "filter_pressure_trend_parameters" in payload:
+        filter_pressure_trend = calculation_api.analyze_filter_pressure_drop_trend(
+            **payload["filter_pressure_trend_parameters"]
+        )
+    filter_cleaning_assessment = None
+    if "filter_cleaning_parameters" in payload:
+        filter_cleaning_assessment = calculation_api.assess_filter_cleaning_effectiveness(
+            **payload["filter_cleaning_parameters"]
+        )
+
     soil_water_plan = plan_irrigation_from_soil_water(
         sector_design=sector_design,
         soil_water_by_sector=payload["soil_water_by_sector"],
@@ -814,6 +825,8 @@ def _run_complete_plan(payload):
         "network_pump_analysis": network_pump_analysis,
         "field_emitter_uniformity_by_sector": field_emitter_uniformity_by_sector,
         "measured_pump_performance": measured_pump_performance,
+        "filter_pressure_trend": filter_pressure_trend,
+        "filter_cleaning_assessment": filter_cleaning_assessment,
         "salinity_plan": salinity_plan,
         "soil_water_salinity_reconciliation": reconciliation if salinity_plan is not None else None,
         "water_quality_assessment": water_quality_assessment,

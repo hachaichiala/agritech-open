@@ -32,6 +32,8 @@ _OPTIONAL = {
     "depth_resolved_wetted_root_zone_parameters",
     "emitter_flow_measurements_by_sector",
     "measured_pump_parameters",
+    "filter_pressure_trend_parameters",
+    "filter_cleaning_parameters",
 }
 
 
@@ -195,6 +197,38 @@ class CompletePlanInput:
                 raise ValueError(
                     "complete-plan field 'measured_pump_parameters' has invalid fields ("
                     + "; ".join(details) + ")."
+                )
+
+        filter_schemas = {
+            "filter_pressure_trend_parameters": {
+                "required": {"measurements", "cleaning_threshold_bar"},
+                "optional": {"maximum_flow_variation_percent"},
+            },
+            "filter_cleaning_parameters": {
+                "required": {
+                    "pre_cleaning_pressure_drop_bar",
+                    "post_cleaning_pressure_drop_bar",
+                    "acceptable_post_cleaning_pressure_drop_bar",
+                },
+                "optional": set(),
+            },
+        }
+        for field, schema in filter_schemas.items():
+            parameters = payload.get(field)
+            if parameters is None:
+                continue
+            if not isinstance(parameters, dict):
+                raise ValueError(f"complete-plan field '{field}' must be a JSON object.")
+            missing_fields = sorted(schema["required"] - set(parameters))
+            unknown_fields = sorted(set(parameters) - schema["required"] - schema["optional"])
+            if missing_fields or unknown_fields:
+                details = []
+                if missing_fields:
+                    details.append("missing: " + ", ".join(missing_fields))
+                if unknown_fields:
+                    details.append("unknown: " + ", ".join(unknown_fields))
+                raise ValueError(
+                    f"complete-plan field '{field}' has invalid fields (" + "; ".join(details) + ")."
                 )
 
         emitter_measurements = payload.get("emitter_flow_measurements_by_sector")
