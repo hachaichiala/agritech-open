@@ -263,9 +263,9 @@ class CompletePlanInput:
             if not fertigation_parameters:
                 raise ValueError("complete-plan field 'fertigation_parameters' must contain at least one assessment.")
             for section, schema in fertigation_schemas.items():
-                parameters = fertigation_parameters.get(section)
-                if parameters is None:
+                if section not in fertigation_parameters:
                     continue
+                parameters = fertigation_parameters[section]
                 if not isinstance(parameters, dict):
                     raise ValueError(f"complete-plan fertigation section '{section}' must be a JSON object.")
                 missing_fields = sorted(schema["required"] - set(parameters))
