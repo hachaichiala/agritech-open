@@ -225,11 +225,49 @@ def test_complete_plan_dashboard_builds_field_validation_summary_with_evidence_b
     english = build_complete_plan_dashboard_data({}, report, language="en")
 
     rows = arabic["field_validation_summary"]
-    assert len(rows) == 11
-    assert rows[0]["data_status"] == "متوفر"
-    assert rows[0]["evidence_basis"] == "قياسات ميدانية"
-    assert rows[1]["data_status"] == "لم تُدخل بيانات"
-    assert rows[3]["evidence_basis"] == "حساب من المدخلات"
-    assert rows[6]["evidence_basis"] == "نتيجة مشتقة من قياسات"
+    by_name = {row["assessment"]: row for row in rows}
+    assert len(rows) == 18
+    assert by_name["أداء المضخة من القياسات الحقلية"]["data_status"] == "متوفر"
+    assert by_name["أداء المضخة من القياسات الحقلية"]["evidence_basis"] == "قياسات ميدانية"
+    assert by_name["متابعة ضغط المرشح"]["data_status"] == "لم تُدخل بيانات"
+    assert by_name["احتياجات مياه الغسيل العكسي"]["evidence_basis"] == "حساب من المدخلات"
+    assert by_name["تركيز التسميد الفعلي"]["evidence_basis"] == "نتيجة مشتقة من قياسات"
+    assert by_name["تقييم جودة المياه"]["data_status"] == "لم تُدخل بيانات"
+    assert by_name["تشخيص منطقة الجذور المبتلة"]["evidence_basis"] == "تشخيص وصفي"
     assert french["field_validation_summary"][0]["data_status"] == "Disponible"
     assert english["field_validation_summary"][0]["assessment"] == "Pump performance from field measurements"
+
+
+def test_complete_plan_validation_summary_distinguishes_field_and_hydraulic_emitter_evidence():
+    report = {
+        "sectors": [
+            {
+                "name": "orchard",
+                "emitter_flow_uniformity": {
+                    "status": "modeled",
+                    "field_measurement": None,
+                },
+            },
+            {
+                "name": "vegetables",
+                "emitter_flow_uniformity": {
+                    "status": "not_estimated",
+                    "field_measurement_required": True,
+                },
+            },
+            {
+                "name": "greenhouse",
+                "emitter_flow_uniformity": {
+                    "status": "modeled",
+                    "field_measurement": {
+                        "uniformity": {"low_quarter_discharge_uniformity_percent": 90.0}
+                    },
+                },
+            },
+        ]
+    }
+    rows = build_complete_plan_dashboard_data({}, report, language="en")["field_validation_summary"]
+    by_name = {row["assessment"]: row for row in rows}
+    assert by_name["Emitter discharge uniformity: orchard"]["evidence_basis"] == "Hydraulic model estimate"
+    assert by_name["Emitter discharge uniformity: vegetables"]["data_status"] == "Not estimated"
+    assert by_name["Emitter discharge uniformity: greenhouse"]["evidence_basis"] == "Field measurements"
