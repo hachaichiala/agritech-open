@@ -948,15 +948,16 @@ python -m irrigation salinity-plan examples/salinity_aware_irrigation_plan.json 
 الاختلاف في التصريف.
 
 
-## Field performance and filter maintenance calculations
 
-The generic JSON calculation command exposes three existing field-assessment functions without duplicating their formulas:
+## تقييم أداء المضخة وصيانة المرشحات من القياسات الحقلية
 
-- `assess_measured_pump_efficiency`: requires measured flow in m³/h, measured total dynamic head in metres, and measured electrical input power in kW. The result reports wire-to-water efficiency and specific energy consumption. Take all readings under the same stable operating condition. Efficiency above 100% flags inconsistent measurements or system boundaries.
-- `analyze_filter_pressure_drop_trend`: requires at least three unique ISO-dated readings with differential pressure in bar and flow in m³/h, plus the manufacturer's cleaning threshold. Readings must have comparable flow within the configured variation. The projected cleaning date is a maintenance indicator, not a replacement for the manufacturer's limit.
-- `assess_filter_cleaning_effectiveness`: compares differential pressure before and after cleaning at comparable flow, using a user-supplied acceptable clean-filter threshold.
+يتيح أمر الحساب العام تشغيل ثلاث دوال موجودة دون تكرار معادلاتها:
 
-Example input for pump field performance:
+- `assess_measured_pump_efficiency`: يستقبل التدفق المقاس بالمتر المكعب في الساعة، والارتفاع الديناميكي الكلي المقاس بالمتر، والقدرة الكهربائية الداخلة المقاسة بالكيلوواط. يعرض كفاءة الماء إلى السلك والطاقة النوعية. يجب أخذ القياسات الثلاث في حالة تشغيل مستقرة ومتزامنة. تجاوز الكفاءة 100% يدل على تعارض في القياسات أو حدود النظام.
+- `analyze_filter_pressure_drop_trend`: يستقبل ثلاث قراءات مؤرخة على الأقل، بتواريخ ISO فريدة، وفرق الضغط بالبار والتدفق بالمتر المكعب في الساعة، إضافة إلى عتبة التنظيف من الشركة المصنعة. يجب أن تكون التدفقات متقاربة ضمن نسبة التفاوت المحددة. توقع موعد بلوغ العتبة مؤشر للصيانة وليس بديلاً عن حدود المصنع.
+- `assess_filter_cleaning_effectiveness`: يقارن فرق الضغط قبل التنظيف وبعده عند تدفق متقارب، باستخدام حد الضغط المقبول للمرشح النظيف.
+
+مثال لقياس أداء المضخة:
 
 ```json
 {
@@ -969,7 +970,7 @@ Example input for pump field performance:
 }
 ```
 
-Run any of these calculations with:
+شغّل أي دالة من خلال:
 
 ```bash
 python -m irrigation calculate field_measurement.json

@@ -49,3 +49,22 @@ def test_calculate_cli_exposes_filter_cleaning_effectiveness():
 def test_calculate_cli_rejects_unknown_function_name():
     with pytest.raises(ValueError, match="Unsupported calculation function"):
         irrigation_cli._run_calculation({"function": "unknown", "parameters": {}})
+
+
+def test_calculate_cli_main_executes_field_pump_assessment(monkeypatch, capsys):
+    monkeypatch.setattr(
+        irrigation_cli,
+        "_load_payload",
+        lambda source: {
+            "function": "assess_measured_pump_efficiency",
+            "parameters": {
+                "measured_flow_m3_h": 10.0,
+                "measured_total_dynamic_head_m": 20.0,
+                "measured_electrical_input_power_kw": 1.5,
+            },
+        },
+    )
+    assert irrigation_cli.main(["calculate", "field_measurement.json"]) == 0
+    output = capsys.readouterr().out
+    assert '"wire_to_water_efficiency_percent"' in output
+    assert '"specific_energy_consumption_kwh_per_m3": 0.15' in output
