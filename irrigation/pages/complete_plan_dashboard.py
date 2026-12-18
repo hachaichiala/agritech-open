@@ -67,6 +67,17 @@ _LABELS = {
         "field_measurement": "قياسات ميدانية",
         "derived_measurement": "نتيجة مشتقة من قياسات",
         "calculated_inputs": "حساب من المدخلات",
+        "hydraulic_model": "تقدير هيدروليكي",
+        "diagnostic": "تشخيص وصفي",
+        "not_estimated": "غير مقدّر",
+        "sector_uniformity": "انتظام تصريف النقاطات",
+        "soil_water_plan": "خطة مياه التربة",
+        "water_quality_assessment": "تقييم جودة المياه",
+        "salinity_assessment": "تقييم الملوحة والغسيل",
+        "network_pump_assessment": "تقييم الشبكة والمضخة",
+        "soil_salinity_reconciliation": "مطابقة موازنة التربة والملوحة",
+        "wetted_root_zone": "تشخيص منطقة الجذور المبتلة",
+        "depth_diagnostic": "التشخيص حسب عمق التربة",
         "warnings": "التحذيرات والمراجعات",
         "calendar_summary": "ملخص تقويم الري",
         "reconciliation": "مطابقة موازنة التربة والملوحة",
@@ -134,6 +145,17 @@ _LABELS = {
         "field_measurement": "Mesures de terrain",
         "derived_measurement": "Résultat dérivé de mesures",
         "calculated_inputs": "Calcul à partir des données saisies",
+        "hydraulic_model": "Estimation hydraulique",
+        "diagnostic": "Diagnostic descriptif",
+        "not_estimated": "Non estimé",
+        "sector_uniformity": "Uniformité du débit des goutteurs",
+        "soil_water_plan": "Plan hydrique du sol",
+        "water_quality_assessment": "Évaluation de la qualité de l’eau",
+        "salinity_assessment": "Évaluation de la salinité et du lessivage",
+        "network_pump_assessment": "Évaluation du réseau et de la pompe",
+        "soil_salinity_reconciliation": "Cohérence du bilan hydrique et salin",
+        "wetted_root_zone": "Diagnostic de la zone racinaire humidifiée",
+        "depth_diagnostic": "Diagnostic par profondeur du sol",
         "warnings": "Alertes et vérifications",
         "calendar_summary": "Résumé du calendrier",
         "reconciliation": "Cohérence sol et salinité",
@@ -201,6 +223,17 @@ _LABELS = {
         "field_measurement": "Field measurements",
         "derived_measurement": "Derived from measurements",
         "calculated_inputs": "Calculated from supplied inputs",
+        "hydraulic_model": "Hydraulic model estimate",
+        "diagnostic": "Descriptive diagnostic",
+        "not_estimated": "Not estimated",
+        "sector_uniformity": "Emitter discharge uniformity",
+        "soil_water_plan": "Soil-water plan",
+        "water_quality_assessment": "Water-quality assessment",
+        "salinity_assessment": "Salinity and leaching assessment",
+        "network_pump_assessment": "Network and pump assessment",
+        "soil_salinity_reconciliation": "Soil-water and salinity reconciliation",
+        "wetted_root_zone": "Wetted root-zone diagnostic",
+        "depth_diagnostic": "Soil-depth diagnostic",
         "warnings": "Warnings and review items",
         "calendar_summary": "Irrigation calendar summary",
         "reconciliation": "Soil-water and salinity reconciliation",
@@ -239,6 +272,13 @@ def build_complete_plan_dashboard_data(result, report, language="ar"):
         ("metered_irrigation_depth", "metered_depth", "derived_measurement"),
         ("field_irrigation_application", "field_application", "field_measurement"),
         ("water_meter_accuracy_assessment", "meter_accuracy", "field_measurement"),
+        ("soil_water_summary", "soil_water_plan", "calculated_inputs"),
+        ("water_quality_assessment", "water_quality_assessment", "calculated_inputs"),
+        ("salinity_assessment", "salinity_assessment", "calculated_inputs"),
+        ("network_pump_assessment", "network_pump_assessment", "calculated_inputs"),
+        ("soil_water_salinity_reconciliation", "soil_salinity_reconciliation", "diagnostic"),
+        ("drip_wetted_root_zone_assessment", "wetted_root_zone", "diagnostic"),
+        ("depth_resolved_wetted_root_zone_assessment", "depth_diagnostic", "diagnostic"),
     ]
     validation_summary = [
         {
@@ -248,6 +288,30 @@ def build_complete_plan_dashboard_data(result, report, language="ar"):
         }
         for key, name, basis in validation_definitions
     ]
+    for sector in report.get("sectors") or []:
+        if not isinstance(sector, dict):
+            continue
+        uniformity = sector.get("emitter_flow_uniformity")
+        uniformity = uniformity if isinstance(uniformity, dict) else {}
+        field_measurement = uniformity.get("field_measurement")
+        has_field_measurement = (
+            isinstance(field_measurement, dict)
+            and isinstance(field_measurement.get("uniformity"), dict)
+        )
+        if has_field_measurement:
+            basis = "field_measurement"
+            status = labels["available"]
+        elif uniformity.get("status") == "modeled":
+            basis = "hydraulic_model"
+            status = labels["available"]
+        else:
+            basis = "not_estimated"
+            status = labels["not_estimated"]
+        validation_summary.append({
+            "assessment": f'{labels["sector_uniformity"]}: {sector.get("name", "")}',
+            "data_status": status,
+            "evidence_basis": labels[basis],
+        })
 
     return {
         "field_validation_summary": validation_summary,
