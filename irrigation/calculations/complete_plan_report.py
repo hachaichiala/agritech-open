@@ -248,12 +248,14 @@ def build_complete_plan_report(plan_result, language="ar"):
         f"- عدد قطاعات الري: {report['sector_count']}",
         "",
         "## تصميم القطاعات",
-        "| القطاع | التدفق التصميمي (ل/س) | التدفق التشغيلي (م³/ث) | فرق التدفق (%) | مطابقة التدفق | ضغط النقاطات | DU الهيدروليكي (%) | DU الحقلي (%) | نسبة الأدنى/الأعلى (%) | ضغط النقاطات الأدنى/الأعلى (bar) | حالة الانتظام |",
-        "|---|---:|---:|---:|---|---|---:|---:|---:|---|---|",
+        "| القطاع | التدفق التصميمي (ل/س) | التدفق التشغيلي (م³/ث) | فرق التدفق (%) | مطابقة التدفق | ضغط النقاطات | DU الهيدروليكي (%) | DU الحقلي (%) | نسبة الأدنى/الأعلى (%) | ضغط النقاطات الأدنى/الأعلى (bar) | حالة النموذج | التحقق الحقلي |",
+        "|---|---:|---:|---:|---|---|---:|---:|---:|---|---|---|",
     ]
     for sector in sectors:
         flow_match = sector["operating_flow_matches_sector_design"]
         pressure_ok = sector["all_emitters_within_pressure_range"]
+        field_measurement = _mapping(sector["emitter_flow_uniformity"].get("field_measurement"))
+        field_stats = _mapping(field_measurement.get("uniformity"))
         lines.append(
             "| "
             + " | ".join([
@@ -264,17 +266,14 @@ def build_complete_plan_report(plan_result, language="ar"):
                 str(flow_match) if flow_match is not None else "غير متاح",
                 str(pressure_ok) if pressure_ok is not None else "غير متاح",
                 _number(sector["emitter_flow_uniformity"]["low_quarter_distribution_uniformity_percent"]),
-                _number(
-                    _mapping(sector["emitter_flow_uniformity"].get("field_measurement")).get("uniformity", {}).get("low_quarter_discharge_uniformity_percent")
-                    if isinstance(_mapping(sector["emitter_flow_uniformity"].get("field_measurement")).get("uniformity"), dict)
-                    else None
-                ),
+                _number(field_stats.get("low_quarter_discharge_uniformity_percent")),
                 _number(sector["emitter_flow_uniformity"]["minimum_to_maximum_flow_ratio_percent"]),
                 (
                     f"{_number(sector['emitter_flow_uniformity']['minimum_emitter_pressure_bar'])} / "
                     f"{_number(sector['emitter_flow_uniformity']['maximum_emitter_pressure_bar'])}"
                 ),
                 sector["emitter_flow_uniformity"]["status"],
+                "مكتمل" if field_stats else "مطلوب",
             ])
             + " |"
         )
@@ -503,6 +502,12 @@ def build_complete_plan_report(plan_result, language="ar"):
         "ارتفاع السحب الساكن (م)": ("Hauteur statique d’aspiration (m)", "Static suction head (m)"),
         "فاقد السحب (م)": ("Pertes d’aspiration (m)", "Suction losses (m)"),
         "DU الحقلي (%)": ("DU mesurée au champ (%)", "Field-measured DU (%)"),
+        "حالة النموذج": ("État du modèle", "Model status"),
+        "التحقق الحقلي": ("Validation au champ", "Field validation"),
+        "مكتمل": ("Effectué", "Completed"),
+        "مطلوب": ("Requis", "Required"),
+        "يعرض DU الحقلي فقط عند إدخال قياسات تصريف فعلية. تقاس عينات ممثلة عند بداية الخط ووسطه ونهايته وتحت ضغط مستقر.": ("La DU mesurée au champ s’affiche uniquement lorsque des mesures réelles sont saisies. Prélevez des échantillons représentatifs en tête, au milieu et en fin de rampe, sous pression stable.", "Field DU appears only when actual discharge measurements are supplied. Sample representative emitters at lateral head, middle, and tail under stable pressure."),
+        "القياسات الحقلية منفصلة عن التقديرات الهيدروليكية، ولا تستبدل قيم النموذج.": ("Les mesures de terrain restent distinctes des estimations hydrauliques et ne remplacent pas les valeurs du modèle.", "Field measurements remain separate from hydraulic estimates and do not replace model values."),
         "DU الهيدروليكي (%)": ("DU hydraulique (%)", "Hydraulic DU (%)"),
         "DU الحقلي": ("DU mesurée au champ", "Field-measured DU"),
         "قياسات فعلية": ("Mesures de terrain", "Field measurements"),
