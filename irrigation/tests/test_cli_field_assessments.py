@@ -149,3 +149,15 @@ def test_calculate_cli_exposes_field_irrigation_storage_assessment():
         },
     })
     assert result["root_zone_stored_water_depth_mm"] == pytest.approx(30)
+
+
+def test_calculate_cli_exposes_water_meter_accuracy_assessment():
+    result = irrigation_cli._run_calculation({
+        "function": "assess_water_meter_accuracy",
+        "parameters": {
+            "meter_start_reading_m3": 100,
+            "meter_end_reading_m3": 101.02,
+            "reference_volume_m3": 1,
+        },
+    })
+    assert result["assessment"]["error_percent"] == pytest.approx(2)
