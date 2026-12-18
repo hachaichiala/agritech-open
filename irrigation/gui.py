@@ -49,7 +49,7 @@ _LABELS = {
         "wq_title": "تحليل جودة مياه الري",
         "cp_title": "إدخال الخطة المتكاملة", "cp_note": "عدّل القطاعات والتربة والأنابيب والجدولة. منحنى المضخة من المثال ويجب استبداله ببيانات المصنع.",
         "cp_sector": "القطاع", "cp_laterals": "عدد الخطوط الجانبية", "cp_emitters": "النقاطات لكل خط", "cp_emitter_flow": "تصريف النقاطة (لتر/ساعة)", "cp_lateral_length": "طول الخط الجانبي (م)", "cp_lateral_diameter": "قطر الخط الجانبي الداخلي (م)", "cp_manifold_length": "طول الموزع (م)", "cp_manifold_diameter": "قطر الموزع الداخلي (م)", "cp_inlet_pressure": "ضغط مدخل القطاع (bar)",
-        "cp_fc": "السعة الحقلية (m³/m³)", "cp_wp": "نقطة الذبول (m³/m³)", "cp_root": "عمق الجذور (م)", "cp_depletion": "نسبة الاستنزاف", "cp_etc": "ETc (ملم/يوم)", "cp_area": "المساحة المروية (م²)", "cp_efficiency": "كفاءة التطبيق (%)", "cp_runtime": "ساعات التشغيل المتاحة يومياً", "cp_horizon": "أفق التخطيط (يوم)", "cp_elevation": "فرق الارتفاع (م)", "cp_upstream_length": "طول أنبوب التغذية (م)", "cp_upstream_diameter": "قطر أنبوب التغذية الداخلي (م)", "cp_hw": "معامل Hazen-Williams", "cp_local_loss": "معامل الفواقد الموضعية", "cp_motor_eff": "كفاءة المحرك (%)", "cp_ecw": "ملوحة ماء الري ECw (dS/m)", "cp_et0": "ET0 (ملم/يوم)", "cp_yield": "المردود المستهدف (%)", "cp_na": "الصوديوم (meq/L)", "cp_ca": "الكالسيوم (meq/L)", "cp_mg": "المغنيسيوم (meq/L)", "cp_apply": "تطبيق مدخلات الخطة المتكاملة", "cp_hydraulic": "بيانات القطاعات والهيدروليك", "cp_soil": "بيانات التربة والجدولة", "cp_quality": "المياه والملوحة", "cp_pump_note": "منحنى المضخة وكفاءتها من المثال. استبدلهما ببيانات المصنع قبل اعتماد النتائج.",
+        "cp_fc": "السعة الحقلية (m³/m³)", "cp_wp": "نقطة الذبول (m³/m³)", "cp_root": "عمق الجذور (م)", "cp_depletion": "نسبة الاستنزاف", "cp_etc": "ETc (ملم/يوم)", "cp_area": "المساحة المروية (م²)", "cp_efficiency": "كفاءة التطبيق (%)", "cp_runtime": "ساعات التشغيل المتاحة يومياً", "cp_horizon": "أفق التخطيط (يوم)", "cp_elevation": "فرق الارتفاع (م)", "cp_upstream_length": "طول أنبوب التغذية (م)", "cp_upstream_diameter": "قطر أنبوب التغذية الداخلي (م)", "cp_hw": "معامل Hazen-Williams", "cp_local_loss": "معامل الفواقد الموضعية", "cp_motor_eff": "كفاءة المحرك (%)", "cp_ecw": "ملوحة ماء الري ECw (dS/m)", "cp_et0": "ET0 (ملم/يوم)", "cp_yield": "المردود المستهدف (%)", "cp_na": "الصوديوم (meq/L)", "cp_ca": "الكالسيوم (meq/L)", "cp_mg": "المغنيسيوم (meq/L)", "cp_apply": "تطبيق مدخلات الخطة المتكاملة", "cp_filter": "قياسات المرشح وصيانته", "cp_filter_trend_enable": "إدخال سجل فرق ضغط المرشح", "cp_filter_clean_enable": "تقييم التنظيف", "cp_filter_date": "التاريخ (YYYY-MM-DD)", "cp_filter_dp": "فرق الضغط (bar)", "cp_filter_flow": "التدفق (م³/ساعة)", "cp_filter_threshold": "عتبة التنظيف (bar)", "cp_filter_tolerance": "سماحية اختلاف التدفق (%)", "cp_filter_before": "فرق الضغط قبل التنظيف (bar)", "cp_filter_after": "فرق الضغط بعد التنظيف (bar)", "cp_filter_acceptable": "حد فرق الضغط المقبول بعد التنظيف (bar)", "cp_hydraulic": "بيانات القطاعات والهيدروليك", "cp_soil": "بيانات التربة والجدولة", "cp_quality": "المياه والملوحة", "cp_pump_note": "منحنى المضخة وكفاءتها من المثال. استبدلهما ببيانات المصنع قبل اعتماد النتائج.",
 
         "wq_ec": "التوصيل الكهربائي ECw (dS/m)",
         "wq_na": "الصوديوم (meq/L)",
@@ -158,7 +158,7 @@ _LABELS = {
         "wq_title": "Analyse de la qualité de l’eau",
         "cp_title": "Saisie du plan intégré", "cp_note": "Modifiez les secteurs, le sol, les conduites et le calendrier. Remplacez la courbe de pompe par les données fabricant.",
         "cp_sector": "Secteur", "cp_laterals": "Nombre de rampes", "cp_emitters": "Goutteurs par rampe", "cp_emitter_flow": "Débit du goutteur (L/h)", "cp_lateral_length": "Longueur de rampe (m)", "cp_lateral_diameter": "Diamètre intérieur de rampe (m)", "cp_manifold_length": "Longueur du collecteur (m)", "cp_manifold_diameter": "Diamètre intérieur du collecteur (m)", "cp_inlet_pressure": "Pression d’entrée (bar)",
-        "cp_fc": "Capacité au champ (m³/m³)", "cp_wp": "Point de flétrissement (m³/m³)", "cp_root": "Profondeur racinaire (m)", "cp_depletion": "Fraction d’épuisement", "cp_etc": "ETc (mm/jour)", "cp_area": "Surface irriguée (m²)", "cp_efficiency": "Efficacité (%)", "cp_runtime": "Heures disponibles par jour", "cp_horizon": "Horizon (jours)", "cp_elevation": "Dénivelé (m)", "cp_upstream_length": "Longueur conduite amont (m)", "cp_upstream_diameter": "Diamètre intérieur amont (m)", "cp_hw": "Coefficient Hazen-Williams", "cp_local_loss": "Coefficient de pertes singulières", "cp_motor_eff": "Rendement moteur (%)", "cp_ecw": "Salinité ECw (dS/m)", "cp_et0": "ET0 (mm/jour)", "cp_yield": "Rendement cible (%)", "cp_na": "Sodium (meq/L)", "cp_ca": "Calcium (meq/L)", "cp_mg": "Magnésium (meq/L)", "cp_apply": "Appliquer le plan intégré", "cp_hydraulic": "Secteurs et hydraulique", "cp_soil": "Sol et calendrier", "cp_quality": "Eau et salinité", "cp_pump_note": "La courbe et le rendement de pompe proviennent de l’exemple. Remplacez-les par les données fabricant.",
+        "cp_fc": "Capacité au champ (m³/m³)", "cp_wp": "Point de flétrissement (m³/m³)", "cp_root": "Profondeur racinaire (m)", "cp_depletion": "Fraction d’épuisement", "cp_etc": "ETc (mm/jour)", "cp_area": "Surface irriguée (m²)", "cp_efficiency": "Efficacité (%)", "cp_runtime": "Heures disponibles par jour", "cp_horizon": "Horizon (jours)", "cp_elevation": "Dénivelé (m)", "cp_upstream_length": "Longueur conduite amont (m)", "cp_upstream_diameter": "Diamètre intérieur amont (m)", "cp_hw": "Coefficient Hazen-Williams", "cp_local_loss": "Coefficient de pertes singulières", "cp_motor_eff": "Rendement moteur (%)", "cp_ecw": "Salinité ECw (dS/m)", "cp_et0": "ET0 (mm/jour)", "cp_yield": "Rendement cible (%)", "cp_na": "Sodium (meq/L)", "cp_ca": "Calcium (meq/L)", "cp_mg": "Magnésium (meq/L)", "cp_apply": "Appliquer le plan intégré", "cp_filter": "Mesures et entretien du filtre", "cp_filter_trend_enable": "Saisir l’historique de perte de charge", "cp_filter_clean_enable": "Évaluer le nettoyage", "cp_filter_date": "Date (AAAA-MM-JJ)", "cp_filter_dp": "Perte de charge (bar)", "cp_filter_flow": "Débit (m³/h)", "cp_filter_threshold": "Seuil de nettoyage (bar)", "cp_filter_tolerance": "Tolérance de variation du débit (%)", "cp_filter_before": "Perte de charge avant nettoyage (bar)", "cp_filter_after": "Perte de charge après nettoyage (bar)", "cp_filter_acceptable": "Perte de charge acceptable après nettoyage (bar)", "cp_hydraulic": "Secteurs et hydraulique", "cp_soil": "Sol et calendrier", "cp_quality": "Eau et salinité", "cp_pump_note": "La courbe et le rendement de pompe proviennent de l’exemple. Remplacez-les par les données fabricant.",
 
         "wq_ec": "Conductivité électrique ECw (dS/m)",
         "wq_na": "Sodium (meq/L)",
@@ -267,7 +267,7 @@ _LABELS = {
         "wq_title": "Irrigation water quality analysis",
         "cp_title": "Integrated plan inputs", "cp_note": "Edit sectors, soil, pipes and scheduling. Replace the example pump curve with manufacturer data.",
         "cp_sector": "Sector", "cp_laterals": "Number of laterals", "cp_emitters": "Emitters per lateral", "cp_emitter_flow": "Emitter flow (L/h)", "cp_lateral_length": "Lateral length (m)", "cp_lateral_diameter": "Lateral internal diameter (m)", "cp_manifold_length": "Manifold length (m)", "cp_manifold_diameter": "Manifold internal diameter (m)", "cp_inlet_pressure": "Sector inlet pressure (bar)",
-        "cp_fc": "Field capacity (m³/m³)", "cp_wp": "Wilting point (m³/m³)", "cp_root": "Root depth (m)", "cp_depletion": "Depletion fraction", "cp_etc": "ETc (mm/day)", "cp_area": "Irrigated area (m²)", "cp_efficiency": "Application efficiency (%)", "cp_runtime": "Available runtime per day (h)", "cp_horizon": "Planning horizon (days)", "cp_elevation": "Static elevation difference (m)", "cp_upstream_length": "Upstream pipe length (m)", "cp_upstream_diameter": "Upstream pipe internal diameter (m)", "cp_hw": "Hazen-Williams coefficient", "cp_local_loss": "Local loss coefficient", "cp_motor_eff": "Motor efficiency (%)", "cp_ecw": "Irrigation water ECw (dS/m)", "cp_et0": "ET0 (mm/day)", "cp_yield": "Target yield (%)", "cp_na": "Sodium (meq/L)", "cp_ca": "Calcium (meq/L)", "cp_mg": "Magnesium (meq/L)", "cp_apply": "Apply integrated plan inputs", "cp_hydraulic": "Sector and hydraulic data", "cp_soil": "Soil and scheduling data", "cp_quality": "Water quality and salinity", "cp_pump_note": "The pump curve and efficiency come from the example. Replace them with manufacturer data.",
+        "cp_fc": "Field capacity (m³/m³)", "cp_wp": "Wilting point (m³/m³)", "cp_root": "Root depth (m)", "cp_depletion": "Depletion fraction", "cp_etc": "ETc (mm/day)", "cp_area": "Irrigated area (m²)", "cp_efficiency": "Application efficiency (%)", "cp_runtime": "Available runtime per day (h)", "cp_horizon": "Planning horizon (days)", "cp_elevation": "Static elevation difference (m)", "cp_upstream_length": "Upstream pipe length (m)", "cp_upstream_diameter": "Upstream pipe internal diameter (m)", "cp_hw": "Hazen-Williams coefficient", "cp_local_loss": "Local loss coefficient", "cp_motor_eff": "Motor efficiency (%)", "cp_ecw": "Irrigation water ECw (dS/m)", "cp_et0": "ET0 (mm/day)", "cp_yield": "Target yield (%)", "cp_na": "Sodium (meq/L)", "cp_ca": "Calcium (meq/L)", "cp_mg": "Magnesium (meq/L)", "cp_apply": "Apply integrated plan inputs", "cp_filter": "Filter measurements and maintenance", "cp_filter_trend_enable": "Enter filter pressure-drop history", "cp_filter_clean_enable": "Assess filter cleaning", "cp_filter_date": "Date (YYYY-MM-DD)", "cp_filter_dp": "Differential pressure (bar)", "cp_filter_flow": "Flow (m³/h)", "cp_filter_threshold": "Cleaning threshold (bar)", "cp_filter_tolerance": "Flow variation tolerance (%)", "cp_filter_before": "Pressure drop before cleaning (bar)", "cp_filter_after": "Pressure drop after cleaning (bar)", "cp_filter_acceptable": "Acceptable post-cleaning pressure drop (bar)", "cp_hydraulic": "Sector and hydraulic data", "cp_soil": "Soil and scheduling data", "cp_quality": "Water quality and salinity", "cp_pump_note": "The pump curve and efficiency come from the example. Replace them with manufacturer data.",
 
         "wq_ec": "Electrical conductivity ECw (dS/m)",
         "wq_na": "Sodium (meq/L)",
@@ -638,7 +638,8 @@ def build_complete_plan_payload(
     hazen_williams_c, local_loss_coefficient, motor_efficiency_percent,
     ecw_ds_m, et0_mm_day, target_yield_percent,
     sodium_meq_l=None, calcium_meq_l=None, magnesium_meq_l=None,
-    crop_rows=None,
+    crop_rows=None, filter_pressure_trend_parameters=None,
+    filter_cleaning_parameters=None,
 ):
     """Map editable integrated-plan rows onto the existing Complete Plan schema."""
     if not isinstance(base_payload, dict):
@@ -744,6 +745,16 @@ def build_complete_plan_payload(
             quality.pop(key, None)
         else:
             quality[key] = value
+    for key, parameters in (
+        ("filter_pressure_trend_parameters", filter_pressure_trend_parameters),
+        ("filter_cleaning_parameters", filter_cleaning_parameters),
+    ):
+        if parameters is None:
+            payload.pop(key, None)
+        elif not isinstance(parameters, dict):
+            raise ValueError(f"{key} must be a JSON object.")
+        else:
+            payload[key] = json.loads(json.dumps(parameters))
     return payload
 
 
@@ -861,6 +872,41 @@ def main():
             sodium = c1.number_input(labels["cp_na"], min_value=0.0, value=quality.get("sodium_meq_l"), step=0.1)
             calcium = c2.number_input(labels["cp_ca"], min_value=0.0, value=quality.get("calcium_meq_l"), step=0.1)
             magnesium = c3.number_input(labels["cp_mg"], min_value=0.0, value=quality.get("magnesium_meq_l"), step=0.1)
+            st.markdown("#### " + labels["cp_filter"])
+            enable_filter_trend = st.checkbox(labels["cp_filter_trend_enable"], value=False)
+            filter_trend_parameters = None
+            if enable_filter_trend:
+                filter_measurement_columns = ["date", "differential_pressure_bar", "flow_m3_h"]
+                filter_measurements = st.data_editor(
+                    pd.DataFrame(columns=filter_measurement_columns),
+                    num_rows="dynamic", use_container_width=True,
+                    key="complete_plan_filter_measurements",
+                    column_config={
+                        "date": st.column_config.TextColumn(labels["cp_filter_date"], required=True),
+                        "differential_pressure_bar": st.column_config.NumberColumn(labels["cp_filter_dp"], min_value=0.0, required=True),
+                        "flow_m3_h": st.column_config.NumberColumn(labels["cp_filter_flow"], min_value=0.001, required=True),
+                    },
+                )
+                c1, c2 = st.columns(2)
+                filter_threshold = c1.number_input(labels["cp_filter_threshold"], min_value=0.001, value=0.5, step=0.05)
+                filter_tolerance = c2.number_input(labels["cp_filter_tolerance"], min_value=0.001, value=5.0, step=0.5)
+                filter_trend_parameters = {
+                    "measurements": filter_measurements.to_dict(orient="records"),
+                    "cleaning_threshold_bar": filter_threshold,
+                    "maximum_flow_variation_percent": filter_tolerance,
+                }
+            enable_filter_cleaning = st.checkbox(labels["cp_filter_clean_enable"], value=False)
+            filter_cleaning_parameters = None
+            if enable_filter_cleaning:
+                c1, c2, c3 = st.columns(3)
+                filter_before = c1.number_input(labels["cp_filter_before"], min_value=0.001, value=0.5, step=0.05)
+                filter_after = c2.number_input(labels["cp_filter_after"], min_value=0.0, value=0.1, step=0.05)
+                filter_acceptable = c3.number_input(labels["cp_filter_acceptable"], min_value=0.0, value=0.15, step=0.05)
+                filter_cleaning_parameters = {
+                    "pre_cleaning_pressure_drop_bar": filter_before,
+                    "post_cleaning_pressure_drop_bar": filter_after,
+                    "acceptable_post_cleaning_pressure_drop_bar": filter_acceptable,
+                }
             st.markdown("#### " + labels["cp_crops"])
             edited_crops = st.data_editor(
                 pd.DataFrame(crop_rows),
@@ -891,6 +937,8 @@ def main():
                     sodium_meq_l=sodium, calcium_meq_l=calcium,
                     magnesium_meq_l=magnesium,
                     crop_rows=edited_crops.to_dict(orient="records"),
+                    filter_pressure_trend_parameters=filter_trend_parameters,
+                    filter_cleaning_parameters=filter_cleaning_parameters,
                 )
                 st.session_state.workflow_input_json = json.dumps(
                     payload, ensure_ascii=False, indent=2, allow_nan=False
