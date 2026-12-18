@@ -285,3 +285,18 @@ def test_complete_plan_dashboard_does_not_mark_empty_assessment_objects_as_avail
     assert by_name["Pump performance from field measurements"]["data_status"] == "Data not supplied"
     assert by_name["Water-quality assessment"]["data_status"] == "Data not supplied"
     assert by_name["Salinity and leaching assessment"]["data_status"] == "Data not supplied"
+
+
+def test_dashboard_does_not_treat_empty_emitter_uniformity_as_field_measurement():
+    report = {
+        "sectors": [{
+            "name": "orchard",
+            "emitter_flow_uniformity": {
+                "status": "modeled",
+                "field_measurement": {"uniformity": {}},
+            },
+        }]
+    }
+    rows = build_complete_plan_dashboard_data({}, report, language="en")["field_validation_summary"]
+    evidence = next(row for row in rows if row["assessment"] == "Emitter discharge uniformity: orchard")
+    assert evidence["evidence_basis"] == "Hydraulic model estimate"
