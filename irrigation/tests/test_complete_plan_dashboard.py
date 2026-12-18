@@ -1,7 +1,11 @@
 """Tests for the Complete Plan results dashboard page."""
 
 from irrigation.gui import load_example_payload, run_workflow
-from irrigation.pages.complete_plan_dashboard import build_complete_plan_dashboard_data
+from irrigation.pages.complete_plan_dashboard import (
+    build_complete_plan_dashboard_data,
+    build_emitter_uniformity_display_rows,
+    _LABELS,
+)
 
 
 def test_complete_plan_dashboard_maps_engine_results_without_recalculation():
@@ -94,3 +98,87 @@ def test_complete_plan_dashboard_preserves_false_and_zero_diagnostics():
     assert dashboard["reconciliation"]["matched"] is False
     assert dashboard["wetted_root_zone"]["irrigation_decision"] == "not_assessed"
     assert dashboard["depth_resolved"]["status"] == "diagnostic_only"
+
+
+
+def test_complete_plan_dashboard_exposes_emitter_uniformity_rows():
+    report = {
+        "sectors": [{
+            "name": "orchard",
+            "emitter_flow_uniformity": {
+                "status": "modeled",
+                "low_quarter_distribution_uniformity_percent": 92.0,
+                "minimum_to_maximum_flow_ratio_percent": 85.0,
+                "field_measurement_required": True,
+            },
+        }],
+    }
+    dashboard = build_complete_plan_dashboard_data({}, report)
+
+    assert dashboard["emitter_uniformity"] == [{
+        "name": "orchard",
+        "status": "modeled",
+        "low_quarter_distribution_uniformity_percent": 92.0,
+        "minimum_to_maximum_flow_ratio_percent": 85.0,
+        "field_measurement_required": True,
+    }]
+
+
+def test_emitter_uniformity_dashboard_columns_are_localized_and_distinguish_estimates():
+    sectors = [
+        {
+            "name": "orchard",
+            "emitter_flow_uniformity": {
+                "status": "modeled",
+                "low_quarter_distribution_uniformity_percent": 91.5,
+                "minimum_to_maximum_flow_ratio_percent": 84.0,
+                "minimum_emitter_flow_lph": 1.68,
+                "maximum_emitter_flow_lph": 2.0,
+                "minimum_emitter_pressure_bar": 0.82,
+                "maximum_emitter_pressure_bar": 1.14,
+                "field_measurement_required": True,
+            },
+        },
+        {
+            "name": "vegetables",
+            "emitter_flow_uniformity": {
+                "status": "not_estimated",
+                "field_measurement_required": True,
+            },
+        },
+    ]
+
+    arabic = build_emitter_uniformity_display_rows(sectors, _LABELS["ar"])
+    french = build_emitter_uniformity_display_rows(sectors, _LABELS["fr"])
+    english = build_emitter_uniformity_display_rows(sectors, _LABELS["en"])
+
+    assert arabic[0]["مصدر التقييم"] == "تقدير هيدروليكي"
+    assert arabic[0]["DU للربع الأدنى (%)"] == 91.5
+    assert arabic[0]["التحقق الحقلي"] == "قياس ميداني مطلوب"
+    assert arabic[1]["مصدر التقييم"] == "غير مقدّر"
+    assert french[0]["Source de l’évaluation"] == "Estimation hydraulique"
+    assert french[1]["Source de l’évaluation"] == "Non estimé"
+    assert english[0]["Assessment source"] == "Hydraulic estimate"
+    assert english[1]["Assessment source"] == "Not estimated"
+
+def test_complete_plan_report_reads_real_non_compensating_sector_model_output():
+    payload = load_example_payload("complete-plan")
+    parameters = payload["sectors"][0]["sector_parameters"]
+    parameters.update({
+        "emitter_type": "non_compensating",
+        "reference_emitter_flow_lph": 2.0,
+        "reference_emitter_pressure_bar": 1.5,
+        "discharge_exponent": 0.5,
+    })
+    output = run_workflow(payload, workflow="complete-plan", language="ar")
+    model = output["result"]["sector_design"]["sectors"][0]["analysis"]["sector_analysis"]
+    uniformity = output["report"]["sectors"][0]["emitter_flow_uniformity"]
+
+    assert model["manifold_converged"] is True
+    assert uniformity["status"] == "modeled"
+    assert uniformity["source"] == "hydraulic_model"
+    assert uniformity["low_quarter_distribution_uniformity_percent"] == model["emitter_flow_distribution"]["low_quarter_distribution_uniformity_percentage"]
+    assert uniformity["minimum_to_maximum_flow_ratio_percent"] == model["emitter_flow_distribution"]["minimum_to_maximum_flow_ratio_percentage"]
+    assert uniformity["minimum_emitter_flow_lph"] == model["emitter_flow_distribution"]["minimum_flow_lph"]
+    assert uniformity["maximum_emitter_flow_lph"] == model["emitter_flow_distribution"]["maximum_flow_lph"]
+    assert uniformity["field_measurement_required"] is True
