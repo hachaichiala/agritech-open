@@ -232,4 +232,4 @@ def test_complete_plan_dashboard_builds_field_validation_summary_with_evidence_b
     assert rows[3]["evidence_basis"] == "حساب من المدخلات"
     assert rows[6]["evidence_basis"] == "نتيجة مشتقة من قياسات"
     assert french["field_validation_summary"][0]["data_status"] == "Disponible"
-    assert english["field_validation_summary"][0]["assessment"] == "Field measurement of pump performance"
+    assert english["field_validation_summary"][0]["assessment"] == "Pump performance from field measurements"
