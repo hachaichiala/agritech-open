@@ -58,6 +58,15 @@ _LABELS = {
         "metered_depth": "عمق الري الفعلي",
         "field_application": "موازنة ماء التربة بعد الري",
         "meter_accuracy": "معايرة دقة عداد المياه",
+        "validation_summary": "ملخص التحقق الحقلي",
+        "assessment_name": "التقييم",
+        "data_status": "توفر البيانات",
+        "evidence_basis": "أساس التقييم",
+        "available": "متوفر",
+        "not_supplied": "لم تُدخل بيانات",
+        "field_measurement": "قياسات ميدانية",
+        "derived_measurement": "نتيجة مشتقة من قياسات",
+        "calculated_inputs": "حساب من المدخلات",
         "warnings": "التحذيرات والمراجعات",
         "calendar_summary": "ملخص تقويم الري",
         "reconciliation": "مطابقة موازنة التربة والملوحة",
@@ -116,6 +125,15 @@ _LABELS = {
         "metered_depth": "Profondeur d’irrigation appliquée",
         "field_application": "Bilan hydrique du sol après irrigation",
         "meter_accuracy": "Étalonnage du compteur d’eau",
+        "validation_summary": "Résumé des vérifications de terrain",
+        "assessment_name": "Évaluation",
+        "data_status": "Disponibilité des données",
+        "evidence_basis": "Base de l’évaluation",
+        "available": "Disponible",
+        "not_supplied": "Données non fournies",
+        "field_measurement": "Mesures de terrain",
+        "derived_measurement": "Résultat dérivé de mesures",
+        "calculated_inputs": "Calcul à partir des données saisies",
         "warnings": "Alertes et vérifications",
         "calendar_summary": "Résumé du calendrier",
         "reconciliation": "Cohérence sol et salinité",
@@ -174,6 +192,15 @@ _LABELS = {
         "metered_depth": "Applied irrigation depth",
         "field_application": "Soil-water balance after irrigation",
         "meter_accuracy": "Water-meter accuracy calibration",
+        "validation_summary": "Field validation summary",
+        "assessment_name": "Assessment",
+        "data_status": "Data availability",
+        "evidence_basis": "Evidence basis",
+        "available": "Available",
+        "not_supplied": "Data not supplied",
+        "field_measurement": "Field measurements",
+        "derived_measurement": "Derived from measurements",
+        "calculated_inputs": "Calculated from supplied inputs",
         "warnings": "Warnings and review items",
         "calendar_summary": "Irrigation calendar summary",
         "reconciliation": "Soil-water and salinity reconciliation",
@@ -199,7 +226,30 @@ def build_complete_plan_dashboard_data(result, report):
     if not isinstance(calendar_rows, list):
         calendar_rows = []
 
+    validation_definitions = [
+        ("measured_pump_performance", "measured_pump", "field_measurement"),
+        ("filter_pressure_trend", "filter_trend", "field_measurement"),
+        ("filter_cleaning_assessment", "filter_cleaning", "field_measurement"),
+        ("filter_backwash_demand", "filter_backwash", "calculated_inputs"),
+        ("fertigation_design", "fertigation_design", "calculated_inputs"),
+        ("fertigation_injector_assessment", "fertigation_injector", "field_measurement"),
+        ("actual_fertigation_assessment", "actual_fertigation", "derived_measurement"),
+        ("metered_irrigation_event", "metered_event", "field_measurement"),
+        ("metered_irrigation_depth", "metered_depth", "derived_measurement"),
+        ("field_irrigation_application", "field_application", "field_measurement"),
+        ("water_meter_accuracy_assessment", "meter_accuracy", "field_measurement"),
+    ]
+    validation_summary = [
+        {
+            "assessment": labels[name],
+            "data_status": labels["available"] if isinstance(report.get(key), dict) else labels["not_supplied"],
+            "evidence_basis": labels[basis],
+        }
+        for key, name, basis in validation_definitions
+    ]
+
     return {
+        "field_validation_summary": validation_summary,
         "sectors": list(report.get("sectors") or []),
         "emitter_uniformity": [
             {"name": sector.get("name"), **dict(sector.get("emitter_flow_uniformity") or {})}
@@ -336,6 +386,9 @@ def main():
     runtime_fit = soil_summary.get("fits_available_runtime")
     c3.metric(labels["runtime_fit"], labels["yes"] if runtime_fit is True else labels["no"] if runtime_fit is False else labels["not_available"])
     c4.metric(labels["irrigation_events"], calendar_summary.get("total_irrigation_events", labels["not_available"]))
+
+    st.subheader(labels["validation_summary"])
+    st.dataframe(pd.DataFrame(data["field_validation_summary"]), use_container_width=True, hide_index=True)
 
     st.subheader(labels["sectors"])
     st.dataframe(pd.DataFrame(data["sectors"]), use_container_width=True, hide_index=True)
