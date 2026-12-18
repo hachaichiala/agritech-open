@@ -124,3 +124,16 @@ def test_complete_plan_input_requires_object_for_each_soil_sector():
     payload["soil_water_by_sector"]["trees"] = []
     with pytest.raises(ValueError, match="soil_water_by_sector values"):
         CompletePlanInput.from_mapping(payload)
+
+
+def test_complete_plan_input_rejects_invalid_emitter_measurement_position():
+    payload = _payload()
+    payload["emitter_flow_measurements_by_sector"] = {
+        "trees": [
+            {"collected_volume_ml": 100, "collection_duration_minutes": 3, "position": "start"},
+            {"collected_volume_ml": 100, "collection_duration_minutes": 3, "position": "middle"},
+            {"collected_volume_ml": 100, "collection_duration_minutes": 3, "position": "tail"},
+        ]
+    }
+    with pytest.raises(ValueError, match="position must be head, middle, or tail"):
+        CompletePlanInput.from_mapping(payload)
