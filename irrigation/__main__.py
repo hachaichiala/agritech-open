@@ -68,6 +68,8 @@ _CLI_CALCULATIONS = {
     "assess_filter_cleaning_effectiveness": calculation_api.assess_filter_cleaning_effectiveness,
     "calculate_filter_backwash_water_demand": calculation_api.calculate_filter_backwash_water_demand,
     "calculate_fertigation_injection_rate": calculation_api.calculate_fertigation_injection_rate,
+    "assess_metered_irrigation_event": calculation_api.assess_metered_irrigation_event,
+    "assess_metered_irrigation_depth": calculation_api.assess_metered_irrigation_depth,
 }
 
 
@@ -468,6 +470,18 @@ def _run_complete_plan(payload):
         actual_fertigation_assessment = calculation_api.calculate_actual_fertigation_concentration(
             **fertigation_parameters["actual_delivery"]
         )
+    metered_irrigation_event = None
+    metered_irrigation_depth = None
+    metered_parameters = payload.get("metered_irrigation_parameters")
+    if metered_parameters is not None:
+        metered_irrigation_event = calculation_api.assess_metered_irrigation_event(
+            **metered_parameters["event"]
+        )
+        if "depth" in metered_parameters:
+            metered_irrigation_depth = calculation_api.assess_metered_irrigation_depth(
+                measured_volume_m3=metered_irrigation_event["meter"]["measured_event_volume_m3"],
+                **metered_parameters["depth"]
+            )
 
     soil_water_plan = plan_irrigation_from_soil_water(
         sector_design=sector_design,
@@ -854,6 +868,8 @@ def _run_complete_plan(payload):
         "fertigation_design": fertigation_design,
         "fertigation_injector_assessment": fertigation_injector_assessment,
         "actual_fertigation_assessment": actual_fertigation_assessment,
+        "metered_irrigation_event": metered_irrigation_event,
+        "metered_irrigation_depth": metered_irrigation_depth,
         "salinity_plan": salinity_plan,
         "soil_water_salinity_reconciliation": reconciliation if salinity_plan is not None else None,
         "water_quality_assessment": water_quality_assessment,
