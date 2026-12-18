@@ -662,3 +662,66 @@ def test_complete_plan_form_removes_stale_water_meter_accuracy_parameters():
         ecw_ds_m=1.2, et0_mm_day=4, target_yield_percent=90,
     )
     assert "water_meter_accuracy_parameters" not in payload
+
+
+def test_complete_plan_form_maps_field_emitter_and_measured_pump_inputs():
+    base = load_example_payload("complete-plan")
+    sector = base["sectors"][0]
+    row = {
+        "name": sector["name"],
+        **sector["sector_parameters"],
+        **base["soil_water_by_sector"][sector["name"]],
+    }
+    emitter_measurements = {
+        sector["name"]: [
+            {"collected_volume_ml": 100.0, "collection_duration_minutes": 3.0, "position": "head", "lateral_id": "L1"},
+            {"collected_volume_ml": 110.0, "collection_duration_minutes": 3.0, "position": "middle", "lateral_id": "L1"},
+            {"collected_volume_ml": 120.0, "collection_duration_minutes": 3.0, "position": "tail", "lateral_id": "L1"},
+        ]
+    }
+    measured_pump = {
+        "measured_flow_m3_h": 3.2,
+        "measured_total_dynamic_head_m": 24.0,
+        "measured_electrical_input_power_kw": 1.1,
+    }
+    payload = build_complete_plan_payload(
+        base, sector_rows=[row],
+        available_runtime_hours_per_day=6, planning_horizon_days=7,
+        static_elevation_difference_m=3, upstream_pipe_length_m=30,
+        upstream_pipe_diameter_m=0.04, hazen_williams_c=150,
+        local_loss_coefficient=2, motor_efficiency_percent=80,
+        ecw_ds_m=1.2, et0_mm_day=4, target_yield_percent=90,
+        emitter_flow_measurements_by_sector=emitter_measurements,
+        measured_pump_parameters=measured_pump,
+    )
+    assert payload["emitter_flow_measurements_by_sector"] == emitter_measurements
+    assert payload["measured_pump_parameters"] == measured_pump
+    assert payload is not base
+
+
+def test_complete_plan_form_removes_stale_field_measurements_when_disabled():
+    base = load_example_payload("complete-plan")
+    base["emitter_flow_measurements_by_sector"] = {"trees": []}
+    base["measured_pump_parameters"] = {
+        "measured_flow_m3_h": 1.0,
+        "measured_total_dynamic_head_m": 10.0,
+        "measured_electrical_input_power_kw": 0.5,
+    }
+    sector = base["sectors"][0]
+    row = {
+        "name": sector["name"],
+        **sector["sector_parameters"],
+        **base["soil_water_by_sector"][sector["name"]],
+    }
+    payload = build_complete_plan_payload(
+        base, sector_rows=[row],
+        available_runtime_hours_per_day=6, planning_horizon_days=7,
+        static_elevation_difference_m=3, upstream_pipe_length_m=30,
+        upstream_pipe_diameter_m=0.04, hazen_williams_c=150,
+        local_loss_coefficient=2, motor_efficiency_percent=80,
+        ecw_ds_m=1.2, et0_mm_day=4, target_yield_percent=90,
+    )
+    assert "emitter_flow_measurements_by_sector" not in payload
+    assert "measured_pump_parameters" not in payload
+    assert "emitter_flow_measurements_by_sector" in base
+    assert "measured_pump_parameters" in base
