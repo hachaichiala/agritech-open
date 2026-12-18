@@ -347,10 +347,10 @@ def test_complete_plan_converts_raw_field_samples_and_reports_measured_emitter_u
     payload = load_example_payload("complete-plan")
     payload["emitter_flow_measurements_by_sector"] = {
         "trees": [
-            {"collected_volume_ml": 100.0, "collection_duration_minutes": 3.0},
-            {"collected_volume_ml": 100.0, "collection_duration_minutes": 3.0},
-            {"collected_volume_ml": 150.0, "collection_duration_minutes": 3.0},
-            {"collected_volume_ml": 150.0, "collection_duration_minutes": 3.0},
+            {"collected_volume_ml": 100.0, "collection_duration_minutes": 3.0, "position": "head", "lateral_id": "L1"},
+            {"collected_volume_ml": 100.0, "collection_duration_minutes": 3.0, "position": "middle", "lateral_id": "L1"},
+            {"collected_volume_ml": 150.0, "collection_duration_minutes": 3.0, "position": "tail", "lateral_id": "L1"},
+            {"collected_volume_ml": 150.0, "collection_duration_minutes": 3.0, "position": "tail", "lateral_id": "L2"},
         ]
     }
 
