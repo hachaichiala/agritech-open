@@ -208,7 +208,7 @@ class CompletePlanInput:
                             f"Emitter measurement {index} for sector '{sector_name}' has invalid fields ("
                             + "; ".join(details) + ")."
                         )
-                    if sample["position"] not in {"head", "middle", "tail"}:
+                    if not isinstance(sample["position"], str) or sample["position"] not in {"head", "middle", "tail"}:
                         raise ValueError(
                             f"Emitter measurement {index} for sector '{sector_name}' position must be head, middle, or tail."
                         )
