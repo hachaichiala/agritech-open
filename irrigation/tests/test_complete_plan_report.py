@@ -320,10 +320,10 @@ def test_complete_plan_report_keeps_field_measurements_separate_from_hydraulic_e
                 "flow_coefficient_of_variation_percent": 20.0,
             },
             "measurements": [
-                {"sample_number": 1, "measured_flow_lph": 2.0},
-                {"sample_number": 2, "measured_flow_lph": 2.0},
-                {"sample_number": 3, "measured_flow_lph": 3.0},
-                {"sample_number": 4, "measured_flow_lph": 3.0},
+                {"sample_number": 1, "position": "head", "measured_flow_lph": 2.0},
+                {"sample_number": 2, "position": "middle", "measured_flow_lph": 2.0},
+                {"sample_number": 3, "position": "tail", "measured_flow_lph": 3.0},
+                {"sample_number": 4, "position": "tail", "measured_flow_lph": 3.0},
             ],
         }
     }
