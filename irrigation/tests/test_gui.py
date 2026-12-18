@@ -365,3 +365,63 @@ def test_complete_plan_converts_raw_field_samples_and_reports_measured_emitter_u
     assert reported["field_measurement_required"] is False
     assert reported["field_measurement"]["uniformity"]["low_quarter_discharge_uniformity_percent"] == pytest.approx(80.0)
     assert "80.00" in output["report"]["markdown"]
+
+
+def test_complete_plan_form_maps_optional_filter_measurements_and_cleaning():
+    base = load_example_payload("complete-plan")
+    sector = base["sectors"][0]
+    row = {
+        "name": sector["name"],
+        **sector["sector_parameters"],
+        **base["soil_water_by_sector"][sector["name"]],
+    }
+    trend = {
+        "measurements": [
+            {"date": "2026-01-01", "differential_pressure_bar": 0.1, "flow_m3_h": 4.0},
+            {"date": "2026-01-08", "differential_pressure_bar": 0.2, "flow_m3_h": 4.1},
+            {"date": "2026-01-15", "differential_pressure_bar": 0.3, "flow_m3_h": 4.0},
+        ],
+        "cleaning_threshold_bar": 0.4,
+        "maximum_flow_variation_percent": 5.0,
+    }
+    cleaning = {
+        "pre_cleaning_pressure_drop_bar": 0.6,
+        "post_cleaning_pressure_drop_bar": 0.1,
+        "acceptable_post_cleaning_pressure_drop_bar": 0.15,
+    }
+    payload = build_complete_plan_payload(
+        base, sector_rows=[row],
+        available_runtime_hours_per_day=6, planning_horizon_days=7,
+        static_elevation_difference_m=3, upstream_pipe_length_m=30,
+        upstream_pipe_diameter_m=0.04, hazen_williams_c=150,
+        local_loss_coefficient=2, motor_efficiency_percent=80,
+        ecw_ds_m=1.2, et0_mm_day=4, target_yield_percent=90,
+        filter_pressure_trend_parameters=trend,
+        filter_cleaning_parameters=cleaning,
+    )
+    assert payload["filter_pressure_trend_parameters"] == trend
+    assert payload["filter_cleaning_parameters"] == cleaning
+    assert base.get("filter_pressure_trend_parameters") is None
+    assert base.get("filter_cleaning_parameters") is None
+
+
+def test_complete_plan_form_removes_filter_assessments_when_not_supplied():
+    base = load_example_payload("complete-plan")
+    base["filter_pressure_trend_parameters"] = {"old": "stale"}
+    base["filter_cleaning_parameters"] = {"old": "stale"}
+    sector = base["sectors"][0]
+    row = {
+        "name": sector["name"],
+        **sector["sector_parameters"],
+        **base["soil_water_by_sector"][sector["name"]],
+    }
+    payload = build_complete_plan_payload(
+        base, sector_rows=[row],
+        available_runtime_hours_per_day=6, planning_horizon_days=7,
+        static_elevation_difference_m=3, upstream_pipe_length_m=30,
+        upstream_pipe_diameter_m=0.04, hazen_williams_c=150,
+        local_loss_coefficient=2, motor_efficiency_percent=80,
+        ecw_ds_m=1.2, et0_mm_day=4, target_yield_percent=90,
+    )
+    assert "filter_pressure_trend_parameters" not in payload
+    assert "filter_cleaning_parameters" not in payload

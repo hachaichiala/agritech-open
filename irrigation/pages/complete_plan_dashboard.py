@@ -48,6 +48,8 @@ _LABELS = {
         "water": "جودة مياه الري",
         "pump": "الشبكة والمضخة",
         "measured_pump": "أداء المضخة من القياسات الحقلية",
+        "filter_trend": "متابعة ضغط المرشح",
+        "filter_cleaning": "فعالية تنظيف المرشح",
         "warnings": "التحذيرات والمراجعات",
         "calendar_summary": "ملخص تقويم الري",
         "reconciliation": "مطابقة موازنة التربة والملوحة",
@@ -96,6 +98,8 @@ _LABELS = {
         "water": "Qualité de l’eau",
         "pump": "Réseau et pompe",
         "measured_pump": "Performance de la pompe mesurée sur site",
+        "filter_trend": "Suivi de la pression du filtre",
+        "filter_cleaning": "Efficacité du nettoyage du filtre",
         "warnings": "Alertes et vérifications",
         "calendar_summary": "Résumé du calendrier",
         "reconciliation": "Cohérence sol et salinité",
@@ -144,6 +148,8 @@ _LABELS = {
         "water": "Irrigation water quality",
         "pump": "Network and pump",
         "measured_pump": "Pump performance from field measurements",
+        "filter_trend": "Filter pressure monitoring",
+        "filter_cleaning": "Filter cleaning effectiveness",
         "warnings": "Warnings and review items",
         "calendar_summary": "Irrigation calendar summary",
         "reconciliation": "Soil-water and salinity reconciliation",
@@ -196,6 +202,8 @@ def build_complete_plan_dashboard_data(result, report):
         "water_quality": report.get("water_quality_assessment"),
         "network_pump": report.get("network_pump_assessment"),
         "measured_pump_performance": report.get("measured_pump_performance"),
+        "filter_pressure_trend": report.get("filter_pressure_trend"),
+        "filter_cleaning_assessment": report.get("filter_cleaning_assessment"),
         "reconciliation": report.get("soil_water_salinity_reconciliation"),
         "wetted_root_zone": report.get("drip_wetted_root_zone_assessment"),
         "depth_resolved": report.get("depth_resolved_wetted_root_zone_assessment"),
@@ -340,6 +348,18 @@ def main():
         st.caption(labels["not_requested"])
     else:
         st.json(data["measured_pump_performance"])
+
+    st.subheader(labels["filter_trend"])
+    if data["filter_pressure_trend"] is None:
+        st.caption(labels["not_requested"])
+    else:
+        st.json(data["filter_pressure_trend"])
+
+    st.subheader(labels["filter_cleaning"])
+    if data["filter_cleaning_assessment"] is None:
+        st.caption(labels["not_requested"])
+    else:
+        st.json(data["filter_cleaning_assessment"])
 
     st.subheader(labels["pump"])
     if data["network_pump"] is None:
