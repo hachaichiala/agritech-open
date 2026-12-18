@@ -208,9 +208,9 @@ def test_dashboard_rows_show_measured_du_and_sample_count():
 
 def test_complete_plan_dashboard_builds_field_validation_summary_with_evidence_basis():
     report = {
-        "measured_pump_performance": {"performance": {}},
+        "measured_pump_performance": {"performance": {"status": "measured"}},
         "filter_pressure_trend": None,
-        "filter_cleaning_assessment": {"assessment": {}},
+        "filter_cleaning_assessment": {"assessment": {"status": "effective"}},
         "filter_backwash_demand": {"daily": {}},
         "fertigation_design": {"rates": {}},
         "fertigation_injector_assessment": None,
@@ -271,3 +271,17 @@ def test_complete_plan_validation_summary_distinguishes_field_and_hydraulic_emit
     assert by_name["Emitter discharge uniformity: orchard"]["evidence_basis"] == "Hydraulic model estimate"
     assert by_name["Emitter discharge uniformity: vegetables"]["data_status"] == "Not estimated"
     assert by_name["Emitter discharge uniformity: greenhouse"]["evidence_basis"] == "Field measurements"
+
+
+def test_complete_plan_dashboard_does_not_mark_empty_assessment_objects_as_available():
+    report = {
+        "measured_pump_performance": {},
+        "water_quality_assessment": {},
+        "salinity_assessment": None,
+        "sectors": [],
+    }
+    rows = build_complete_plan_dashboard_data({}, report, language="en")["field_validation_summary"]
+    by_name = {row["assessment"]: row for row in rows}
+    assert by_name["Pump performance from field measurements"]["data_status"] == "Data not supplied"
+    assert by_name["Water-quality assessment"]["data_status"] == "Data not supplied"
+    assert by_name["Salinity and leaching assessment"]["data_status"] == "Data not supplied"

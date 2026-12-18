@@ -283,7 +283,7 @@ def build_complete_plan_dashboard_data(result, report, language="ar"):
     validation_summary = [
         {
             "assessment": labels[name],
-            "data_status": labels["available"] if isinstance(report.get(key), dict) else labels["not_supplied"],
+            "data_status": labels["available"] if isinstance(report.get(key), dict) and bool(report.get(key)) else labels["not_supplied"],
             "evidence_basis": labels[basis],
         }
         for key, name, basis in validation_definitions
