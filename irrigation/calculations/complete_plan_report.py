@@ -243,6 +243,7 @@ def build_complete_plan_report(plan_result, language="ar"):
         "actual_fertigation_assessment": dict(plan_result["actual_fertigation_assessment"]) if isinstance(plan_result.get("actual_fertigation_assessment"), dict) else None,
         "metered_irrigation_event": dict(plan_result["metered_irrigation_event"]) if isinstance(plan_result.get("metered_irrigation_event"), dict) else None,
         "metered_irrigation_depth": dict(plan_result["metered_irrigation_depth"]) if isinstance(plan_result.get("metered_irrigation_depth"), dict) else None,
+        "field_irrigation_application": dict(plan_result["field_irrigation_application"]) if isinstance(plan_result.get("field_irrigation_application"), dict) else None,
         "npsh_analysis": dict(npsh) if npsh else None,
         "drip_wetted_root_zone_assessment": dict(wetting) if wetting else None,
         "depth_resolved_wetted_root_zone_assessment": dict(depth) if depth else None,
@@ -527,6 +528,25 @@ def build_complete_plan_report(plan_result, language="ar"):
     else:
         lines.append("- تقييم عمق الري: لم يُطلب")
 
+    field_application = _mapping(report.get("field_irrigation_application"))
+    lines.extend(["", "## موازنة مياه منطقة الجذور بعد الري"])
+    if field_application:
+        for label, key in [
+            ("حجم الري المطبق (م³)", "applied_volume_m3"),
+            ("عمق الماء المطبق (ملم)", "applied_water_depth_mm"),
+            ("عمق الماء المخزن في منطقة الجذور (ملم)", "root_zone_stored_water_depth_mm"),
+            ("حجم الماء المخزن في منطقة الجذور (م³)", "root_zone_stored_water_volume_m3"),
+            ("كفاءة التخزين الظاهرية (%)", "apparent_application_efficiency_percentage"),
+            ("عمق الماء غير المحسوب (ملم)", "unaccounted_water_depth_mm"),
+            ("حجم الماء غير المحسوب (م³)", "unaccounted_water_volume_m3"),
+            ("تجاوز التخزين حجم الري", "storage_exceeds_applied_water"),
+        ]:
+            lines.append(f"- {label}: {_shown(field_application.get(key))}")
+        lines.append(f"- تفسير الميزان: {_shown(field_application.get('interpretation'))}")
+        lines.append("- الماء غير المحسوب لا يمثل قياساً مباشراً للرشح العميق أو الجريان السطحي.")
+    else:
+        lines.append("- قياسات رطوبة التربة قبل الري وبعده: لم تُدخل")
+
     lines.extend(["", "## تفاصيل المضخة ونقطة التشغيل"])
     if report["network_pump_analysis"] is None:
         lines.append("- تحليل الشبكة والمضخة: لم يُطلب")
@@ -693,6 +713,18 @@ def build_complete_plan_report(plan_result, language="ar"):
         "حالة تطبيق العمق": ("État de la profondeur appliquée", "Applied depth status"),
         "العمق الصافي تقديري ويعتمد على كفاءة التطبيق المدخلة، ولا يمثل قياساً مباشراً لتخزين ماء التربة.": ("La lame nette est estimée selon l’efficacité saisie et ne mesure pas directement le stockage d’eau dans le sol.", "Net depth is estimated from the supplied application efficiency and does not directly measure soil-water storage."),
         "تقييم عمق الري: لم يُطلب": ("Évaluation de la profondeur : non demandée", "Irrigation depth assessment: not requested"),
+        "موازنة مياه منطقة الجذور بعد الري": ("Bilan hydrique de la zone racinaire après irrigation", "Root-zone water balance after irrigation"),
+        "حجم الري المطبق (م³)": ("Volume d’irrigation appliqué (m³)", "Applied irrigation volume (m³)"),
+        "عمق الماء المطبق (ملم)": ("Lame d’eau appliquée (mm)", "Applied water depth (mm)"),
+        "عمق الماء المخزن في منطقة الجذور (ملم)": ("Lame stockée dans la zone racinaire (mm)", "Water stored in root zone (mm)"),
+        "حجم الماء المخزن في منطقة الجذور (م³)": ("Volume stocké dans la zone racinaire (m³)", "Water volume stored in root zone (m³)"),
+        "كفاءة التخزين الظاهرية (%)": ("Efficacité apparente de stockage (%)", "Apparent storage efficiency (%)"),
+        "عمق الماء غير المحسوب (ملم)": ("Lame d’eau non comptabilisée (mm)", "Unaccounted water depth (mm)"),
+        "حجم الماء غير المحسوب (م³)": ("Volume d’eau non comptabilisé (m³)", "Unaccounted water volume (m³)"),
+        "تجاوز التخزين حجم الري": ("Le stockage dépasse le volume appliqué", "Storage exceeds applied volume"),
+        "تفسير الميزان:": ("Interprétation du bilan :", "Balance interpretation:"),
+        "الماء غير المحسوب لا يمثل قياساً مباشراً للرشح العميق أو الجريان السطحي.": ("L’eau non comptabilisée ne mesure pas directement le drainage profond ou le ruissellement.", "Unaccounted water is not a direct measurement of deep percolation or runoff."),
+        "قياسات رطوبة التربة قبل الري وبعده: لم تُدخل": ("Mesures d’humidité avant et après irrigation : non fournies", "Soil moisture measurements before and after irrigation: not supplied"),
         "قياس أداء المضخة ميدانياً": ("Mesure sur site des performances de la pompe", "Field measurement of pump performance"),
         "التدفق المقاس (م³/ساعة)": ("Débit mesuré (m³/h)", "Measured flow (m³/h)"),
         "الارتفاع الديناميكي الكلي المقاس (م)": ("Hauteur manométrique totale mesurée (m)", "Measured total dynamic head (m)"),
