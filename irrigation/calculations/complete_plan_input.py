@@ -37,6 +37,7 @@ _OPTIONAL = {
     "filter_backwash_parameters",
     "fertigation_parameters",
     "metered_irrigation_parameters",
+    "field_irrigation_application_parameters",
 }
 
 
@@ -221,6 +222,59 @@ class CompletePlanInput:
                         f"complete-plan metered-irrigation section '{section}' has invalid fields ("
                         + "; ".join(details) + ")."
                     )
+
+        field_application = payload.get("field_irrigation_application_parameters")
+        if field_application is not None:
+            if not isinstance(field_application, dict):
+                raise ValueError("complete-plan field 'field_irrigation_application_parameters' must be a JSON object.")
+            required_fields = {"irrigated_area_m2", "soil_layers"}
+            optional_fields = {"applied_volume_m3"}
+            missing_fields = sorted(required_fields - set(field_application))
+            unknown_fields = sorted(set(field_application) - required_fields - optional_fields)
+            if missing_fields or unknown_fields:
+                details = []
+                if missing_fields:
+                    details.append("missing: " + ", ".join(missing_fields))
+                if unknown_fields:
+                    details.append("unknown: " + ", ".join(unknown_fields))
+                raise ValueError(
+                    "complete-plan field 'field_irrigation_application_parameters' has invalid fields ("
+                    + "; ".join(details) + ")."
+                )
+            layers = field_application["soil_layers"]
+            if not isinstance(layers, list) or not layers:
+                raise ValueError("complete-plan field 'field_irrigation_application_parameters.soil_layers' must be a non-empty list.")
+            layer_fields = {
+                "depth_m", "moisture_before_m3_m3", "moisture_after_m3_m3",
+            }
+            for index, layer in enumerate(layers, start=1):
+                if not isinstance(layer, dict):
+                    raise ValueError(f"complete-plan soil_layers[{index - 1}] must be a JSON object.")
+                missing_layer = sorted(layer_fields - set(layer))
+                unknown_layer = sorted(set(layer) - layer_fields)
+                if missing_layer or unknown_layer:
+                    details = []
+                    if missing_layer:
+                        details.append("missing: " + ", ".join(missing_layer))
+                    if unknown_layer:
+                        details.append("unknown: " + ", ".join(unknown_layer))
+                    raise ValueError(
+                        f"complete-plan soil_layers[{index - 1}] has invalid fields ("
+                        + "; ".join(details) + ")."
+                    )
+            has_metered_event = (
+                isinstance(payload.get("metered_irrigation_parameters"), dict)
+                and isinstance(payload["metered_irrigation_parameters"].get("event"), dict)
+            )
+            has_applied_volume = "applied_volume_m3" in field_application
+            if has_metered_event and has_applied_volume:
+                raise ValueError(
+                    "complete-plan field application volume must come from the metered event or applied_volume_m3, not both."
+                )
+            if not has_metered_event and not has_applied_volume:
+                raise ValueError(
+                    "complete-plan field application requires applied_volume_m3 when no metered irrigation event is supplied."
+                )
 
         measured_pump_parameters = payload.get("measured_pump_parameters")
         if measured_pump_parameters is not None:
