@@ -66,6 +66,7 @@ _CLI_CALCULATIONS = {
     "assess_measured_pump_efficiency": calculation_api.assess_measured_pump_efficiency,
     "analyze_filter_pressure_drop_trend": calculation_api.analyze_filter_pressure_drop_trend,
     "assess_filter_cleaning_effectiveness": calculation_api.assess_filter_cleaning_effectiveness,
+    "calculate_filter_backwash_water_demand": calculation_api.calculate_filter_backwash_water_demand,
 }
 
 
@@ -444,6 +445,11 @@ def _run_complete_plan(payload):
     if "filter_cleaning_parameters" in payload:
         filter_cleaning_assessment = calculation_api.assess_filter_cleaning_effectiveness(
             **payload["filter_cleaning_parameters"]
+        )
+    filter_backwash_demand = None
+    if "filter_backwash_parameters" in payload:
+        filter_backwash_demand = calculation_api.calculate_filter_backwash_water_demand(
+            **payload["filter_backwash_parameters"]
         )
 
     soil_water_plan = plan_irrigation_from_soil_water(
@@ -827,6 +833,7 @@ def _run_complete_plan(payload):
         "measured_pump_performance": measured_pump_performance,
         "filter_pressure_trend": filter_pressure_trend,
         "filter_cleaning_assessment": filter_cleaning_assessment,
+        "filter_backwash_demand": filter_backwash_demand,
         "salinity_plan": salinity_plan,
         "soil_water_salinity_reconciliation": reconciliation if salinity_plan is not None else None,
         "water_quality_assessment": water_quality_assessment,
