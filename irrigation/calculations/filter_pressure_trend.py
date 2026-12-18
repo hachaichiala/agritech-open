@@ -36,7 +36,7 @@ def analyze_filter_pressure_drop_trend(
     if not isinstance(measurements, (list, tuple)) or len(measurements) < 3:
         raise ValueError("At least three dated filter measurements are required.")
     threshold = _positive_finite(cleaning_threshold_bar, "Cleaning threshold")
-    flow_tolerance = _positive_finite(
+    flow_tolerance = _finite_nonnegative(
         maximum_flow_variation_percent, "Maximum flow variation"
     )
 
