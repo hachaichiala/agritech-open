@@ -893,3 +893,56 @@ python -m irrigation salinity-plan examples/salinity_aware_irrigation_plan.json 
 يمكن تخصيص عتبة محصول غير مدرج في جدول FAO بإضافة `target_ece_ds_m` إلى مدخل المحصول، مع الاستناد إلى مصدر موثق. يبقى `target_yield_percent` محدداً لمستوى الإنتاج المستهدف. عند ترك `crop_specific_thresholds` غائباً أو false، يستمر المسار القديم بعتبة موحدة لكل قطاع دون تغيير.
 
 تظهر النتائج داخل `leaching_by_sector` تفصيلاً لكل محصول، بما يشمل ملف الملوحة وحجم الري الإجمالي بعد الغسيل، ثم ملخص القطاع وإجمالي الحجم ومدة التشغيل. تستخدم الجدولة مجموع الأحجام الإجمالية، فلا تجمع زمن تشغيل المحاصيل كأنها تعمل بالتوازي.
+
+
+## إدخال قياسات تصريف النقاطات ضمن Complete Plan
+
+يمكن تمرير قياسات التصريف الميدانية لكل قطاع عبر الحقل الاختياري
+`emitter_flow_measurements_by_sector`. أدخل حجم الماء المجمع بالملليلتر
+ومدة الجمع بالدقائق لكل نقطة. يحوّل المحرك كل عينة إلى لتر/ساعة باستخدام
+دالة قياس النقاطات الموجودة، ثم يحسب DU للربع الأدنى ومعامل الاختلاف من
+التصريفات المقاسة.
+
+يشترط إدخال أربع عينات على الأقل لكل قطاع، مع تغطية مواضع بداية الخط
+(`head`) ووسطه (`middle`) ونهايته (`tail`). معرّف الخط الجانبي
+(`lateral_id`) اختياري. اجمع العينات تحت ضغط تشغيل مستقر وبمدة جمع متسقة.
+
+مثال:
+
+```json
+{
+  "emitter_flow_measurements_by_sector": {
+    "trees": [
+      {
+        "collected_volume_ml": 100,
+        "collection_duration_minutes": 3,
+        "position": "head",
+        "lateral_id": "L1"
+      },
+      {
+        "collected_volume_ml": 100,
+        "collection_duration_minutes": 3,
+        "position": "middle",
+        "lateral_id": "L1"
+      },
+      {
+        "collected_volume_ml": 150,
+        "collection_duration_minutes": 3,
+        "position": "tail",
+        "lateral_id": "L1"
+      },
+      {
+        "collected_volume_ml": 150,
+        "collection_duration_minutes": 3,
+        "position": "tail",
+        "lateral_id": "L2"
+      }
+    ]
+  }
+}
+```
+
+يعرض التقرير DU الهيدروليكي المحسوب وDU الحقلي المقاس في حقليْن منفصلين.
+لا تستبدل القياسات الميدانية نتائج النموذج، ولا تدمج بين المؤشرين في قيمة
+واحدة. يمثل DU الحقلي أداء العينات أثناء الاختبار، ولا يحدد وحده سبب
+الاختلاف في التصريف.
