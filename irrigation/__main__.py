@@ -63,6 +63,9 @@ _CLI_CALCULATIONS = {
     "analyze_reservoir_sediment_accumulation": calculation_api.analyze_reservoir_sediment_accumulation,
     "estimate_reservoir_dredging_cost": calculation_api.estimate_reservoir_dredging_cost,
     "estimate_reservoir_sediment_deposition": calculation_api.estimate_reservoir_sediment_deposition,
+    "assess_measured_pump_efficiency": calculation_api.assess_measured_pump_efficiency,
+    "analyze_filter_pressure_drop_trend": calculation_api.analyze_filter_pressure_drop_trend,
+    "assess_filter_cleaning_effectiveness": calculation_api.assess_filter_cleaning_effectiveness,
 }
 
 

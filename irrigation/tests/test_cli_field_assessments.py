@@ -1,0 +1,51 @@
+import pytest
+
+from irrigation import __main__ as irrigation_cli
+
+
+def test_calculate_cli_exposes_measured_pump_efficiency():
+    result = irrigation_cli._run_calculation({
+        "function": "assess_measured_pump_efficiency",
+        "parameters": {
+            "measured_flow_m3_h": 10.0,
+            "measured_total_dynamic_head_m": 20.0,
+            "measured_electrical_input_power_kw": 1.5,
+        },
+    })
+    assert result["performance"]["physical_consistency_status"] == "within_physical_range"
+    assert result["performance"]["specific_energy_consumption_kwh_per_m3"] == pytest.approx(0.15)
+
+
+def test_calculate_cli_exposes_filter_pressure_trend():
+    result = irrigation_cli._run_calculation({
+        "function": "analyze_filter_pressure_drop_trend",
+        "parameters": {
+            "measurements": [
+                {"date": "2026-01-01", "differential_pressure_bar": 0.10, "flow_m3_h": 5.0},
+                {"date": "2026-01-08", "differential_pressure_bar": 0.20, "flow_m3_h": 5.1},
+                {"date": "2026-01-15", "differential_pressure_bar": 0.30, "flow_m3_h": 5.0},
+            ],
+            "cleaning_threshold_bar": 0.40,
+            "maximum_flow_variation_percent": 5.0,
+        },
+    })
+    assert result["trend"]["status"] == "increasing_pressure_drop"
+    assert result["trend"]["projected_days_to_cleaning_threshold"] == pytest.approx(7.0)
+
+
+def test_calculate_cli_exposes_filter_cleaning_effectiveness():
+    result = irrigation_cli._run_calculation({
+        "function": "assess_filter_cleaning_effectiveness",
+        "parameters": {
+            "pre_cleaning_pressure_drop_bar": 0.60,
+            "post_cleaning_pressure_drop_bar": 0.15,
+            "acceptable_post_cleaning_pressure_drop_bar": 0.20,
+        },
+    })
+    assert result["assessment"]["cleaning_status"] == "cleaning_effective"
+    assert result["assessment"]["pressure_drop_reduction_percent"] == pytest.approx(75.0)
+
+
+def test_calculate_cli_rejects_unknown_function_name():
+    with pytest.raises(ValueError, match="Unsupported calculation function"):
+        irrigation_cli._run_calculation({"function": "unknown", "parameters": {}})

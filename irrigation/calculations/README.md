@@ -946,3 +946,31 @@ python -m irrigation salinity-plan examples/salinity_aware_irrigation_plan.json 
 لا تستبدل القياسات الميدانية نتائج النموذج، ولا تدمج بين المؤشرين في قيمة
 واحدة. يمثل DU الحقلي أداء العينات أثناء الاختبار، ولا يحدد وحده سبب
 الاختلاف في التصريف.
+
+
+## Field performance and filter maintenance calculations
+
+The generic JSON calculation command exposes three existing field-assessment functions without duplicating their formulas:
+
+- `assess_measured_pump_efficiency`: requires measured flow in m³/h, measured total dynamic head in metres, and measured electrical input power in kW. The result reports wire-to-water efficiency and specific energy consumption. Take all readings under the same stable operating condition. Efficiency above 100% flags inconsistent measurements or system boundaries.
+- `analyze_filter_pressure_drop_trend`: requires at least three unique ISO-dated readings with differential pressure in bar and flow in m³/h, plus the manufacturer's cleaning threshold. Readings must have comparable flow within the configured variation. The projected cleaning date is a maintenance indicator, not a replacement for the manufacturer's limit.
+- `assess_filter_cleaning_effectiveness`: compares differential pressure before and after cleaning at comparable flow, using a user-supplied acceptable clean-filter threshold.
+
+Example input for pump field performance:
+
+```json
+{
+  "function": "assess_measured_pump_efficiency",
+  "parameters": {
+    "measured_flow_m3_h": 10.0,
+    "measured_total_dynamic_head_m": 20.0,
+    "measured_electrical_input_power_kw": 1.5
+  }
+}
+```
+
+Run any of these calculations with:
+
+```bash
+python -m irrigation calculate field_measurement.json
+```
