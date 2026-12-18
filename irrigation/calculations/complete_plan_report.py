@@ -101,6 +101,9 @@ def build_complete_plan_report(plan_result, language="ar"):
     sector_items = sector_design.get("sectors", [])
     if not isinstance(sector_items, list):
         raise ValueError("sector_design.sectors must be a list.")
+    field_measurements_by_sector = _mapping(
+        plan_result.get("field_emitter_uniformity_by_sector")
+    )
     sectors = []
     for item in sector_items:
         if not isinstance(item, dict):
@@ -110,6 +113,9 @@ def build_complete_plan_report(plan_result, language="ar"):
         sector_analysis = _mapping(analysis.get("sector_analysis"))
         flow_distribution = _mapping(sector_analysis.get("emitter_flow_distribution"))
         emitter_type = sector_analysis.get("emitter_type")
+        field_measurement = _mapping(field_measurements_by_sector.get(item.get("name")))
+        field_uniformity = _mapping(field_measurement.get("uniformity"))
+        has_field_measurement = bool(field_uniformity)
         modeled = (
             emitter_type == "non_compensating"
             and bool(flow_distribution)
@@ -135,8 +141,9 @@ def build_complete_plan_report(plan_result, language="ar"):
             ),
             "minimum_emitter_pressure_bar": sector_analysis.get("minimum_emitter_pressure_bar"),
             "maximum_emitter_pressure_bar": sector_analysis.get("maximum_emitter_pressure_bar"),
-            "field_validation": "required" if modeled else "required_for_actual_uniformity_assessment",
-            "field_measurement_required": True,
+            "field_validation": "completed" if has_field_measurement else "required",
+            "field_measurement_required": not has_field_measurement,
+            "field_measurement": dict(field_measurement) if has_field_measurement else None,
             "limitations": (
                 "Hydraulic model estimate based on supplied emitter and pipe data. "
                 "Field measurements are required to verify actual discharge uniformity, "
@@ -241,12 +248,14 @@ def build_complete_plan_report(plan_result, language="ar"):
         f"- عدد قطاعات الري: {report['sector_count']}",
         "",
         "## تصميم القطاعات",
-        "| القطاع | التدفق التصميمي (ل/س) | التدفق التشغيلي (م³/ث) | فرق التدفق (%) | مطابقة التدفق | ضغط النقاطات | DU الهيدروليكي (%) | نسبة الأدنى/الأعلى (%) | ضغط النقاطات الأدنى/الأعلى (bar) | حالة الانتظام |",
-        "|---|---:|---:|---:|---|---|---:|---:|---|---|",
+        "| القطاع | التدفق التصميمي (ل/س) | التدفق التشغيلي (م³/ث) | فرق التدفق (%) | مطابقة التدفق | ضغط النقاطات | DU الهيدروليكي (%) | DU الحقلي (%) | نسبة الأدنى/الأعلى (%) | ضغط النقاطات الأدنى/الأعلى (bar) | حالة النموذج | التحقق الحقلي |",
+        "|---|---:|---:|---:|---|---|---:|---:|---:|---|---|---|",
     ]
     for sector in sectors:
         flow_match = sector["operating_flow_matches_sector_design"]
         pressure_ok = sector["all_emitters_within_pressure_range"]
+        field_measurement = _mapping(sector["emitter_flow_uniformity"].get("field_measurement"))
+        field_stats = _mapping(field_measurement.get("uniformity"))
         lines.append(
             "| "
             + " | ".join([
@@ -257,12 +266,14 @@ def build_complete_plan_report(plan_result, language="ar"):
                 str(flow_match) if flow_match is not None else "غير متاح",
                 str(pressure_ok) if pressure_ok is not None else "غير متاح",
                 _number(sector["emitter_flow_uniformity"]["low_quarter_distribution_uniformity_percent"]),
+                _number(field_stats.get("low_quarter_discharge_uniformity_percent")),
                 _number(sector["emitter_flow_uniformity"]["minimum_to_maximum_flow_ratio_percent"]),
                 (
                     f"{_number(sector['emitter_flow_uniformity']['minimum_emitter_pressure_bar'])} / "
                     f"{_number(sector['emitter_flow_uniformity']['maximum_emitter_pressure_bar'])}"
                 ),
                 sector["emitter_flow_uniformity"]["status"],
+                "مكتمل" if field_stats else "مطلوب",
             ])
             + " |"
         )
@@ -272,8 +283,9 @@ def build_complete_plan_report(plan_result, language="ar"):
         "",
         "## انتظام تصريف النقاطات والتحقق الحقلي",
         "- القيم الموسومة modeled تقديرات هيدروليكية من نموذج النقاطات غير المعوضة، وليست قياسات ميدانية.",
-        "- يلزم قياس تصريف عينة ممثلة من النقاطات عند بداية الخط ووسطه ونهايته للتحقق من الانتظام الفعلي.",
+        "- يعرض DU الحقلي فقط عند إدخال قياسات تصريف فعلية. تقاس عينات ممثلة عند بداية الخط ووسطه ونهايته وتحت ضغط مستقر.",
         "- عند غياب توزيع التصريف المحسوب، تظهر الحالة not_estimated ولا يُفترض DU يساوي 100%.",
+        "- القياسات الحقلية منفصلة عن التقديرات الهيدروليكية، ولا تستبدل قيم النموذج.",
         "",
         "## خطة مياه التربة",
         f"- توافق زمن التشغيل: {soil_summary.get('fits_available_runtime', 'غير متاح')}",
@@ -489,6 +501,17 @@ def build_complete_plan_report(plan_result, language="ar"):
         "ضغط البخار المطلق (bar)": ("Pression absolue de vapeur (bar)", "Absolute vapor pressure (bar)"),
         "ارتفاع السحب الساكن (م)": ("Hauteur statique d’aspiration (m)", "Static suction head (m)"),
         "فاقد السحب (م)": ("Pertes d’aspiration (m)", "Suction losses (m)"),
+        "DU الحقلي (%)": ("DU mesurée au champ (%)", "Field-measured DU (%)"),
+        "حالة النموذج": ("État du modèle", "Model status"),
+        "التحقق الحقلي": ("Validation au champ", "Field validation"),
+        "مكتمل": ("Effectué", "Completed"),
+        "مطلوب": ("Requis", "Required"),
+        "يعرض DU الحقلي فقط عند إدخال قياسات تصريف فعلية. تقاس عينات ممثلة عند بداية الخط ووسطه ونهايته وتحت ضغط مستقر.": ("La DU mesurée au champ s’affiche uniquement lorsque des mesures réelles sont saisies. Prélevez des échantillons représentatifs en tête, au milieu et en fin de rampe, sous pression stable.", "Field DU appears only when actual discharge measurements are supplied. Sample representative emitters at lateral head, middle, and tail under stable pressure."),
+        "القياسات الحقلية منفصلة عن التقديرات الهيدروليكية، ولا تستبدل قيم النموذج.": ("Les mesures de terrain restent distinctes des estimations hydrauliques et ne remplacent pas les valeurs du modèle.", "Field measurements remain separate from hydraulic estimates and do not replace model values."),
+        "DU الهيدروليكي (%)": ("DU hydraulique (%)", "Hydraulic DU (%)"),
+        "DU الحقلي": ("DU mesurée au champ", "Field-measured DU"),
+        "قياسات فعلية": ("Mesures de terrain", "Field measurements"),
+        "لم تُدخل قياسات حقلية": ("Aucune mesure de terrain saisie", "No field measurements supplied"),
         "تفاصيل جودة المياه": ("Détails de la qualité de l’eau", "Water-quality details"),
         "القيمة المدخلة:": ("Valeur saisie :", "Input value:"),
         "الصوديوم": ("Sodium", "Sodium"),

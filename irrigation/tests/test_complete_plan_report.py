@@ -309,6 +309,35 @@ def test_complete_plan_report_includes_modeled_emitter_uniformity_and_field_vali
     assert "91.50" in report["html"]
 
 
+def test_complete_plan_report_keeps_field_measurements_separate_from_hydraulic_estimates():
+    plan = _plan()
+    plan["field_emitter_uniformity_by_sector"] = {
+        "orchard": {
+            "sample": {"emitter_count": 4, "minimum_flow_lph": 2.0, "maximum_flow_lph": 3.0},
+            "uniformity": {
+                "mean_emitter_flow_lph": 2.5,
+                "low_quarter_discharge_uniformity_percent": 80.0,
+                "flow_coefficient_of_variation_percent": 20.0,
+            },
+            "measurements": [
+                {"sample_number": 1, "position": "head", "measured_flow_lph": 2.0},
+                {"sample_number": 2, "position": "middle", "measured_flow_lph": 2.0},
+                {"sample_number": 3, "position": "tail", "measured_flow_lph": 3.0},
+                {"sample_number": 4, "position": "tail", "measured_flow_lph": 3.0},
+            ],
+        }
+    }
+
+    report = build_complete_plan_report(plan)
+    uniformity = report["sectors"][0]["emitter_flow_uniformity"]
+    assert uniformity["low_quarter_distribution_uniformity_percent"] is None
+    assert uniformity["field_measurement_required"] is False
+    assert uniformity["field_validation"] == "completed"
+    assert uniformity["field_measurement"]["uniformity"]["low_quarter_discharge_uniformity_percent"] == 80.0
+    assert "80.00" in report["markdown"]
+    assert "80.00" in report["html"]
+
+
 def test_complete_plan_report_does_not_assume_perfect_uniformity_without_model_data():
     plan = _plan()
     plan["sector_design"]["sectors"][0]["analysis"]["sector_analysis"] = {

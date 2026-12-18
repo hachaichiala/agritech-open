@@ -182,3 +182,25 @@ def test_complete_plan_report_reads_real_non_compensating_sector_model_output():
     assert uniformity["minimum_emitter_flow_lph"] == model["emitter_flow_distribution"]["minimum_flow_lph"]
     assert uniformity["maximum_emitter_flow_lph"] == model["emitter_flow_distribution"]["maximum_flow_lph"]
     assert uniformity["field_measurement_required"] is True
+
+
+def test_dashboard_rows_show_measured_du_and_sample_count():
+    sectors = [{
+        "name": "orchard",
+        "emitter_flow_uniformity": {
+            "status": "modeled",
+            "field_measurement_required": False,
+            "field_measurement": {
+                "sample": {"emitter_count": 4},
+                "uniformity": {
+                    "low_quarter_discharge_uniformity_percent": 80.0,
+                    "flow_coefficient_of_variation_percent": 20.0,
+                },
+            },
+        },
+    }]
+    rows = build_emitter_uniformity_display_rows(sectors, _LABELS["ar"])
+    assert rows[0]["التحقق الحقلي"] == "قياسات ميدانية مدخلة"
+    assert rows[0]["DU الحقلي (%)"] == 80.0
+    assert rows[0]["معامل الاختلاف الحقلي (%)"] == 20.0
+    assert rows[0]["عدد القياسات"] == 4

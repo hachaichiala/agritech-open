@@ -30,6 +30,7 @@ _OPTIONAL = {
     "water_quality_parameters",
     "drip_wetted_root_zone_parameters",
     "depth_resolved_wetted_root_zone_parameters",
+    "emitter_flow_measurements_by_sector",
 }
 
 
@@ -149,6 +150,7 @@ class CompletePlanInput:
             "water_quality_parameters",
             "drip_wetted_root_zone_parameters",
             "depth_resolved_wetted_root_zone_parameters",
+            "emitter_flow_measurements_by_sector",
         ):
             if key in payload and not isinstance(payload[key], dict):
                 raise ValueError(f"complete-plan field '{key}' must be a JSON object.")
@@ -164,6 +166,64 @@ class CompletePlanInput:
                     raise ValueError(
                         f"complete-plan field '{key}' contains unknown sectors: "
                         + ", ".join(unknown_sectors)
+                    )
+
+        emitter_measurements = payload.get("emitter_flow_measurements_by_sector")
+        if emitter_measurements is not None:
+            if not isinstance(emitter_measurements, dict):
+                raise ValueError(
+                    "complete-plan field 'emitter_flow_measurements_by_sector' must be a JSON object."
+                )
+            unknown_measurement_sectors = sorted(set(emitter_measurements) - designed_names)
+            if unknown_measurement_sectors:
+                raise ValueError(
+                    "complete-plan field 'emitter_flow_measurements_by_sector' contains unknown sectors: "
+                    + ", ".join(unknown_measurement_sectors)
+                )
+            for sector_name, samples in emitter_measurements.items():
+                if not isinstance(samples, list):
+                    raise ValueError(
+                        f"emitter_flow_measurements_by_sector['{sector_name}'] must be a JSON list."
+                    )
+                for index, sample in enumerate(samples, start=1):
+                    if not isinstance(sample, dict):
+                        raise ValueError(
+                            f"Emitter measurement {index} for sector '{sector_name}' must be a JSON object."
+                        )
+                    required_sample_fields = {
+                        "collected_volume_ml", "collection_duration_minutes", "position"
+                    }
+                    optional_sample_fields = {"lateral_id"}
+                    missing_sample_fields = sorted(required_sample_fields - set(sample))
+                    unknown_sample_fields = sorted(
+                        set(sample) - required_sample_fields - optional_sample_fields
+                    )
+                    if missing_sample_fields or unknown_sample_fields:
+                        details = []
+                        if missing_sample_fields:
+                            details.append("missing: " + ", ".join(missing_sample_fields))
+                        if unknown_sample_fields:
+                            details.append("unknown: " + ", ".join(unknown_sample_fields))
+                        raise ValueError(
+                            f"Emitter measurement {index} for sector '{sector_name}' has invalid fields ("
+                            + "; ".join(details) + ")."
+                        )
+                    if not isinstance(sample["position"], str) or sample["position"] not in {"head", "middle", "tail"}:
+                        raise ValueError(
+                            f"Emitter measurement {index} for sector '{sector_name}' position must be head, middle, or tail."
+                        )
+                    lateral_id = sample.get("lateral_id")
+                    if lateral_id is not None and (
+                        not isinstance(lateral_id, str) or not lateral_id.strip()
+                    ):
+                        raise ValueError(
+                            f"Emitter measurement {index} for sector '{sector_name}' lateral_id must be a non-empty string."
+                        )
+                positions = {sample["position"] for sample in samples}
+                missing_positions = sorted({"head", "middle", "tail"} - positions)
+                if missing_positions:
+                    raise ValueError(
+                        f"Emitter measurements for sector '{sector_name}' must cover head, middle, and tail positions."
                     )
 
         salinity = payload.get("salinity_parameters")
