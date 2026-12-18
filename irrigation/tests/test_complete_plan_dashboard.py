@@ -204,3 +204,32 @@ def test_dashboard_rows_show_measured_du_and_sample_count():
     assert rows[0]["DU الحقلي (%)"] == 80.0
     assert rows[0]["معامل الاختلاف الحقلي (%)"] == 20.0
     assert rows[0]["عدد القياسات"] == 4
+
+
+def test_complete_plan_dashboard_builds_field_validation_summary_with_evidence_basis():
+    report = {
+        "measured_pump_performance": {"performance": {}},
+        "filter_pressure_trend": None,
+        "filter_cleaning_assessment": {"assessment": {}},
+        "filter_backwash_demand": {"daily": {}},
+        "fertigation_design": {"rates": {}},
+        "fertigation_injector_assessment": None,
+        "actual_fertigation_assessment": {"delivered_concentration": {}},
+        "metered_irrigation_event": {"meter": {}},
+        "metered_irrigation_depth": None,
+        "field_irrigation_application": {"soil_layers": []},
+        "water_meter_accuracy_assessment": {"assessment": {}},
+    }
+    arabic = build_complete_plan_dashboard_data({}, report, language="ar")
+    french = build_complete_plan_dashboard_data({}, report, language="fr")
+    english = build_complete_plan_dashboard_data({}, report, language="en")
+
+    rows = arabic["field_validation_summary"]
+    assert len(rows) == 11
+    assert rows[0]["data_status"] == "متوفر"
+    assert rows[0]["evidence_basis"] == "قياسات ميدانية"
+    assert rows[1]["data_status"] == "لم تُدخل بيانات"
+    assert rows[3]["evidence_basis"] == "حساب من المدخلات"
+    assert rows[6]["evidence_basis"] == "نتيجة مشتقة من قياسات"
+    assert french["field_validation_summary"][0]["data_status"] == "Disponible"
+    assert english["field_validation_summary"][0]["assessment"] == "Pump performance from field measurements"
