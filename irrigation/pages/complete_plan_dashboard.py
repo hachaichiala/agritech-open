@@ -297,6 +297,7 @@ def build_complete_plan_dashboard_data(result, report, language="ar"):
         has_field_measurement = (
             isinstance(field_measurement, dict)
             and isinstance(field_measurement.get("uniformity"), dict)
+            and bool(field_measurement.get("uniformity"))
         )
         if has_field_measurement:
             basis = "field_measurement"
