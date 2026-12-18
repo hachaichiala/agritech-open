@@ -38,6 +38,7 @@ _OPTIONAL = {
     "fertigation_parameters",
     "metered_irrigation_parameters",
     "field_irrigation_application_parameters",
+    "water_meter_accuracy_parameters",
 }
 
 
@@ -222,6 +223,27 @@ class CompletePlanInput:
                         f"complete-plan metered-irrigation section '{section}' has invalid fields ("
                         + "; ".join(details) + ")."
                     )
+
+        meter_accuracy = payload.get("water_meter_accuracy_parameters")
+        if meter_accuracy is not None:
+            if not isinstance(meter_accuracy, dict):
+                raise ValueError("complete-plan field 'water_meter_accuracy_parameters' must be a JSON object.")
+            required_meter_fields = {
+                "meter_start_reading_m3", "meter_end_reading_m3", "reference_volume_m3",
+            }
+            optional_meter_fields = {"acceptable_error_percent"}
+            missing_meter_fields = sorted(required_meter_fields - set(meter_accuracy))
+            unknown_meter_fields = sorted(set(meter_accuracy) - required_meter_fields - optional_meter_fields)
+            if missing_meter_fields or unknown_meter_fields:
+                details = []
+                if missing_meter_fields:
+                    details.append("missing: " + ", ".join(missing_meter_fields))
+                if unknown_meter_fields:
+                    details.append("unknown: " + ", ".join(unknown_meter_fields))
+                raise ValueError(
+                    "complete-plan field 'water_meter_accuracy_parameters' has invalid fields ("
+                    + "; ".join(details) + ")."
+                )
 
         field_application = payload.get("field_irrigation_application_parameters")
         if field_application is not None:
