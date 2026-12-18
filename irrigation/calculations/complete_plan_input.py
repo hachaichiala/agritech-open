@@ -36,6 +36,7 @@ _OPTIONAL = {
     "filter_cleaning_parameters",
     "filter_backwash_parameters",
     "fertigation_parameters",
+    "metered_irrigation_parameters",
 }
 
 
@@ -171,6 +172,54 @@ class CompletePlanInput:
                     raise ValueError(
                         f"complete-plan field '{key}' contains unknown sectors: "
                         + ", ".join(unknown_sectors)
+                    )
+
+        metered_irrigation_parameters = payload.get("metered_irrigation_parameters")
+        if metered_irrigation_parameters is not None:
+            if not isinstance(metered_irrigation_parameters, dict):
+                raise ValueError("complete-plan field 'metered_irrigation_parameters' must be a JSON object.")
+            allowed_metered_sections = {"event", "depth"}
+            unknown_sections = sorted(set(metered_irrigation_parameters) - allowed_metered_sections)
+            if unknown_sections:
+                raise ValueError(
+                    "complete-plan field 'metered_irrigation_parameters' contains unknown sections: "
+                    + ", ".join(unknown_sections)
+                )
+            if "event" not in metered_irrigation_parameters:
+                raise ValueError("complete-plan field 'metered_irrigation_parameters' requires an event section.")
+            event_schema = {
+                "required": {
+                    "target_volume_m3", "meter_start_m3", "meter_end_m3",
+                    "duration_minutes",
+                },
+                "optional": {
+                    "planned_sector_flow_m3_h", "acceptable_deviation_percent",
+                },
+            }
+            depth_schema = {
+                "required": {
+                    "irrigated_area_m2", "target_net_depth_mm",
+                    "application_efficiency_percent",
+                },
+                "optional": {"acceptable_deviation_percent"},
+            }
+            for section, schema in (("event", event_schema), ("depth", depth_schema)):
+                if section not in metered_irrigation_parameters:
+                    continue
+                parameters = metered_irrigation_parameters[section]
+                if not isinstance(parameters, dict):
+                    raise ValueError(f"complete-plan metered-irrigation section '{section}' must be a JSON object.")
+                missing_fields = sorted(schema["required"] - set(parameters))
+                unknown_fields = sorted(set(parameters) - schema["required"] - schema["optional"])
+                if missing_fields or unknown_fields:
+                    details = []
+                    if missing_fields:
+                        details.append("missing: " + ", ".join(missing_fields))
+                    if unknown_fields:
+                        details.append("unknown: " + ", ".join(unknown_fields))
+                    raise ValueError(
+                        f"complete-plan metered-irrigation section '{section}' has invalid fields ("
+                        + "; ".join(details) + ")."
                     )
 
         measured_pump_parameters = payload.get("measured_pump_parameters")

@@ -107,3 +107,29 @@ def test_calculate_cli_exposes_actual_fertigation_concentration():
         },
     })
     assert result["delivered_concentration"]["final_nutrient_concentration_mg_l"] == pytest.approx(100)
+
+
+def test_calculate_cli_exposes_metered_irrigation_event_assessment():
+    result = irrigation_cli._run_calculation({
+        "function": "assess_metered_irrigation_event",
+        "parameters": {
+            "target_volume_m3": 2,
+            "meter_start_m3": 10,
+            "meter_end_m3": 12,
+            "duration_minutes": 30,
+        },
+    })
+    assert result["operation"]["status"] == "within_tolerance"
+
+
+def test_calculate_cli_exposes_metered_irrigation_depth_assessment():
+    result = irrigation_cli._run_calculation({
+        "function": "assess_metered_irrigation_depth",
+        "parameters": {
+            "measured_volume_m3": 10,
+            "irrigated_area_m2": 1000,
+            "target_net_depth_mm": 8,
+            "application_efficiency_percent": 80,
+        },
+    })
+    assert result["application"]["estimated_net_depth_mm"] == pytest.approx(8)
