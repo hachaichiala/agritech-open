@@ -57,6 +57,7 @@ _LABELS = {
         "metered_event": "التحقق من عداد الري",
         "metered_depth": "عمق الري الفعلي",
         "field_application": "موازنة ماء التربة بعد الري",
+        "meter_accuracy": "معايرة دقة عداد المياه",
         "warnings": "التحذيرات والمراجعات",
         "calendar_summary": "ملخص تقويم الري",
         "reconciliation": "مطابقة موازنة التربة والملوحة",
@@ -114,6 +115,7 @@ _LABELS = {
         "metered_event": "Vérification du compteur d’irrigation",
         "metered_depth": "Profondeur d’irrigation appliquée",
         "field_application": "Bilan hydrique du sol après irrigation",
+        "meter_accuracy": "Étalonnage du compteur d’eau",
         "warnings": "Alertes et vérifications",
         "calendar_summary": "Résumé du calendrier",
         "reconciliation": "Cohérence sol et salinité",
@@ -171,6 +173,7 @@ _LABELS = {
         "metered_event": "Irrigation meter verification",
         "metered_depth": "Applied irrigation depth",
         "field_application": "Soil-water balance after irrigation",
+        "meter_accuracy": "Water-meter accuracy calibration",
         "warnings": "Warnings and review items",
         "calendar_summary": "Irrigation calendar summary",
         "reconciliation": "Soil-water and salinity reconciliation",
@@ -232,6 +235,7 @@ def build_complete_plan_dashboard_data(result, report):
         "metered_irrigation_event": report.get("metered_irrigation_event"),
         "metered_irrigation_depth": report.get("metered_irrigation_depth"),
         "field_irrigation_application": report.get("field_irrigation_application"),
+        "water_meter_accuracy_assessment": report.get("water_meter_accuracy_assessment"),
         "reconciliation": report.get("soil_water_salinity_reconciliation"),
         "wetted_root_zone": report.get("drip_wetted_root_zone_assessment"),
         "depth_resolved": report.get("depth_resolved_wetted_root_zone_assessment"),
@@ -414,6 +418,12 @@ def main():
         st.caption(labels["not_requested"])
     else:
         st.json(data["field_irrigation_application"])
+
+    st.subheader(labels["meter_accuracy"])
+    if data["water_meter_accuracy_assessment"] is None:
+        st.caption(labels["not_requested"])
+    else:
+        st.json(data["water_meter_accuracy_assessment"])
 
     st.subheader(labels["pump"])
     if data["network_pump"] is None:

@@ -71,6 +71,7 @@ _CLI_CALCULATIONS = {
     "assess_metered_irrigation_event": calculation_api.assess_metered_irrigation_event,
     "assess_metered_irrigation_depth": calculation_api.assess_metered_irrigation_depth,
     "assess_field_irrigation_application": calculation_api.assess_field_irrigation_application,
+    "assess_water_meter_accuracy": calculation_api.assess_water_meter_accuracy,
 }
 
 
@@ -855,6 +856,12 @@ def _run_complete_plan(payload):
             decision_summary.setdefault("warnings", []).append(
                 "Branched network or pump operating-point assessment failed."
             )
+    water_meter_accuracy_assessment = None
+    if "water_meter_accuracy_parameters" in payload:
+        water_meter_accuracy_assessment = calculation_api.assess_water_meter_accuracy(
+            **payload["water_meter_accuracy_parameters"]
+        )
+
     field_irrigation_application = None
     field_application_parameters = payload.get("field_irrigation_application_parameters")
     if field_application_parameters is not None:
@@ -884,6 +891,7 @@ def _run_complete_plan(payload):
         "metered_irrigation_event": metered_irrigation_event,
         "metered_irrigation_depth": metered_irrigation_depth,
         "field_irrigation_application": field_irrigation_application,
+        "water_meter_accuracy_assessment": water_meter_accuracy_assessment,
         "salinity_plan": salinity_plan,
         "soil_water_salinity_reconciliation": reconciliation if salinity_plan is not None else None,
         "water_quality_assessment": water_quality_assessment,

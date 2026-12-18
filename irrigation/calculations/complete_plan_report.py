@@ -244,6 +244,7 @@ def build_complete_plan_report(plan_result, language="ar"):
         "metered_irrigation_event": dict(plan_result["metered_irrigation_event"]) if isinstance(plan_result.get("metered_irrigation_event"), dict) else None,
         "metered_irrigation_depth": dict(plan_result["metered_irrigation_depth"]) if isinstance(plan_result.get("metered_irrigation_depth"), dict) else None,
         "field_irrigation_application": dict(plan_result["field_irrigation_application"]) if isinstance(plan_result.get("field_irrigation_application"), dict) else None,
+        "water_meter_accuracy_assessment": dict(plan_result["water_meter_accuracy_assessment"]) if isinstance(plan_result.get("water_meter_accuracy_assessment"), dict) else None,
         "npsh_analysis": dict(npsh) if npsh else None,
         "drip_wetted_root_zone_assessment": dict(wetting) if wetting else None,
         "depth_resolved_wetted_root_zone_assessment": dict(depth) if depth else None,
@@ -547,6 +548,27 @@ def build_complete_plan_report(plan_result, language="ar"):
     else:
         lines.append("- قياسات رطوبة التربة قبل الري وبعده: لم تُدخل")
 
+    meter_accuracy = _mapping(report.get("water_meter_accuracy_assessment"))
+    lines.extend(["", "## معايرة دقة عداد المياه"])
+    if meter_accuracy:
+        meter = _mapping(meter_accuracy.get("meter"))
+        reference = _mapping(meter_accuracy.get("reference"))
+        assessment = _mapping(meter_accuracy.get("assessment"))
+        correction = _mapping(meter_accuracy.get("correction"))
+        for label, value in [
+            ("الحجم المشار إليه بالعداد (م³)", meter.get("indicated_volume_m3")),
+            ("الحجم المرجعي (م³)", reference.get("reference_volume_m3")),
+            ("خطأ العداد (%)", assessment.get("error_percent")),
+            ("حد الخطأ المقبول (%)", assessment.get("acceptable_error_percent")),
+            ("حالة المعايرة", assessment.get("status")),
+            ("معامل التصحيح التشخيصي", correction.get("multiplicative_correction_factor")),
+            ("الحجم المصحح التقديري (م³)", correction.get("corrected_volume_estimate_m3")),
+        ]:
+            lines.append(f"- {label}: {_shown(value)}")
+        lines.append("- معامل التصحيح لا يطبق تلقائياً على أحداث الري. استخدمه بعد التأكد من ثبات خطأ العداد ضمن مجال التدفق الفعلي.")
+    else:
+        lines.append("- قياسات معايرة عداد المياه: لم تُدخل")
+
     lines.extend(["", "## تفاصيل المضخة ونقطة التشغيل"])
     if report["network_pump_analysis"] is None:
         lines.append("- تحليل الشبكة والمضخة: لم يُطلب")
@@ -725,6 +747,16 @@ def build_complete_plan_report(plan_result, language="ar"):
         "تفسير الميزان:": ("Interprétation du bilan :", "Balance interpretation:"),
         "الماء غير المحسوب لا يمثل قياساً مباشراً للرشح العميق أو الجريان السطحي.": ("L’eau non comptabilisée ne mesure pas directement le drainage profond ou le ruissellement.", "Unaccounted water is not a direct measurement of deep percolation or runoff."),
         "قياسات رطوبة التربة قبل الري وبعده: لم تُدخل": ("Mesures d’humidité avant et après irrigation : non fournies", "Soil moisture measurements before and after irrigation: not supplied"),
+        "معايرة دقة عداد المياه": ("Étalonnage de la précision du compteur d’eau", "Water-meter accuracy calibration"),
+        "الحجم المشار إليه بالعداد (م³)": ("Volume indiqué par le compteur (m³)", "Meter-indicated volume (m³)"),
+        "الحجم المرجعي (م³)": ("Volume de référence (m³)", "Reference volume (m³)"),
+        "خطأ العداد (%)": ("Erreur du compteur (%)", "Meter error (%)"),
+        "حد الخطأ المقبول (%)": ("Erreur acceptable (%)", "Acceptable error (%)"),
+        "حالة المعايرة": ("État de l’étalonnage", "Calibration status"),
+        "معامل التصحيح التشخيصي": ("Facteur de correction indicatif", "Diagnostic correction factor"),
+        "الحجم المصحح التقديري (م³)": ("Volume corrigé estimé (m³)", "Estimated corrected volume (m³)"),
+        "معامل التصحيح لا يطبق تلقائياً على أحداث الري. استخدمه بعد التأكد من ثبات خطأ العداد ضمن مجال التدفق الفعلي.": ("Le facteur de correction n’est pas appliqué automatiquement aux événements. Vérifiez la stabilité de l’erreur dans la plage réelle de débit avant son utilisation.", "The correction factor is not automatically applied to irrigation events. Verify meter error stability across the actual flow range before using it."),
+        "قياسات معايرة عداد المياه: لم تُدخل": ("Mesures d’étalonnage du compteur : non fournies", "Water-meter calibration readings: not supplied"),
         "قياس أداء المضخة ميدانياً": ("Mesure sur site des performances de la pompe", "Field measurement of pump performance"),
         "التدفق المقاس (م³/ساعة)": ("Débit mesuré (m³/h)", "Measured flow (m³/h)"),
         "الارتفاع الديناميكي الكلي المقاس (م)": ("Hauteur manométrique totale mesurée (m)", "Measured total dynamic head (m)"),

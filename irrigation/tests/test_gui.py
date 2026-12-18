@@ -616,3 +616,49 @@ def test_complete_plan_form_removes_stale_field_irrigation_parameters():
         ecw_ds_m=1.2, et0_mm_day=4, target_yield_percent=90,
     )
     assert "field_irrigation_application_parameters" not in payload
+
+
+def test_complete_plan_form_passes_water_meter_accuracy_parameters():
+    base = load_example_payload("complete-plan")
+    sector = base["sectors"][0]
+    row = {
+        "name": sector["name"],
+        **sector["sector_parameters"],
+        **base["soil_water_by_sector"][sector["name"]],
+    }
+    meter_accuracy = {
+        "meter_start_reading_m3": 100,
+        "meter_end_reading_m3": 101.02,
+        "reference_volume_m3": 1,
+        "acceptable_error_percent": 2,
+    }
+    payload = build_complete_plan_payload(
+        base, sector_rows=[row],
+        available_runtime_hours_per_day=6, planning_horizon_days=7,
+        static_elevation_difference_m=3, upstream_pipe_length_m=30,
+        upstream_pipe_diameter_m=0.04, hazen_williams_c=150,
+        local_loss_coefficient=2, motor_efficiency_percent=80,
+        ecw_ds_m=1.2, et0_mm_day=4, target_yield_percent=90,
+        water_meter_accuracy_parameters=meter_accuracy,
+    )
+    assert payload["water_meter_accuracy_parameters"] == meter_accuracy
+
+
+def test_complete_plan_form_removes_stale_water_meter_accuracy_parameters():
+    base = load_example_payload("complete-plan")
+    base["water_meter_accuracy_parameters"] = {"stale": True}
+    sector = base["sectors"][0]
+    row = {
+        "name": sector["name"],
+        **sector["sector_parameters"],
+        **base["soil_water_by_sector"][sector["name"]],
+    }
+    payload = build_complete_plan_payload(
+        base, sector_rows=[row],
+        available_runtime_hours_per_day=6, planning_horizon_days=7,
+        static_elevation_difference_m=3, upstream_pipe_length_m=30,
+        upstream_pipe_diameter_m=0.04, hazen_williams_c=150,
+        local_loss_coefficient=2, motor_efficiency_percent=80,
+        ecw_ds_m=1.2, et0_mm_day=4, target_yield_percent=90,
+    )
+    assert "water_meter_accuracy_parameters" not in payload
