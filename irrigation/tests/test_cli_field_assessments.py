@@ -68,3 +68,42 @@ def test_calculate_cli_main_executes_field_pump_assessment(monkeypatch, capsys):
     output = capsys.readouterr().out
     assert '"wire_to_water_efficiency_percent"' in output
     assert '"specific_energy_consumption_kwh_per_m3": 0.15' in output
+
+
+def test_calculate_cli_exposes_fertigation_design():
+    result = irrigation_cli._run_calculation({
+        "function": "calculate_fertigation_injection_rate",
+        "parameters": {
+            "target_nutrient_mg_l": 100,
+            "irrigation_flow_m3_h": 2,
+            "fertilizer_nutrient_fraction": 0.46,
+            "stock_solution_concentration_kg_l": 0.2,
+            "irrigation_duration_hours": 3,
+        },
+    })
+    assert result["rates"]["nutrient_mass_kg_h"] == pytest.approx(0.2)
+
+
+def test_calculate_cli_exposes_fertigation_injector_calibration():
+    result = irrigation_cli._run_calculation({
+        "function": "assess_fertigation_injector_flow",
+        "parameters": {
+            "measured_stock_volume_l": 2,
+            "measurement_duration_minutes": 30,
+            "nominal_injector_flow_lph": 4,
+        },
+    })
+    assert result["assessment"]["status"] == "within_tolerance"
+
+
+def test_calculate_cli_exposes_actual_fertigation_concentration():
+    result = irrigation_cli._run_calculation({
+        "function": "calculate_actual_fertigation_concentration",
+        "parameters": {
+            "stock_nutrient_concentration_mg_l": 80000,
+            "measured_injector_flow_lph": 3,
+            "irrigation_flow_m3_h": 3,
+            "source_nutrient_concentration_mg_l": 20,
+        },
+    })
+    assert result["delivered_concentration"]["final_nutrient_concentration_mg_l"] == pytest.approx(100)
