@@ -26,6 +26,7 @@ _OPTIONAL = {
     "first_irrigation_day_by_sector",
     "sensor_based_sector_decisions",
     "soil_moisture_assessments_by_sector",
+    "soil_moisture_sensor_plans_by_sector",
     "salinity_parameters",
     "water_quality_parameters",
     "drip_wetted_root_zone_parameters",
@@ -154,6 +155,8 @@ class CompletePlanInput:
             "first_irrigation_day_by_sector",
             "sensor_based_sector_decisions",
             "soil_moisture_assessments_by_sector",
+            "soil_moisture_sensor_plans_by_sector",
+            "soil_moisture_sensor_plans_by_sector",
             "salinity_parameters",
             "water_quality_parameters",
             "drip_wetted_root_zone_parameters",
@@ -163,12 +166,19 @@ class CompletePlanInput:
             if key in payload and not isinstance(payload[key], dict):
                 raise ValueError(f"complete-plan field '{key}' must be a JSON object.")
 
-        if (
-            payload.get("sensor_based_sector_decisions") is not None
-            and payload.get("soil_moisture_assessments_by_sector") is not None
-        ):
+        sensor_input_modes = [
+            key for key in (
+                "sensor_based_sector_decisions",
+                "soil_moisture_assessments_by_sector",
+                "soil_moisture_sensor_plans_by_sector",
+            )
+            if payload.get(key) is not None
+        ]
+        if len(sensor_input_modes) > 1:
             raise ValueError(
-                "Provide sensor_based_sector_decisions or soil_moisture_assessments_by_sector, not both."
+                "Provide only one of sensor_based_sector_decisions, "
+                "soil_moisture_assessments_by_sector, or "
+                "soil_moisture_sensor_plans_by_sector."
             )
 
         for key in (
@@ -182,6 +192,50 @@ class CompletePlanInput:
                     raise ValueError(
                         f"complete-plan field '{key}' contains unknown sectors: "
                         + ", ".join(unknown_sectors)
+                    )
+
+        sensor_plans = payload.get("soil_moisture_sensor_plans_by_sector")
+        if sensor_plans is not None:
+            required_sensor_plan_fields = {
+                "sensor_readings",
+                "field_capacity_vwc",
+                "wilting_point_vwc",
+                "root_depth_m",
+                "depletion_fraction",
+                "irrigated_area_m2",
+                "application_efficiency_percent",
+                "sector_flow_lph",
+            }
+            optional_sensor_plan_fields = {"leaching_fraction"}
+            for sector_name, parameters in sensor_plans.items():
+                if not isinstance(parameters, dict):
+                    raise ValueError(
+                        "soil_moisture_sensor_plans_by_sector values must be JSON objects."
+                    )
+                missing_sensor_fields = sorted(
+                    required_sensor_plan_fields - set(parameters)
+                )
+                if missing_sensor_fields:
+                    raise ValueError(
+                        f"soil_moisture_sensor_plans_by_sector['{sector_name}'] "
+                        "is missing required fields: "
+                        + ", ".join(missing_sensor_fields)
+                    )
+                unknown_sensor_fields = sorted(
+                    set(parameters)
+                    - required_sensor_plan_fields
+                    - optional_sensor_plan_fields
+                )
+                if unknown_sensor_fields:
+                    raise ValueError(
+                        f"soil_moisture_sensor_plans_by_sector['{sector_name}'] "
+                        "has unknown fields: "
+                        + ", ".join(unknown_sensor_fields)
+                    )
+                if not isinstance(parameters["sensor_readings"], list):
+                    raise ValueError(
+                        f"soil_moisture_sensor_plans_by_sector['{sector_name}'].sensor_readings "
+                        "must be a JSON list."
                     )
 
         metered_irrigation_parameters = payload.get("metered_irrigation_parameters")
