@@ -282,3 +282,59 @@ def test_complete_plan_input_rejects_mixed_raw_and_calibrated_sensor_values():
     }
     with pytest.raises(ValueError, match="must use raw_sensor_reading"):
         CompletePlanInput.from_mapping(payload)
+
+
+def test_complete_plan_input_accepts_distinct_calibration_per_sensor_id():
+    payload = _payload()
+    payload["soil_moisture_sensor_plans_by_sector"] = {
+        "trees": {
+            "sensor_readings": [
+                {"sensor_id": "near", "raw_sensor_reading": 200, "layer_thickness_m": 0.2},
+                {"sensor_id": "between", "raw_sensor_reading": 300, "layer_thickness_m": 0.2},
+            ],
+            "field_capacity_vwc": 0.3,
+            "wilting_point_vwc": 0.15,
+            "root_depth_m": 0.4,
+            "depletion_fraction": 0.5,
+            "irrigated_area_m2": 100,
+            "application_efficiency_percent": 85,
+            "sector_flow_lph": 400,
+            "sensor_calibrations_by_id": {
+                "near": {"paired_measurements": [
+                    {"sensor_reading": 100, "reference_vwc": 0.1},
+                    {"sensor_reading": 200, "reference_vwc": 0.2},
+                    {"sensor_reading": 300, "reference_vwc": 0.3},
+                ]},
+                "between": {"paired_measurements": [
+                    {"sensor_reading": 100, "reference_vwc": 0.05},
+                    {"sensor_reading": 200, "reference_vwc": 0.15},
+                    {"sensor_reading": 300, "reference_vwc": 0.25},
+                ]},
+            },
+        }
+    }
+    validated = CompletePlanInput.from_mapping(payload)
+    assert set(validated.to_dict()["soil_moisture_sensor_plans_by_sector"]["trees"]["sensor_calibrations_by_id"]) == {"near", "between"}
+
+
+def test_complete_plan_input_rejects_missing_sensor_specific_calibration():
+    payload = _payload()
+    payload["soil_moisture_sensor_plans_by_sector"] = {
+        "trees": {
+            "sensor_readings": [
+                {"sensor_id": "near", "raw_sensor_reading": 200, "layer_thickness_m": 0.4},
+            ],
+            "field_capacity_vwc": 0.3,
+            "wilting_point_vwc": 0.15,
+            "root_depth_m": 0.4,
+            "depletion_fraction": 0.5,
+            "irrigated_area_m2": 100,
+            "application_efficiency_percent": 85,
+            "sector_flow_lph": 400,
+            "sensor_calibrations_by_id": {
+                "between": {"paired_measurements": []},
+            },
+        }
+    }
+    with pytest.raises(ValueError, match="must match the sensor IDs"):
+        CompletePlanInput.from_mapping(payload)
