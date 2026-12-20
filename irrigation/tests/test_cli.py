@@ -1513,3 +1513,32 @@ def test_complete_plan_holds_irrigation_when_calibration_fit_is_unassessable():
     assert sector_plan["irrigation_plan"]["status"] == "requires_sensor_verification"
     assert sector_plan["irrigation_plan"]["gross_application_volume_l"] == 0
     assert "deferred_candidate" in sector_plan["irrigation_plan"]
+
+
+def test_complete_plan_requires_review_for_negative_calibration_r_squared():
+    import json
+    from pathlib import Path
+
+    example_path = (
+        Path(__file__).resolve().parents[2]
+        / "examples"
+        / "complete_plan_sensor_calibration.json"
+    )
+    payload = json.loads(example_path.read_text(encoding="utf-8"))
+    calibration = payload["soil_moisture_sensor_plans_by_sector"]["trees"][
+        "sensor_calibrations_by_id"
+    ]["near_emitter"]
+    for pair, reference_vwc in zip(
+        calibration["paired_measurements"], [0.1, 0.8, 0.2]
+    ):
+        pair["reference_vwc"] = reference_vwc
+
+    result = irrigation_cli._run_complete_plan(payload)
+    sector_plan = result["soil_moisture_sensor_plans_by_sector"]["trees"]
+    assessment = sector_plan["sensor_calibration_assessment"]
+    assert assessment["status"] == "review_required"
+    assert assessment["sensors"]["near_emitter"]["fit"]["r_squared"] < 0
+    assert any("negative R-squared" in reason for reason in assessment["review_reasons"])
+    assert sector_plan["decision"]["status"] == "verify_sensor"
+    assert sector_plan["irrigation_plan"]["status"] == "requires_sensor_verification"
+    assert sector_plan["irrigation_plan"]["gross_application_volume_l"] == 0
