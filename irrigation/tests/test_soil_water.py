@@ -622,3 +622,82 @@ def test_mixed_wet_and_normal_layers_require_review_even_when_average_is_below_r
     assert result["decision"]["status"] == "verify_sensor"
     assert result["irrigation_plan"]["status"] == "requires_sensor_verification"
     assert result["sensor_aggregation"]["decision_gate"] == "verify_sensor_distribution"
+
+
+def test_spatial_sensor_disagreement_blocks_sector_irrigation_despite_dry_depth_average():
+    from irrigation.calculations import plan_irrigation_from_sensor_layers
+
+    result = plan_irrigation_from_sensor_layers(
+        sensor_readings=[
+            {"measured_vwc": 0.20, "layer_thickness_m": 0.20},
+            {"measured_vwc": 0.20, "layer_thickness_m": 0.20},
+        ],
+        field_capacity_vwc=0.30,
+        wilting_point_vwc=0.15,
+        root_depth_m=0.40,
+        depletion_fraction=0.50,
+        irrigated_area_m2=100.0,
+        application_efficiency_percent=90.0,
+        sector_flow_lph=400.0,
+        spatial_sensor_readings=[
+            {"position": "near_emitter", "measured_vwc": 0.35, "represented_volume_m3": 0.06},
+            {"position": "between_trees", "measured_vwc": 0.12, "represented_volume_m3": 0.04},
+        ],
+        effective_root_zone_volume_m3=0.10,
+    )
+
+    assert result["root_zone_average_decision"]["status"] == "irrigate"
+    assert result["sensor_aggregation"]["spatial_sensor_assessment"]["has_local_wet_zone"] is True
+    assert result["sensor_aggregation"]["spatial_sensor_assessment"]["has_local_dry_zone"] is True
+    assert result["sensor_aggregation"]["decision_gate_reasons"] == [
+        "Spatial sensor positions disagree on moisture condition."
+    ]
+    assert result["decision"]["status"] == "verify_sensor"
+    assert result["irrigation_plan"]["status"] == "requires_sensor_verification"
+    assert result["irrigation_plan"]["gross_application_volume_l"] == 0.0
+
+
+def test_consistent_spatial_sensor_positions_do_not_override_depth_plan():
+    from irrigation.calculations import plan_irrigation_from_sensor_layers
+
+    result = plan_irrigation_from_sensor_layers(
+        sensor_readings=[
+            {"measured_vwc": 0.18, "layer_thickness_m": 0.20},
+            {"measured_vwc": 0.18, "layer_thickness_m": 0.20},
+        ],
+        field_capacity_vwc=0.30,
+        wilting_point_vwc=0.15,
+        root_depth_m=0.40,
+        depletion_fraction=0.50,
+        irrigated_area_m2=100.0,
+        application_efficiency_percent=90.0,
+        sector_flow_lph=400.0,
+        spatial_sensor_readings=[
+            {"position": "near_emitter", "measured_vwc": 0.22, "represented_volume_m3": 0.05},
+            {"position": "between_trees", "measured_vwc": 0.20, "represented_volume_m3": 0.05},
+        ],
+        effective_root_zone_volume_m3=0.10,
+    )
+
+    assert result["decision"]["status"] == "irrigate"
+    assert result["irrigation_plan"]["status"] == "scheduled"
+    assert result["sensor_aggregation"]["spatial_sensor_assessment"]["spatial_review_required"] is False
+
+
+def test_sensor_layer_plan_requires_spatial_readings_and_volume_together():
+    from irrigation.calculations import plan_irrigation_from_sensor_layers
+
+    with pytest.raises(ValueError, match="must be supplied together"):
+        plan_irrigation_from_sensor_layers(
+            sensor_readings=[{"measured_vwc": 0.2, "layer_thickness_m": 0.4}],
+            field_capacity_vwc=0.3,
+            wilting_point_vwc=0.15,
+            root_depth_m=0.4,
+            depletion_fraction=0.5,
+            irrigated_area_m2=100.0,
+            application_efficiency_percent=90.0,
+            sector_flow_lph=400.0,
+            spatial_sensor_readings=[
+                {"position": "near_emitter", "measured_vwc": 0.2, "represented_volume_m3": 0.1}
+            ],
+        )
