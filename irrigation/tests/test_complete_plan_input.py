@@ -143,7 +143,7 @@ def test_complete_plan_input_rejects_both_sensor_decision_input_modes():
     payload = _payload()
     payload["sensor_based_sector_decisions"] = {"trees": "hold"}
     payload["soil_moisture_assessments_by_sector"] = {"trees": {"readings": []}}
-    with pytest.raises(ValueError, match="sensor_based_sector_decisions or soil_moisture_assessments_by_sector, not both"):
+    with pytest.raises(ValueError, match="Provide only one of sensor_based_sector_decisions"):
         CompletePlanInput.from_mapping(payload)
 
 
