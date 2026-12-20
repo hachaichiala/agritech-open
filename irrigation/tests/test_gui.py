@@ -725,3 +725,59 @@ def test_complete_plan_form_removes_stale_field_measurements_when_disabled():
     assert "measured_pump_parameters" not in payload
     assert "emitter_flow_measurements_by_sector" in base
     assert "measured_pump_parameters" in base
+
+
+def test_complete_plan_form_maps_root_zone_sensor_plans():
+    base = load_example_payload("complete-plan")
+    sector = base["sectors"][0]
+    row = {
+        "name": sector["name"],
+        **sector["sector_parameters"],
+        **base["soil_water_by_sector"][sector["name"]],
+    }
+    sensor_plans = {
+        sector["name"]: {
+            "sensor_readings": [
+                {"measured_vwc": 0.20, "layer_thickness_m": 0.20},
+                {"measured_vwc": 0.22, "layer_thickness_m": 0.20},
+            ],
+            "field_capacity_vwc": 0.30,
+            "wilting_point_vwc": 0.15,
+            "root_depth_m": 0.40,
+            "depletion_fraction": 0.50,
+            "irrigated_area_m2": 100.0,
+            "application_efficiency_percent": 85.0,
+            "sector_flow_lph": 400.0,
+        }
+    }
+    payload = build_complete_plan_payload(
+        base, sector_rows=[row],
+        available_runtime_hours_per_day=6, planning_horizon_days=7,
+        static_elevation_difference_m=3, upstream_pipe_length_m=30,
+        upstream_pipe_diameter_m=0.04, hazen_williams_c=150,
+        local_loss_coefficient=2, motor_efficiency_percent=80,
+        ecw_ds_m=1.2, et0_mm_day=4, target_yield_percent=90,
+        soil_moisture_sensor_plans_by_sector=sensor_plans,
+    )
+    assert payload["soil_moisture_sensor_plans_by_sector"] == sensor_plans
+
+
+def test_complete_plan_form_removes_stale_root_zone_sensor_plans_when_disabled():
+    base = load_example_payload("complete-plan")
+    base["soil_moisture_sensor_plans_by_sector"] = {"trees": {"stale": True}}
+    sector = base["sectors"][0]
+    row = {
+        "name": sector["name"],
+        **sector["sector_parameters"],
+        **base["soil_water_by_sector"][sector["name"]],
+    }
+    payload = build_complete_plan_payload(
+        base, sector_rows=[row],
+        available_runtime_hours_per_day=6, planning_horizon_days=7,
+        static_elevation_difference_m=3, upstream_pipe_length_m=30,
+        upstream_pipe_diameter_m=0.04, hazen_williams_c=150,
+        local_loss_coefficient=2, motor_efficiency_percent=80,
+        ecw_ds_m=1.2, et0_mm_day=4, target_yield_percent=90,
+    )
+    assert "soil_moisture_sensor_plans_by_sector" not in payload
+    assert base["soil_moisture_sensor_plans_by_sector"] == {"trees": {"stale": True}}
