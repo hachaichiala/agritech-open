@@ -257,6 +257,7 @@ Use `assess_depth_resolved_wetted_root_zone` to classify measured soil moisture 
 
 ### Complete-plan depth-resolved wetted root-zone diagnostic
 
+The `complete-plan` input optionally accepts `depth_resolved_wetted_root_zone_parameters` with explicit sensor positions, depth bands, measured VWC, represented volumes, effective wetted root-zone volume, field capacity, and wilting point. Each position must use the same non-overlapping depth bands. Represented volumes must sum to the effective root-zone volume. The output is diagnostic only and does not modify irrigation scheduling or issue an irrigation decision.
 
 ### Complete-plan root-zone sensor scheduling
 
@@ -287,7 +288,6 @@ Example:
   }
 }
 ```
-The `complete-plan` input optionally accepts `depth_resolved_wetted_root_zone_parameters` with explicit sensor positions, depth bands, measured VWC, represented volumes, effective wetted root-zone volume, field capacity, and wilting point. Each position must use the same non-overlapping depth bands. Represented volumes must sum to the effective root-zone volume. The output is diagnostic only and does not modify irrigation scheduling or issue an irrigation decision.
 
 ### دمج التشخيص العمقي في complete-plan
 
