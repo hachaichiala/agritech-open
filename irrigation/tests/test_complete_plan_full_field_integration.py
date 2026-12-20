@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from irrigation.gui import load_example_payload, run_workflow
 from irrigation.pages.complete_plan_dashboard import build_complete_plan_dashboard_data
 
@@ -166,3 +168,73 @@ def test_full_field_integration_report_supports_french_and_arabic():
     assert "Étalonnage de la précision du compteur d’eau" in french["report"]["markdown"]
     assert "تصميم التسميد مع مياه الري" in arabic["report"]["markdown"]
     assert "معايرة دقة عداد المياه" in arabic["report"]["markdown"]
+
+
+def test_complete_plan_integrates_root_zone_sensor_layers_with_safe_calendar_and_reports():
+    payload = load_example_payload("complete-plan")
+    payload["soil_moisture_sensor_plans_by_sector"] = {
+        "trees": {
+            "sensor_readings": [
+                {"measured_vwc": 0.35, "layer_thickness_m": 0.20},
+                {"measured_vwc": 0.10, "layer_thickness_m": 0.20},
+            ],
+            "field_capacity_vwc": 0.30,
+            "wilting_point_vwc": 0.15,
+            "root_depth_m": 0.40,
+            "depletion_fraction": 0.50,
+            "irrigated_area_m2": 100.0,
+            "application_efficiency_percent": 85.0,
+            "sector_flow_lph": 400.0,
+        }
+    }
+
+    output = run_workflow(payload, workflow="complete-plan", language="en")
+    sensor_plan = output["result"]["soil_moisture_sensor_plans_by_sector"]["trees"]
+
+    assert sensor_plan["sensor_aggregation"]["measured_root_zone_average_vwc"] == pytest.approx(0.225)
+    assert sensor_plan["root_zone_average_decision"]["status"] == "irrigate"
+    assert sensor_plan["decision"]["status"] == "verify_sensor"
+    assert sensor_plan["irrigation_plan"]["status"] == "requires_sensor_verification"
+    assert sensor_plan["irrigation_plan"]["gross_application_volume_l"] == 0.0
+    assert sensor_plan["irrigation_plan"]["deferred_candidate"]["gross_application_volume_l"] > 0
+    assert output["report"]["soil_moisture_sensor_plans_by_sector"]["trees"] == sensor_plan
+    assert "Root-zone soil-moisture sensor plans by sector" in output["report"]["markdown"]
+
+    dashboard = build_complete_plan_dashboard_data(
+        output["result"], output["report"], language="en"
+    )
+    assert dashboard["root_zone_sensor_rows"][0]["Decision"] == "verify_sensor"
+    assert dashboard["root_zone_sensor_rows"][0]["Irrigation plan status"] == "requires_sensor_verification"
+    evidence = next(
+        row for row in dashboard["field_validation_summary"]
+        if row["assessment"] == "Root-zone sensor irrigation plans"
+    )
+    assert evidence["data_status"] == "Available"
+    assert evidence["evidence_basis"] == "Calculated from supplied inputs"
+    json.dumps(output["report"], allow_nan=False)
+
+
+def test_complete_plan_sensor_plan_report_supports_french_and_arabic():
+    for language, heading in (
+        ("fr", "Mesures des capteurs d’humidité du sol par secteur"),
+        ("ar", "قراءات حساسات رطوبة التربة حسب القطاع"),
+    ):
+        payload = load_example_payload("complete-plan")
+        payload["soil_moisture_sensor_plans_by_sector"] = {
+            "trees": {
+                "sensor_readings": [
+                    {"measured_vwc": 0.20, "layer_thickness_m": 0.20},
+                    {"measured_vwc": 0.22, "layer_thickness_m": 0.20},
+                ],
+                "field_capacity_vwc": 0.30,
+                "wilting_point_vwc": 0.15,
+                "root_depth_m": 0.40,
+                "depletion_fraction": 0.50,
+                "irrigated_area_m2": 100.0,
+                "application_efficiency_percent": 85.0,
+                "sector_flow_lph": 400.0,
+            }
+        }
+        output = run_workflow(payload, workflow="complete-plan", language=language)
+        assert heading in output["report"]["markdown"]
+        assert output["report"]["soil_moisture_sensor_plans_by_sector"]["trees"]
