@@ -433,6 +433,19 @@ def build_complete_plan_report(plan_result, language="ar"):
                             f"R²={_number(r_squared, 4)}, RMSE={_number(rmse, 4)}, "
                             f"samples={fit.get('sample_count', 'unavailable')}."
                         )
+            if calibration.get("status") == "review_required":
+                reasons = calibration.get("review_reasons", [])
+                if not isinstance(reasons, list):
+                    reasons = [str(reasons)]
+                if language == "ar":
+                    lines.append("  - يلزم التحقق من جودة المعايرة قبل اعتماد قرار الري.")
+                    lines.extend(f"    - سبب المراجعة: {reason}" for reason in reasons)
+                elif language == "fr":
+                    lines.append("  - Vérification de l’étalonnage requise avant toute décision d’irrigation.")
+                    lines.extend(f"    - Motif de vérification : {reason}" for reason in reasons)
+                else:
+                    lines.append("  - Calibration review is required before relying on the irrigation decision.")
+                    lines.extend(f"    - Review reason: {reason}" for reason in reasons)
             if language == "ar":
                 lines.append(
                     f"- {sector_name}: متوسط الرطوبة الحجمي={_number(average, 3)}، "
