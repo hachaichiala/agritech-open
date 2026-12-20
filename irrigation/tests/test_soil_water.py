@@ -701,3 +701,33 @@ def test_sensor_layer_plan_requires_spatial_readings_and_volume_together():
                 {"position": "near_emitter", "measured_vwc": 0.2, "represented_volume_m3": 0.1}
             ],
         )
+
+
+def test_spatial_wet_zone_conflicting_with_depth_profile_requires_sensor_review():
+    from irrigation.calculations import plan_irrigation_from_sensor_layers
+
+    result = plan_irrigation_from_sensor_layers(
+        sensor_readings=[
+            {"measured_vwc": 0.18, "layer_thickness_m": 0.20},
+            {"measured_vwc": 0.18, "layer_thickness_m": 0.20},
+        ],
+        field_capacity_vwc=0.30,
+        wilting_point_vwc=0.15,
+        root_depth_m=0.40,
+        depletion_fraction=0.50,
+        irrigated_area_m2=100.0,
+        application_efficiency_percent=90.0,
+        sector_flow_lph=400.0,
+        spatial_sensor_readings=[
+            {"position": "near_emitter_upper_root_zone", "measured_vwc": 0.35, "represented_volume_m3": 0.05},
+            {"position": "between_trees_upper_root_zone", "measured_vwc": 0.34, "represented_volume_m3": 0.05},
+        ],
+        effective_root_zone_volume_m3=0.10,
+    )
+
+    assert result["root_zone_average_decision"]["status"] == "irrigate"
+    assert result["sensor_aggregation"]["decision_gate_reasons"] == [
+        "Depth-layer and spatial sensor assessments disagree."
+    ]
+    assert result["decision"]["status"] == "verify_sensor"
+    assert result["irrigation_plan"]["gross_application_volume_l"] == 0.0
