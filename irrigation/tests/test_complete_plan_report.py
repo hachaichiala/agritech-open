@@ -383,6 +383,39 @@ def test_complete_plan_report_displays_sensor_calibration_fit_metrics():
     assert "samples=5" in report["markdown"]
 
 
+@pytest.mark.parametrize("language,expected", [
+    ("ar", "يلزم التحقق من جودة المعايرة"),
+    ("fr", "Vérification de l’étalonnage requise"),
+    ("en", "Calibration review is required"),
+])
+def test_complete_plan_report_exposes_calibration_review_reasons(language, expected):
+    plan = _plan()
+    plan["soil_moisture_sensor_plans_by_sector"] = {
+        "orchard": {
+            "sensor_aggregation": {"measured_root_zone_average_vwc": 0.22, "sensor_layers": []},
+            "decision": {"status": "verify_sensor"},
+            "irrigation_plan": {"status": "requires_sensor_verification", "gross_application_volume_l": 0},
+            "sensor_calibration_assessment": {
+                "status": "review_required",
+                "scope": "individual_sensors",
+                "sensors": {
+                    "near_emitter": {"fit": {
+                        "sample_count": 3, "r_squared": 0.0,
+                        "root_mean_square_error_vwc": 0.08,
+                    }},
+                },
+                "review_reasons": [
+                    "Sensor 'near_emitter' calibration has zero or negative R-squared."
+                ],
+            },
+        }
+    }
+    result = build_complete_plan_report(plan, language=language)
+    assert expected in result["markdown"]
+    assert "zero or negative R-squared" in result["markdown"]
+    assert expected in result["html"]
+
+
 def test_complete_plan_report_lists_each_sensor_calibration_separately():
     plan = _plan()
     plan["soil_moisture_sensor_plans_by_sector"] = {
