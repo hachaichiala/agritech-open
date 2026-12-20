@@ -1529,7 +1529,7 @@ def test_complete_plan_requires_review_for_negative_calibration_r_squared():
         "sensor_calibrations_by_id"
     ]["near_emitter"]
     for pair, reference_vwc in zip(
-        calibration["paired_measurements"], [0.1, 0.8, 0.2]
+        calibration["paired_measurements"], [0.1, 0.9, 0.2]
     ):
         pair["reference_vwc"] = reference_vwc
 
