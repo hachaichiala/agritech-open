@@ -748,6 +748,11 @@ def test_complete_plan_form_maps_root_zone_sensor_plans():
             "irrigated_area_m2": 100.0,
             "application_efficiency_percent": 85.0,
             "sector_flow_lph": 400.0,
+            "spatial_sensor_readings": [
+                {"position": "near_emitter", "measured_vwc": 0.30, "represented_volume_m3": 0.05},
+                {"position": "between_trees", "measured_vwc": 0.22, "represented_volume_m3": 0.05},
+            ],
+            "effective_root_zone_volume_m3": 0.10,
         }
     }
     payload = build_complete_plan_payload(
