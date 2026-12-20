@@ -566,6 +566,8 @@ def plan_irrigation_from_sensor_layers(
     application_efficiency_percent,
     sector_flow_lph,
     leaching_fraction=0.0,
+    spatial_sensor_readings=None,
+    effective_root_zone_volume_m3=None,
 ):
     """
     Average multi-depth sensor readings and create a measured-moisture plan.
@@ -573,6 +575,19 @@ def plan_irrigation_from_sensor_layers(
     Each reading must represent its assigned soil layer. This helper does not
     infer layer boundaries or sensor representativeness from sensor spacing.
     """
+    if (spatial_sensor_readings is None) != (effective_root_zone_volume_m3 is None):
+        raise ValueError(
+            "Spatial sensor readings and effective root-zone volume must be supplied together."
+        )
+    spatial_assessment = None
+    if spatial_sensor_readings is not None:
+        spatial_assessment = assess_spatial_root_zone_sensor_distribution(
+            sensor_readings=spatial_sensor_readings,
+            effective_root_zone_volume_m3=effective_root_zone_volume_m3,
+            field_capacity_vwc=field_capacity_vwc,
+            wilting_point_vwc=wilting_point_vwc,
+        )
+
     average = calculate_root_zone_average_vwc(sensor_readings, root_depth_m)
     plan = plan_irrigation_from_measured_soil_moisture(
         measured_vwc=average["measured_root_zone_average_vwc"],
@@ -603,15 +618,37 @@ def plan_irrigation_from_sensor_layers(
 
     average["layer_conditions"] = layer_conditions
     layer_statuses = {item["status"] for item in layer_conditions}
-    average["spatial_review_required"] = any(
-        item["status"] != "within_available_water"
-        for item in layer_conditions
+    spatial_statuses = set()
+    if spatial_assessment is not None:
+        spatial_statuses = {
+            item["condition"]
+            for item in spatial_assessment["sensor_control_volumes"]
+        }
+        average["spatial_sensor_assessment"] = spatial_assessment
+    average["spatial_review_required"] = (
+        any(item["status"] != "within_available_water" for item in layer_conditions)
+        or (
+            spatial_assessment is not None
+            and spatial_assessment["spatial_review_required"]
+        )
     )
+
+    decision_gate_reasons = []
     if len(layer_statuses) > 1:
+        decision_gate_reasons.append(
+            "Root-zone depth layers disagree on moisture condition."
+        )
+    if len(spatial_statuses) > 1:
+        decision_gate_reasons.append(
+            "Spatial sensor positions disagree on moisture condition."
+        )
+    if decision_gate_reasons:
         average["decision_gate"] = "verify_sensor_distribution"
+        average["decision_gate_reasons"] = decision_gate_reasons
         average["decision_gate_reason"] = (
-            "Root-zone layers disagree on moisture condition. Review sensor placement, "
-            "wetted-zone coverage, and local readings before making a sector-wide decision."
+            " ".join(decision_gate_reasons)
+            + " Review sensor placement, represented soil volumes, and wetted-zone coverage "
+            "before making a sector-wide decision."
         )
         plan["root_zone_average_decision"] = dict(plan["decision"])
         plan["decision"] = {
