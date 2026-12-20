@@ -116,3 +116,24 @@ def test_apply_sensor_calibration_rejects_non_finite_raw_reading():
     ])
     with pytest.raises(ValueError, match="finite number"):
         apply_soil_moisture_sensor_calibration(float("nan"), calibration)
+
+
+def test_sensor_calibration_accepts_readings_at_calibration_range_boundaries():
+    calibration = calibrate_soil_moisture_sensor([
+        {"sensor_reading": 100, "reference_vwc": 0.1},
+        {"sensor_reading": 200, "reference_vwc": 0.2},
+        {"sensor_reading": 300, "reference_vwc": 0.3},
+    ])
+    assert apply_soil_moisture_sensor_calibration(100, calibration) == pytest.approx(0.1)
+    assert apply_soil_moisture_sensor_calibration(300, calibration) == pytest.approx(0.3)
+
+
+@pytest.mark.parametrize("reading", [99, 301])
+def test_sensor_calibration_rejects_extrapolation_outside_measured_range(reading):
+    calibration = calibrate_soil_moisture_sensor([
+        {"sensor_reading": 100, "reference_vwc": 0.1},
+        {"sensor_reading": 200, "reference_vwc": 0.2},
+        {"sensor_reading": 300, "reference_vwc": 0.3},
+    ])
+    with pytest.raises(ValueError, match="outside the calibrated measurement range"):
+        apply_soil_moisture_sensor_calibration(reading, calibration)
