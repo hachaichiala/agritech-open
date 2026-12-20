@@ -382,28 +382,50 @@ def build_complete_plan_report(plan_result, language="ar"):
                 if spatial else "not_supplied"
             )
             if calibration:
-                fit = _mapping(calibration.get("fit"))
-                calibration_status = calibration.get("status", "unknown")
-                r_squared = fit.get("r_squared")
-                rmse = fit.get("root_mean_square_error_vwc")
-                if language == "ar":
-                    lines.append(
-                        f"  - المعايرة: الحالة={calibration_status}، "
-                        f"R²={_number(r_squared, 4)}، RMSE={_number(rmse, 4)}، "
-                        f"عدد العينات={fit.get('sample_count', 'غير متاح')}."
-                    )
-                elif language == "fr":
-                    lines.append(
-                        f"  - Étalonnage : état={calibration_status}, "
-                        f"R²={_number(r_squared, 4)}, RMSE={_number(rmse, 4)}, "
-                        f"échantillons={fit.get('sample_count', 'indisponible')}."
-                    )
+                sensor_calibrations = _mapping(calibration.get("sensors"))
+                if sensor_calibrations:
+                    for sensor_id, sensor_calibration in sensor_calibrations.items():
+                        fit = _mapping(sensor_calibration.get("fit"))
+                        r_squared = fit.get("r_squared")
+                        rmse = fit.get("root_mean_square_error_vwc")
+                        if language == "ar":
+                            lines.append(
+                                f"  - معايرة الحساس {sensor_id}: R²={_number(r_squared, 4)}، "
+                                f"RMSE={_number(rmse, 4)}، العينات={fit.get('sample_count', 'غير متاح')}."
+                            )
+                        elif language == "fr":
+                            lines.append(
+                                f"  - Capteur {sensor_id} : R²={_number(r_squared, 4)}, "
+                                f"RMSE={_number(rmse, 4)}, échantillons={fit.get('sample_count', 'indisponible')}."
+                            )
+                        else:
+                            lines.append(
+                                f"  - Sensor {sensor_id}: R²={_number(r_squared, 4)}, "
+                                f"RMSE={_number(rmse, 4)}, samples={fit.get('sample_count', 'unavailable')}."
+                            )
                 else:
-                    lines.append(
-                        f"  - Calibration: status={calibration_status}, "
-                        f"R²={_number(r_squared, 4)}, RMSE={_number(rmse, 4)}, "
-                        f"samples={fit.get('sample_count', 'unavailable')}."
-                    )
+                    fit = _mapping(calibration.get("fit"))
+                    calibration_status = calibration.get("status", "unknown")
+                    r_squared = fit.get("r_squared")
+                    rmse = fit.get("root_mean_square_error_vwc")
+                    if language == "ar":
+                        lines.append(
+                            f"  - المعايرة: الحالة={calibration_status}، "
+                            f"R²={_number(r_squared, 4)}، RMSE={_number(rmse, 4)}، "
+                            f"عدد العينات={fit.get('sample_count', 'غير متاح')}."
+                        )
+                    elif language == "fr":
+                        lines.append(
+                            f"  - Étalonnage : état={calibration_status}, "
+                            f"R²={_number(r_squared, 4)}, RMSE={_number(rmse, 4)}, "
+                            f"échantillons={fit.get('sample_count', 'indisponible')}."
+                        )
+                    else:
+                        lines.append(
+                            f"  - Calibration: status={calibration_status}, "
+                            f"R²={_number(r_squared, 4)}, RMSE={_number(rmse, 4)}, "
+                            f"samples={fit.get('sample_count', 'unavailable')}."
+                        )
             if language == "ar":
                 lines.append(
                     f"- {sector_name}: متوسط الرطوبة الحجمي={_number(average, 3)}، "
