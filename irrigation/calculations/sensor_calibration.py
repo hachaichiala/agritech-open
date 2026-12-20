@@ -108,3 +108,25 @@ def calibrate_soil_moisture_sensor(paired_measurements):
             "Calibration is specific to the sensor, soil, installation, salinity, bulk density, and temperature conditions represented by the samples.",
         ],
     }
+
+
+
+def apply_soil_moisture_sensor_calibration(sensor_reading, calibration):
+    """Convert one raw sensor reading with a fitted calibration, without clipping."""
+    reading = _finite(sensor_reading, "Raw sensor reading")
+    if not isinstance(calibration, dict):
+        raise ValueError("Sensor calibration must be a calibration result object.")
+    equation = calibration.get("equation")
+    if not isinstance(equation, dict):
+        raise ValueError("Sensor calibration result is missing its equation.")
+    slope = _finite(equation.get("slope"), "Calibration slope")
+    intercept = _finite(equation.get("intercept"), "Calibration intercept")
+    predicted = slope * reading + intercept
+    if not math.isfinite(predicted):
+        raise ValueError("Calibrated VWC must be finite.")
+    if predicted < 0 or predicted > 1:
+        raise ValueError(
+            "Calibrated VWC falls outside the physical 0..1 range. "
+            "Review the sensor reading, calibration, and soil conditions."
+        )
+    return predicted
