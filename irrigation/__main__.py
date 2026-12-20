@@ -561,6 +561,11 @@ def _run_complete_plan(payload):
                     review_reasons.append(
                         f"Sensor '{sensor_id}' calibration has no defined R-squared statistic."
                     )
+                elif fit["r_squared"] < 0:
+                    review_reasons.append(
+                        f"Sensor '{sensor_id}' calibration has a negative R-squared value, "
+                        "so the fitted model performs worse than the reference-mean baseline."
+                    )
                 if fit.get("predictions_outside_physical_vwc_range_count", 0) > 0:
                     review_reasons.append(
                         f"Sensor '{sensor_id}' calibration predicts VWC outside 0..1 at reference samples."
