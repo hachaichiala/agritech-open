@@ -1130,6 +1130,72 @@ def main():
                     "measured_total_dynamic_head_m": measured_pump_head,
                     "measured_electrical_input_power_kw": measured_pump_power,
                 }
+            st.markdown("#### " + labels["cp_sensor_plan_enable"])
+            st.caption(labels["cp_sensor_note"])
+            soil_moisture_sensor_plans_by_sector = None
+            if st.checkbox(labels["cp_sensor_plan_enable"], value=False):
+                sensor_columns = [
+                    "sector", "measured_vwc", "layer_thickness_m", "sector_flow_lph"
+                ]
+                sensor_rows = st.data_editor(
+                    pd.DataFrame(columns=sensor_columns),
+                    num_rows="dynamic", use_container_width=True,
+                    key="complete_plan_root_zone_sensor_readings",
+                    column_config={
+                        "sector": st.column_config.TextColumn(labels["cp_sensor_sector"], required=True),
+                        "measured_vwc": st.column_config.NumberColumn(labels["cp_sensor_vwc"], min_value=0.0, max_value=1.0, required=True),
+                        "layer_thickness_m": st.column_config.NumberColumn(labels["cp_sensor_layer"], min_value=0.001, required=True),
+                        "sector_flow_lph": st.column_config.NumberColumn(labels["cp_sensor_flow"], min_value=0.001, required=True),
+                    },
+                )
+                sector_inputs = {
+                    str(row["name"]).strip(): row
+                    for row in edited.to_dict(orient="records")
+                    if row.get("name") is not None and str(row["name"]).strip()
+                }
+                grouped_sensor_rows = {}
+                for reading in sensor_rows.to_dict(orient="records"):
+                    sector_name = str(reading.get("sector", "")).strip()
+                    if not sector_name:
+                        continue
+                    grouped_sensor_rows.setdefault(sector_name, []).append(reading)
+                soil_moisture_sensor_plans_by_sector = {}
+                for sector_name, readings in grouped_sensor_rows.items():
+                    if sector_name not in sector_inputs:
+                        raise ValueError(
+                            f"Sensor readings refer to unknown sector '{sector_name}'."
+                        )
+                    sector_input = sector_inputs[sector_name]
+                    measured_flows = {
+                        float(reading["sector_flow_lph"])
+                        for reading in readings
+                        if reading.get("sector_flow_lph") is not None
+                    }
+                    if len(measured_flows) != 1 or any(
+                        reading.get("sector_flow_lph") is None
+                        for reading in readings
+                    ):
+                        raise ValueError(
+                            f"Enter one consistent actual sector flow for all sensor layers in '{sector_name}'."
+                        )
+                    soil_moisture_sensor_plans_by_sector[sector_name] = {
+                        "sensor_readings": [
+                            {
+                                "measured_vwc": reading["measured_vwc"],
+                                "layer_thickness_m": reading["layer_thickness_m"],
+                            }
+                            for reading in readings
+                        ],
+                        "field_capacity_vwc": sector_input["field_capacity_vwc"],
+                        "wilting_point_vwc": sector_input["wilting_point_vwc"],
+                        "root_depth_m": sector_input["root_depth_m"],
+                        "depletion_fraction": sector_input["depletion_fraction"],
+                        "irrigated_area_m2": sector_input["irrigated_area_m2"],
+                        "application_efficiency_percent": sector_input["application_efficiency_percent"],
+                        "sector_flow_lph": measured_flows.pop(),
+                    }
+                if not soil_moisture_sensor_plans_by_sector:
+                    soil_moisture_sensor_plans_by_sector = None
             st.markdown("#### " + labels["cp_crops"])
             edited_crops = st.data_editor(
                 pd.DataFrame(crop_rows),
@@ -1169,6 +1235,7 @@ def main():
                     water_meter_accuracy_parameters=water_meter_accuracy_parameters,
                     emitter_flow_measurements_by_sector=emitter_flow_measurements_by_sector,
                     measured_pump_parameters=measured_pump_parameters,
+                    soil_moisture_sensor_plans_by_sector=soil_moisture_sensor_plans_by_sector,
                 )
                 st.session_state.workflow_input_json = json.dumps(
                     payload, ensure_ascii=False, indent=2, allow_nan=False
