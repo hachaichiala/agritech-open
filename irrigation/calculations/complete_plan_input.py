@@ -156,7 +156,6 @@ class CompletePlanInput:
             "sensor_based_sector_decisions",
             "soil_moisture_assessments_by_sector",
             "soil_moisture_sensor_plans_by_sector",
-            "soil_moisture_sensor_plans_by_sector",
             "salinity_parameters",
             "water_quality_parameters",
             "drip_wetted_root_zone_parameters",
@@ -185,6 +184,7 @@ class CompletePlanInput:
             "first_irrigation_day_by_sector",
             "sensor_based_sector_decisions",
             "soil_moisture_assessments_by_sector",
+            "soil_moisture_sensor_plans_by_sector",
         ):
             if key in payload:
                 unknown_sectors = sorted(set(payload[key]) - designed_names)
@@ -196,6 +196,10 @@ class CompletePlanInput:
 
         sensor_plans = payload.get("soil_moisture_sensor_plans_by_sector")
         if sensor_plans is not None:
+            if not sensor_plans:
+                raise ValueError(
+                    "soil_moisture_sensor_plans_by_sector must contain at least one sector."
+                )
             required_sensor_plan_fields = {
                 "sensor_readings",
                 "field_capacity_vwc",
