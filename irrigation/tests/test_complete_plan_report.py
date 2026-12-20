@@ -381,3 +381,34 @@ def test_complete_plan_report_displays_sensor_calibration_fit_metrics():
     report = build_complete_plan_report(plan, language="en")
     assert "Calibration: status=applied" in report["markdown"]
     assert "samples=5" in report["markdown"]
+
+
+def test_complete_plan_report_lists_each_sensor_calibration_separately():
+    plan = _plan()
+    plan["soil_moisture_sensor_plans_by_sector"] = {
+        "orchard": {
+            "sensor_aggregation": {
+                "measured_root_zone_average_vwc": 0.22,
+                "sensor_layers": [{"measured_vwc": 0.22}],
+            },
+            "decision": {"status": "monitor"},
+            "irrigation_plan": {"status": "not_due"},
+            "sensor_calibration_assessment": {
+                "status": "applied",
+                "scope": "individual_sensors",
+                "sensors": {
+                    "near_emitter": {"fit": {
+                        "sample_count": 4, "r_squared": 0.99,
+                        "root_mean_square_error_vwc": 0.01,
+                    }},
+                    "between_trees": {"fit": {
+                        "sample_count": 5, "r_squared": 0.97,
+                        "root_mean_square_error_vwc": 0.02,
+                    }},
+                },
+            },
+        }
+    }
+    report = build_complete_plan_report(plan, language="en")
+    assert "Sensor near_emitter" in report["markdown"]
+    assert "Sensor between_trees" in report["markdown"]

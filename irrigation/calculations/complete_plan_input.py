@@ -215,6 +215,7 @@ class CompletePlanInput:
                 "spatial_sensor_readings",
                 "effective_root_zone_volume_m3",
                 "sensor_calibration",
+                "sensor_calibrations_by_id",
             }
             for sector_name, parameters in sensor_plans.items():
                 if not isinstance(parameters, dict):
@@ -272,6 +273,42 @@ class CompletePlanInput:
                     ):
                         raise ValueError(
                             "Calibrated spatial readings must use raw_sensor_reading and must not include measured_vwc."
+                        )
+                calibrations_by_id = parameters.get("sensor_calibrations_by_id")
+                if calibrations_by_id is not None:
+                    if not isinstance(calibrations_by_id, dict) or not calibrations_by_id:
+                        raise ValueError("sensor_calibrations_by_id must be a non-empty JSON object.")
+                    if parameters.get("sensor_calibration") is not None:
+                        raise ValueError("Provide sensor_calibration or sensor_calibrations_by_id, not both.")
+                    for sensor_id, calibration_spec in calibrations_by_id.items():
+                        if not isinstance(sensor_id, str) or not sensor_id.strip():
+                            raise ValueError("Sensor calibration IDs must be non-empty strings.")
+                        if not isinstance(calibration_spec, dict) or set(calibration_spec) != {"paired_measurements"}:
+                            raise ValueError(f"Calibration for sensor '{sensor_id}' must contain only paired_measurements.")
+                        if not isinstance(calibration_spec["paired_measurements"], list):
+                            raise ValueError(f"Calibration pairs for sensor '{sensor_id}' must be a JSON list.")
+                    all_readings = list(parameters["sensor_readings"])
+                    if "spatial_sensor_readings" in parameters:
+                        all_readings.extend(parameters["spatial_sensor_readings"])
+                    used_ids = set()
+                    if not all_readings or any(
+                        not isinstance(item, dict)
+                        or not isinstance(item.get("sensor_id"), str)
+                        or not item.get("sensor_id", "").strip()
+                        or "raw_sensor_reading" not in item
+                        or "measured_vwc" in item
+                        for item in all_readings
+                    ):
+                        raise ValueError(
+                            "Per-sensor calibrated readings require sensor_id and raw_sensor_reading, without measured_vwc."
+                        )
+                    used_ids = {item["sensor_id"] for item in all_readings}
+                    missing_ids = sorted(used_ids - set(calibrations_by_id))
+                    unused_ids = sorted(set(calibrations_by_id) - used_ids)
+                    if missing_ids or unused_ids:
+                        raise ValueError(
+                            "sensor_calibrations_by_id must match the sensor IDs in readings. "
+                            f"Missing: {missing_ids}. Unused: {unused_ids}."
                         )
                 has_spatial_readings = "spatial_sensor_readings" in parameters
                 has_spatial_volume = "effective_root_zone_volume_m3" in parameters
