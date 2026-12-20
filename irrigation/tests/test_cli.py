@@ -1472,3 +1472,20 @@ def test_pipe_report_cli_writes_html_output(monkeypatch, tmp_path):
         "--html-output", str(output),
     ]) == 0
     assert output.read_text(encoding="utf-8") == "<html lang='en'></html>"
+
+
+def test_complete_plan_per_sensor_calibration_example_runs_end_to_end():
+    import json
+    from pathlib import Path
+
+    example_path = (
+        Path(__file__).resolve().parents[2]
+        / "examples"
+        / "complete_plan_sensor_calibration.json"
+    )
+    payload = json.loads(example_path.read_text(encoding="utf-8"))
+    result = irrigation_cli._run_complete_plan(payload)
+    assessment = result["soil_moisture_sensor_plans_by_sector"]["trees"]["sensor_calibration_assessment"]
+    assert assessment["scope"] == "individual_sensors"
+    assert set(assessment["sensors"]) == {"near_emitter", "between_trees"}
+    assert result["soil_moisture_sensor_plans_by_sector"]["trees"]["sensor_aggregation"]["spatial_sensor_assessment"]

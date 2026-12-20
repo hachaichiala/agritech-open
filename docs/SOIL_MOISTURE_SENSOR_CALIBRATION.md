@@ -1,0 +1,29 @@
+# Soil-moisture sensor calibration in Complete Plan
+
+Run the per-sensor calibration example:
+
+```bash
+agritech-irrigation complete-plan examples/complete_plan_sensor_calibration.json --output /tmp/calibrated-plan.json
+agritech-irrigation complete-plan-report /tmp/calibrated-plan.json --language en --output /tmp/calibrated-report.json
+```
+
+## Input structure
+
+Each calibrated depth or spatial reading carries:
+- `sensor_id`: stable identifier for the physical sensor.
+- `raw_sensor_reading`: unconverted instrument output.
+- Its normal layer or represented-volume fields.
+
+The sector's `sensor_calibrations_by_id` object maps each sensor ID to at least three paired calibration measurements. The same sensor curve is applied to its depth and spatial readings. Every sensor ID used by the readings must have exactly one calibration entry. Unused calibration entries are rejected.
+
+Use separate IDs and calibration pairs when sensors differ by model, installation, soil, salinity, bulk density, or temperature conditions. The legacy sector-wide `sensor_calibration` field remains supported for homogeneous sensor groups.
+
+## Validation safeguards
+
+- Calibration predictions outside physical VWC 0..1 are rejected, never clipped.
+- Operational raw readings outside the calibration sample range are rejected. Linear extrapolation is not accepted.
+- Calibration fit metrics (R², RMSE, and sample count) are included in the technical report for each sensor.
+- R² and RMSE are reported as diagnostics. No unsupported universal pass threshold is imposed.
+- The calibration does not prove sensor representativeness. Keep the depth-layer and spatial control-volume checks and verify sensor placement in the field.
+
+Volumetric water content values use m³/m³ fractions, not percentages.
