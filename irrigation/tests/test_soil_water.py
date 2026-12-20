@@ -620,5 +620,5 @@ def test_mixed_wet_and_normal_layers_require_review_even_when_average_is_below_r
 
     assert result["root_zone_average_decision"]["status"] == "monitor"
     assert result["decision"]["status"] == "verify_sensor"
-    assert result["irrigation_plan"]["status"] == "not_due"
+    assert result["irrigation_plan"]["status"] == "requires_sensor_verification"
     assert result["sensor_aggregation"]["decision_gate"] == "verify_sensor_distribution"
