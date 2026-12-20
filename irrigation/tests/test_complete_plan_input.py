@@ -145,3 +145,50 @@ def test_complete_plan_input_rejects_both_sensor_decision_input_modes():
     payload["soil_moisture_assessments_by_sector"] = {"trees": {"readings": []}}
     with pytest.raises(ValueError, match="sensor_based_sector_decisions or soil_moisture_assessments_by_sector, not both"):
         CompletePlanInput.from_mapping(payload)
+
+
+def test_complete_plan_input_accepts_root_zone_sensor_plan_by_sector():
+    payload = _payload()
+    payload["soil_moisture_sensor_plans_by_sector"] = {
+        "trees": {
+            "sensor_readings": [
+                {"measured_vwc": 0.2, "layer_thickness_m": 0.2},
+                {"measured_vwc": 0.22, "layer_thickness_m": 0.2},
+            ],
+            "field_capacity_vwc": 0.3,
+            "wilting_point_vwc": 0.15,
+            "root_depth_m": 0.4,
+            "depletion_fraction": 0.5,
+            "irrigated_area_m2": 100,
+            "application_efficiency_percent": 85,
+            "sector_flow_lph": 400,
+        }
+    }
+    validated = CompletePlanInput.from_mapping(payload)
+    assert validated.to_dict()["soil_moisture_sensor_plans_by_sector"] == payload["soil_moisture_sensor_plans_by_sector"]
+
+
+def test_complete_plan_input_rejects_unknown_root_zone_sensor_sector():
+    payload = _payload()
+    payload["soil_moisture_sensor_plans_by_sector"] = {"other": {}}
+    with pytest.raises(ValueError, match="soil_moisture_sensor_plans_by_sector"):
+        CompletePlanInput.from_mapping(payload)
+
+
+def test_complete_plan_input_rejects_empty_root_zone_sensor_plan_mapping():
+    payload = _payload()
+    payload["soil_moisture_sensor_plans_by_sector"] = {}
+    with pytest.raises(ValueError, match="at least one sector"):
+        CompletePlanInput.from_mapping(payload)
+
+
+def test_complete_plan_input_rejects_conflicting_sensor_plan_and_decision_modes():
+    payload = _payload()
+    payload["sensor_based_sector_decisions"] = {"trees": "hold"}
+    payload["soil_moisture_sensor_plans_by_sector"] = {"trees": {
+        "sensor_readings": [], "field_capacity_vwc": 0.3, "wilting_point_vwc": 0.15,
+        "root_depth_m": 0.4, "depletion_fraction": 0.5, "irrigated_area_m2": 100,
+        "application_efficiency_percent": 85, "sector_flow_lph": 400,
+    }}
+    with pytest.raises(ValueError, match="Provide only one of sensor_based_sector_decisions"):
+        CompletePlanInput.from_mapping(payload)
