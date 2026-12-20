@@ -298,6 +298,7 @@ def test_complete_plan_spatial_sensor_positions_gate_irrigation_when_wet_and_dry
         for event in day["sectors"]
     )
     assert "spatial review required=Yes" in output["report"]["markdown"]
+    assert "spatial review required=Yes" in output["report"]["html"]
     dashboard = build_complete_plan_dashboard_data(
         output["result"], output["report"], language="en"
     )
