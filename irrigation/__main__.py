@@ -554,8 +554,21 @@ def _run_complete_plan(payload):
             plan_irrigation_from_sensor_layers(**parameters)
         )
         if calibration_spec is not None or calibrations_by_id is not None:
-            soil_moisture_sensor_plans_by_sector[sector_name]["sensor_calibration_assessment"] = {
-                "status": "applied",
+            review_reasons = []
+            for sensor_id, calibration_result in calibration_results.items():
+                fit = calibration_result["fit"]
+                if fit.get("r_squared") is None:
+                    review_reasons.append(
+                        f"Sensor '{sensor_id}' calibration has no defined R-squared statistic."
+                    )
+                if fit.get("predictions_outside_physical_vwc_range_count", 0) > 0:
+                    review_reasons.append(
+                        f"Sensor '{sensor_id}' calibration predicts VWC outside 0..1 at reference samples."
+                    )
+            calibration_review_required = bool(review_reasons)
+            plan = soil_moisture_sensor_plans_by_sector[sector_name]
+            plan["sensor_calibration_assessment"] = {
+                "status": "review_required" if calibration_review_required else "applied",
                 "scope": "sector" if legacy_mode else "individual_sensors",
                 "sensors": {
                     sensor_id: {
@@ -565,12 +578,40 @@ def _run_complete_plan(payload):
                     }
                     for sensor_id, result in calibration_results.items()
                 },
+                "review_reasons": review_reasons,
                 "note": (
                     "One calibration was applied to all readings in this sector."
                     if legacy_mode else
                     "Each sensor reading was calibrated with the curve assigned to its sensor_id."
                 ),
             }
+            if calibration_review_required:
+                reason = (
+                    "Calibration quality requires review before using sensor readings "
+                    "for a sector irrigation decision. " + " ".join(review_reasons)
+                )
+                plan["decision"]["status"] = "verify_sensor"
+                plan["decision"]["recommendation"] = "review_sensor_calibration_before_irrigation"
+                plan["decision"]["reason"] = reason
+                irrigation_plan = plan["irrigation_plan"]
+                candidate_fields = (
+                    "net_refill_depth_mm", "intentional_leaching_depth_mm",
+                    "root_zone_infiltration_depth_mm", "gross_application_depth_mm",
+                    "net_refill_volume_l", "root_zone_infiltration_volume_l",
+                    "gross_application_volume_l", "estimated_runtime_hours",
+                    "estimated_runtime_minutes",
+                )
+                if irrigation_plan.get("status") == "scheduled":
+                    irrigation_plan["deferred_candidate"] = {
+                        key: irrigation_plan[key]
+                        for key in candidate_fields if key in irrigation_plan
+                    }
+                for key in candidate_fields:
+                    if key in irrigation_plan:
+                        irrigation_plan[key] = 0.0
+                irrigation_plan["status"] = "requires_sensor_verification"
+                irrigation_plan["recommendation"] = "review_sensor_calibration_before_irrigation"
+                irrigation_plan["review_reason"] = reason
 
     soil_water_plan = plan_irrigation_from_soil_water(
         sector_design=sector_design,
