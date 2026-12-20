@@ -310,7 +310,7 @@ class CompletePlanInput:
                             "sensor_calibrations_by_id must match the sensor IDs in readings. "
                             f"Missing: {missing_ids}. Unused: {unused_ids}."
                         )
-                                has_spatial_readings = "spatial_sensor_readings" in parameters
+                has_spatial_readings = "spatial_sensor_readings" in parameters
                 has_spatial_volume = "effective_root_zone_volume_m3" in parameters
                 if has_spatial_readings != has_spatial_volume:
                     raise ValueError(
