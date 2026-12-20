@@ -508,21 +508,38 @@ def _run_complete_plan(payload):
     ).items():
         parameters = dict(parameters)
         calibration_spec = parameters.pop("sensor_calibration", None)
-        if calibration_spec is not None:
-            calibration = calculation_api.calibrate_soil_moisture_sensor(
-                calibration_spec["paired_measurements"]
-            )
+        calibrations_by_id = parameters.pop("sensor_calibrations_by_id", None)
+        if calibration_spec is not None and calibrations_by_id is not None:
+            raise ValueError("Provide sensor_calibration or sensor_calibrations_by_id, not both.")
+        if calibration_spec is not None or calibrations_by_id is not None:
+            if calibrations_by_id is None:
+                calibrations_by_id = {"__sector__": calibration_spec}
+                legacy_mode = True
+            else:
+                legacy_mode = False
+            calibration_results = {
+                sensor_id: calculation_api.calibrate_soil_moisture_sensor(
+                    spec["paired_measurements"]
+                )
+                for sensor_id, spec in calibrations_by_id.items()
+            }
             def _calibrate_readings(readings, label):
                 converted = []
                 for index, reading in enumerate(readings, start=1):
                     item = dict(reading)
+                    sensor_id = item.pop("sensor_id", "__sector__" if legacy_mode else None)
+                    if sensor_id not in calibration_results:
+                        raise ValueError(
+                            f"Sector '{sector_name}' {label} sensor reading {index} "
+                            f"has no calibration for sensor_id '{sensor_id}'."
+                        )
                     try:
                         item["measured_vwc"] = calculation_api.apply_soil_moisture_sensor_calibration(
-                            item.pop("raw_sensor_reading"), calibration
+                            item.pop("raw_sensor_reading"), calibration_results[sensor_id]
                         )
                     except (KeyError, TypeError, ValueError) as exc:
                         raise ValueError(
-                            f"Sector '{sector_name}' {label} sensor reading {index}: {exc}"
+                            f"Sector '{sector_name}' {label} sensor '{sensor_id}' reading {index}: {exc}"
                         ) from exc
                     converted.append(item)
                 return converted
@@ -533,20 +550,27 @@ def _run_complete_plan(payload):
                 parameters["spatial_sensor_readings"] = _calibrate_readings(
                     parameters["spatial_sensor_readings"], "spatial"
                 )
-            parameters["sensor_calibration_assessment"] = {
-                "status": "applied",
-                "fit": calibration["fit"],
-                "equation": calibration["equation"],
-                "limitations": calibration["limitations"],
-                "note": "One calibration was applied to all depth and spatial readings in this sector. Use separate plans when sensors require different calibrations.",
-            }
         soil_moisture_sensor_plans_by_sector[sector_name] = (
             plan_irrigation_from_sensor_layers(**parameters)
         )
-        if calibration_spec is not None:
-            soil_moisture_sensor_plans_by_sector[sector_name]["sensor_calibration_assessment"] = (
-                parameters["sensor_calibration_assessment"]
-            )
+        if calibration_spec is not None or calibrations_by_id is not None:
+            soil_moisture_sensor_plans_by_sector[sector_name]["sensor_calibration_assessment"] = {
+                "status": "applied",
+                "scope": "sector" if legacy_mode else "individual_sensors",
+                "sensors": {
+                    sensor_id: {
+                        "fit": result["fit"],
+                        "equation": result["equation"],
+                        "limitations": result["limitations"],
+                    }
+                    for sensor_id, result in calibration_results.items()
+                },
+                "note": (
+                    "One calibration was applied to all readings in this sector."
+                    if legacy_mode else
+                    "Each sensor reading was calibrated with the curve assigned to its sensor_id."
+                ),
+            }
 
     soil_water_plan = plan_irrigation_from_soil_water(
         sector_design=sector_design,
