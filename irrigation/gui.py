@@ -1133,6 +1133,7 @@ def main():
             st.markdown("#### " + labels["cp_sensor_plan_enable"])
             st.caption(labels["cp_sensor_note"])
             soil_moisture_sensor_plans_by_sector = None
+            sensor_input_error = None
             if st.checkbox(labels["cp_sensor_plan_enable"], value=False):
                 sensor_columns = [
                     "sector", "measured_vwc", "layer_thickness_m", "sector_flow_lph"
@@ -1162,9 +1163,10 @@ def main():
                 soil_moisture_sensor_plans_by_sector = {}
                 for sector_name, readings in grouped_sensor_rows.items():
                     if sector_name not in sector_inputs:
-                        raise ValueError(
+                        sensor_input_error = (
                             f"Sensor readings refer to unknown sector '{sector_name}'."
                         )
+                        continue
                     sector_input = sector_inputs[sector_name]
                     measured_flows = {
                         float(reading["sector_flow_lph"])
@@ -1175,9 +1177,10 @@ def main():
                         reading.get("sector_flow_lph") is None
                         for reading in readings
                     ):
-                        raise ValueError(
+                        sensor_input_error = (
                             f"Enter one consistent actual sector flow for all sensor layers in '{sector_name}'."
                         )
+                        continue
                     soil_moisture_sensor_plans_by_sector[sector_name] = {
                         "sensor_readings": [
                             {
@@ -1213,6 +1216,8 @@ def main():
             apply_complete_plan = st.form_submit_button(labels["cp_apply"])
         if apply_complete_plan:
             try:
+                if sensor_input_error:
+                    raise ValueError(sensor_input_error)
                 payload = build_complete_plan_payload(
                     defaults, sector_rows=edited.to_dict(orient="records"),
                     available_runtime_hours_per_day=runtime,
