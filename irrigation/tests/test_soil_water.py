@@ -470,7 +470,13 @@ def test_sensor_layer_plan_flags_local_wet_and_dry_layers_hidden_by_average():
         "at_or_below_wilting_point",
     ]
     assert result["sensor_aggregation"]["spatial_review_required"] is True
-    assert result["decision"]["status"] == "irrigate"
+    assert result["sensor_aggregation"]["decision_gate"] == "verify_sensor_distribution"
+    assert result["decision"]["status"] == "verify_sensor"
+    assert result["root_zone_average_decision"]["status"] == "irrigate"
+    assert result["irrigation_plan"]["status"] == "requires_sensor_verification"
+    assert result["irrigation_plan"]["gross_application_volume_l"] == 0.0
+    assert result["irrigation_plan"]["estimated_runtime_hours"] == 0.0
+    assert result["irrigation_plan"]["deferred_candidate"]["gross_application_volume_l"] > 0
     assert any("conceal locally wet or dry layers" in limitation for limitation in result["sensor_aggregation"]["limitations"])
 
 
@@ -593,3 +599,26 @@ def test_spatial_sensor_assessment_rejects_invalid_soil_water_limits():
             field_capacity_vwc=0.15,
             wilting_point_vwc=0.30,
         )
+
+
+def test_mixed_wet_and_normal_layers_require_review_even_when_average_is_below_raw():
+    from irrigation.calculations import plan_irrigation_from_sensor_layers
+
+    result = plan_irrigation_from_sensor_layers(
+        sensor_readings=[
+            {"measured_vwc": 0.35, "layer_thickness_m": 0.20},
+            {"measured_vwc": 0.25, "layer_thickness_m": 0.40},
+        ],
+        field_capacity_vwc=0.30,
+        wilting_point_vwc=0.15,
+        root_depth_m=0.60,
+        depletion_fraction=0.50,
+        irrigated_area_m2=100.0,
+        application_efficiency_percent=90.0,
+        sector_flow_lph=1000.0,
+    )
+
+    assert result["root_zone_average_decision"]["status"] == "monitor"
+    assert result["decision"]["status"] == "verify_sensor"
+    assert result["irrigation_plan"]["status"] == "requires_sensor_verification"
+    assert result["sensor_aggregation"]["decision_gate"] == "verify_sensor_distribution"

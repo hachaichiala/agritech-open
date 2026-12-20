@@ -602,10 +602,56 @@ def plan_irrigation_from_sensor_layers(
         })
 
     average["layer_conditions"] = layer_conditions
+    layer_statuses = {item["status"] for item in layer_conditions}
     average["spatial_review_required"] = any(
         item["status"] != "within_available_water"
         for item in layer_conditions
     )
+    if len(layer_statuses) > 1:
+        average["decision_gate"] = "verify_sensor_distribution"
+        average["decision_gate_reason"] = (
+            "Root-zone layers disagree on moisture condition. Review sensor placement, "
+            "wetted-zone coverage, and local readings before making a sector-wide decision."
+        )
+        plan["root_zone_average_decision"] = dict(plan["decision"])
+        plan["decision"] = {
+            **plan["decision"],
+            "status": "verify_sensor",
+            "recommendation": "verify_sensor_distribution_before_sector_irrigation",
+            "reason": average["decision_gate_reason"],
+        }
+        irrigation_plan = plan["irrigation_plan"]
+        if irrigation_plan["status"] == "scheduled":
+            irrigation_plan["deferred_candidate"] = {
+                key: irrigation_plan[key]
+                for key in (
+                    "net_refill_depth_mm",
+                    "intentional_leaching_depth_mm",
+                    "root_zone_infiltration_depth_mm",
+                    "gross_application_depth_mm",
+                    "net_refill_volume_l",
+                    "root_zone_infiltration_volume_l",
+                    "gross_application_volume_l",
+                    "estimated_runtime_hours",
+                    "estimated_runtime_minutes",
+                )
+            }
+            for key in (
+                "net_refill_depth_mm",
+                "intentional_leaching_depth_mm",
+                "root_zone_infiltration_depth_mm",
+                "gross_application_depth_mm",
+                "net_refill_volume_l",
+                "root_zone_infiltration_volume_l",
+                "gross_application_volume_l",
+                "estimated_runtime_hours",
+                "estimated_runtime_minutes",
+            ):
+                irrigation_plan[key] = 0.0
+        irrigation_plan["status"] = "requires_sensor_verification"
+        irrigation_plan["recommendation"] = (
+            "verify_sensor_distribution_before_sector_irrigation"
+        )
     average["limitations"].append(
         "The weighted average can conceal locally wet or dry layers; review layer-level conditions before applying a sector-wide decision."
     )
