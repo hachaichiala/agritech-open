@@ -226,7 +226,7 @@ def test_complete_plan_dashboard_builds_field_validation_summary_with_evidence_b
 
     rows = arabic["field_validation_summary"]
     by_name = {row["assessment"]: row for row in rows}
-    assert len(rows) == 18
+    assert len(rows) == 19
     assert by_name["أداء المضخة من القياسات الحقلية"]["data_status"] == "متوفر"
     assert by_name["أداء المضخة من القياسات الحقلية"]["evidence_basis"] == "قياسات ميدانية"
     assert by_name["متابعة ضغط المرشح"]["data_status"] == "لم تُدخل بيانات"
