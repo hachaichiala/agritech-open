@@ -273,7 +273,7 @@ class CompletePlanInput:
                         raise ValueError(
                             "Calibrated spatial readings must use raw_sensor_reading and must not include measured_vwc."
                         )
-                                has_spatial_readings = "spatial_sensor_readings" in parameters
+                has_spatial_readings = "spatial_sensor_readings" in parameters
                 has_spatial_volume = "effective_root_zone_volume_m3" in parameters
                 if has_spatial_readings != has_spatial_volume:
                     raise ValueError(
