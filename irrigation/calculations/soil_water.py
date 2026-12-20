@@ -636,10 +636,6 @@ def plan_irrigation_from_sensor_layers(
                     "estimated_runtime_minutes",
                 )
             }
-            irrigation_plan["status"] = "requires_sensor_verification"
-            irrigation_plan["recommendation"] = (
-                "verify_sensor_distribution_before_sector_irrigation"
-            )
             for key in (
                 "net_refill_depth_mm",
                 "intentional_leaching_depth_mm",
@@ -652,6 +648,10 @@ def plan_irrigation_from_sensor_layers(
                 "estimated_runtime_minutes",
             ):
                 irrigation_plan[key] = 0.0
+        irrigation_plan["status"] = "requires_sensor_verification"
+        irrigation_plan["recommendation"] = (
+            "verify_sensor_distribution_before_sector_irrigation"
+        )
     average["limitations"].append(
         "The weighted average can conceal locally wet or dry layers; review layer-level conditions before applying a sector-wide decision."
     )
