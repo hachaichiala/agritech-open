@@ -121,6 +121,17 @@ def apply_soil_moisture_sensor_calibration(sensor_reading, calibration):
         raise ValueError("Sensor calibration result is missing its equation.")
     slope = _finite(equation.get("slope"), "Calibration slope")
     intercept = _finite(equation.get("intercept"), "Calibration intercept")
+    points = calibration.get("calibration_points")
+    if not isinstance(points, list) or len(points) < 3:
+        raise ValueError("Sensor calibration result must include at least three calibration points.")
+    calibration_readings = [
+        _finite(point.get("sensor_reading"), "Calibration-point sensor reading")
+        for point in points if isinstance(point, dict)
+    ]
+    if len(calibration_readings) != len(points):
+        raise ValueError("Sensor calibration points must be valid measurement objects.")
+    minimum_reading = min(calibration_readings)
+    maximum_reading = max(calibration_readings)
     predicted = slope * reading + intercept
     if not math.isfinite(predicted):
         raise ValueError("Calibrated VWC must be finite.")
@@ -128,5 +139,10 @@ def apply_soil_moisture_sensor_calibration(sensor_reading, calibration):
         raise ValueError(
             "Calibrated VWC falls outside the physical 0..1 range. "
             "Review the sensor reading, calibration, and soil conditions."
+        )
+    if reading < minimum_reading or reading > maximum_reading:
+        raise ValueError(
+            "Raw sensor reading is outside the calibrated measurement range "
+            f"({minimum_reading}..{maximum_reading}). Extrapolation is not accepted."
         )
     return predicted
