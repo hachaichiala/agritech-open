@@ -23,7 +23,7 @@ Use separate IDs and calibration pairs when sensors differ by model, installatio
 - Calibration predictions outside physical VWC 0..1 are rejected, never clipped.
 - Operational raw readings outside the calibration sample range are rejected. Linear extrapolation is not accepted.
 - Calibration fit metrics (R², RMSE, and sample count) are included in the technical report for each sensor.
-- R² and RMSE are reported as diagnostics. No unsupported universal pass threshold is imposed.
+- R² and RMSE are reported for each sensor. Undefined, zero, or negative R² requires sensor-calibration review and prevents an irrigation recommendation based on the calibrated readings. Positive R² is not, by itself, proof of acceptable field accuracy. Review RMSE against the measurement method and the crop/soil decision range. No universal positive-R² or RMSE pass threshold is imposed.
 - The calibration does not prove sensor representativeness. Keep the depth-layer and spatial control-volume checks and verify sensor placement in the field.
 
 Volumetric water content values use m³/m³ fractions, not percentages.
