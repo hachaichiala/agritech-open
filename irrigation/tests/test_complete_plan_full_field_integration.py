@@ -243,5 +243,14 @@ def test_complete_plan_sensor_plan_report_supports_french_and_arabic():
             }
         }
         output = run_workflow(payload, workflow="complete-plan", language=language)
+        sensor_plan = output["result"]["soil_moisture_sensor_plans_by_sector"]["trees"]
+        assert sensor_plan["decision"]["status"] == "irrigate"
+        calendar = output["result"]["irrigation_calendar"]
+        assert calendar["sensor_based_sector_decisions"]["trees"] == "irrigate"
+        assert any(
+            event["name"] == "trees"
+            for day in calendar["calendar"]
+            for event in day["sectors"]
+        )
         assert heading in output["report"]["markdown"]
         assert output["report"]["soil_moisture_sensor_plans_by_sector"]["trees"]
