@@ -373,13 +373,19 @@ def build_complete_plan_report(plan_result, language="ar"):
             aggregation = _mapping(sensor_plan.get("sensor_aggregation"))
             irrigation = _mapping(sensor_plan.get("irrigation_plan"))
             decision_data = _mapping(sensor_plan.get("decision"))
+            spatial = _mapping(aggregation.get("spatial_sensor_assessment"))
             average = aggregation.get("measured_root_zone_average_vwc")
             layer_count = len(aggregation.get("sensor_layers", []))
+            spatial_review = (
+                spatial.get("spatial_review_required")
+                if spatial else "not_supplied"
+            )
             if language == "ar":
                 lines.append(
                     f"- {sector_name}: متوسط الرطوبة الحجمي={_number(average, 3)}، "
                     f"عدد الطبقات={layer_count}، القرار={decision_data.get('status')}، "
                     f"حالة الخطة={irrigation.get('status')}، "
+                    f"مراجعة التوزيع المكاني={_shown(spatial_review)}، "
                     f"حجم الري المعتمد (لتر)={_number(irrigation.get('gross_application_volume_l'))}، "
                     f"زمن التشغيل (ساعة)={_number(irrigation.get('estimated_runtime_hours'))}"
                 )
@@ -388,6 +394,7 @@ def build_complete_plan_report(plan_result, language="ar"):
                     f"- {sector_name}: VWC moyenne={_number(average, 3)}, "
                     f"couches={layer_count}, décision={decision_data.get('status')}, "
                     f"état du plan={irrigation.get('status')}, "
+                    f"revue spatiale requise={_shown(spatial_review)}, "
                     f"volume programmé (L)={_number(irrigation.get('gross_application_volume_l'))}, "
                     f"durée (h)={_number(irrigation.get('estimated_runtime_hours'))}"
                 )
@@ -396,6 +403,7 @@ def build_complete_plan_report(plan_result, language="ar"):
                     f"- {sector_name}: average VWC={_number(average, 3)}, "
                     f"layers={layer_count}, decision={decision_data.get('status')}, "
                     f"plan status={irrigation.get('status')}, "
+                    f"spatial review required={_shown(spatial_review)}, "
                     f"scheduled volume (L)={_number(irrigation.get('gross_application_volume_l'))}, "
                     f"runtime (h)={_number(irrigation.get('estimated_runtime_hours'))}"
                 )
