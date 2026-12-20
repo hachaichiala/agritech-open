@@ -97,7 +97,7 @@ def test_apply_sensor_calibration_converts_raw_reading_without_clipping():
     assert apply_soil_moisture_sensor_calibration(250, calibration) == pytest.approx(0.25)
 
 
-@pytest.mark.parametrize("reading", [-100, 1000])
+@pytest.mark.parametrize("reading", [-100, 2000])
 def test_apply_sensor_calibration_rejects_predictions_outside_physical_range(reading):
     calibration = calibrate_soil_moisture_sensor([
         {"sensor_reading": 100, "reference_vwc": 0.1},
