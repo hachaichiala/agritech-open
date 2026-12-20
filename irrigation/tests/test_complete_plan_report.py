@@ -351,3 +351,33 @@ def test_complete_plan_report_does_not_assume_perfect_uniformity_without_model_d
     assert uniformity["low_quarter_distribution_uniformity_percent"] is None
     assert uniformity["minimum_to_maximum_flow_ratio_percent"] is None
     assert uniformity["field_measurement_required"] is True
+
+
+def test_complete_plan_report_displays_sensor_calibration_fit_metrics():
+    plan = _plan()
+    plan["soil_moisture_sensor_plans_by_sector"] = {
+        "orchard": {
+            "sensor_aggregation": {
+                "measured_root_zone_average_vwc": 0.22,
+                "sensor_layers": [{"measured_vwc": 0.22}],
+            },
+            "decision": {"status": "monitor"},
+            "irrigation_plan": {
+                "status": "not_due",
+                "gross_application_volume_l": 0,
+                "estimated_runtime_hours": 0,
+            },
+            "sensor_calibration_assessment": {
+                "status": "applied",
+                "equation": {"slope": 0.001, "intercept": 0.0},
+                "fit": {
+                    "sample_count": 5,
+                    "r_squared": 0.98,
+                    "root_mean_square_error_vwc": 0.012,
+                },
+            },
+        }
+    }
+    report = build_complete_plan_report(plan, language="en")
+    assert "Calibration: status=applied" in report["markdown"]
+    assert "samples=5" in report["markdown"]

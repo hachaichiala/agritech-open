@@ -83,3 +83,36 @@ def test_boolean_and_non_finite_sensor_readings_are_rejected():
             {"sensor_reading": float("inf"), "reference_vwc": 0.2},
             {"sensor_reading": 3, "reference_vwc": 0.3},
         ])
+
+
+from irrigation.calculations import apply_soil_moisture_sensor_calibration
+
+
+def test_apply_sensor_calibration_converts_raw_reading_without_clipping():
+    calibration = calibrate_soil_moisture_sensor([
+        {"sensor_reading": 100, "reference_vwc": 0.1},
+        {"sensor_reading": 200, "reference_vwc": 0.2},
+        {"sensor_reading": 300, "reference_vwc": 0.3},
+    ])
+    assert apply_soil_moisture_sensor_calibration(250, calibration) == pytest.approx(0.25)
+
+
+@pytest.mark.parametrize("reading", [-100, 2000])
+def test_apply_sensor_calibration_rejects_predictions_outside_physical_range(reading):
+    calibration = calibrate_soil_moisture_sensor([
+        {"sensor_reading": 100, "reference_vwc": 0.1},
+        {"sensor_reading": 200, "reference_vwc": 0.2},
+        {"sensor_reading": 300, "reference_vwc": 0.3},
+    ])
+    with pytest.raises(ValueError, match="outside the physical 0..1 range"):
+        apply_soil_moisture_sensor_calibration(reading, calibration)
+
+
+def test_apply_sensor_calibration_rejects_non_finite_raw_reading():
+    calibration = calibrate_soil_moisture_sensor([
+        {"sensor_reading": 100, "reference_vwc": 0.1},
+        {"sensor_reading": 200, "reference_vwc": 0.2},
+        {"sensor_reading": 300, "reference_vwc": 0.3},
+    ])
+    with pytest.raises(ValueError, match="finite number"):
+        apply_soil_moisture_sensor_calibration(float("nan"), calibration)

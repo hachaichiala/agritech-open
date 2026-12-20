@@ -234,3 +234,51 @@ def test_complete_plan_input_rejects_unpaired_spatial_sensor_volume():
     }
     with pytest.raises(ValueError, match="spatial_sensor_readings and effective_root_zone_volume_m3 together"):
         CompletePlanInput.from_mapping(payload)
+
+
+def test_complete_plan_input_accepts_raw_sensor_readings_with_calibration_pairs():
+    payload = _payload()
+    payload["soil_moisture_sensor_plans_by_sector"] = {
+        "trees": {
+            "sensor_readings": [
+                {"raw_sensor_reading": 200, "layer_thickness_m": 0.4},
+            ],
+            "field_capacity_vwc": 0.3,
+            "wilting_point_vwc": 0.15,
+            "root_depth_m": 0.4,
+            "depletion_fraction": 0.5,
+            "irrigated_area_m2": 100,
+            "application_efficiency_percent": 85,
+            "sector_flow_lph": 400,
+            "sensor_calibration": {
+                "paired_measurements": [
+                    {"sensor_reading": 100, "reference_vwc": 0.1},
+                    {"sensor_reading": 200, "reference_vwc": 0.2},
+                    {"sensor_reading": 300, "reference_vwc": 0.3},
+                ]
+            },
+        }
+    }
+    validated = CompletePlanInput.from_mapping(payload)
+    assert "sensor_calibration" in validated.to_dict()["soil_moisture_sensor_plans_by_sector"]["trees"]
+
+
+def test_complete_plan_input_rejects_mixed_raw_and_calibrated_sensor_values():
+    payload = _payload()
+    payload["soil_moisture_sensor_plans_by_sector"] = {
+        "trees": {
+            "sensor_readings": [
+                {"raw_sensor_reading": 200, "measured_vwc": 0.2, "layer_thickness_m": 0.4},
+            ],
+            "field_capacity_vwc": 0.3,
+            "wilting_point_vwc": 0.15,
+            "root_depth_m": 0.4,
+            "depletion_fraction": 0.5,
+            "irrigated_area_m2": 100,
+            "application_efficiency_percent": 85,
+            "sector_flow_lph": 400,
+            "sensor_calibration": {"paired_measurements": []},
+        }
+    }
+    with pytest.raises(ValueError, match="must use raw_sensor_reading"):
+        CompletePlanInput.from_mapping(payload)

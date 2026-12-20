@@ -214,6 +214,7 @@ class CompletePlanInput:
                 "leaching_fraction",
                 "spatial_sensor_readings",
                 "effective_root_zone_volume_m3",
+                "sensor_calibration",
             }
             for sector_name, parameters in sensor_plans.items():
                 if not isinstance(parameters, dict):
@@ -245,6 +246,33 @@ class CompletePlanInput:
                         f"soil_moisture_sensor_plans_by_sector['{sector_name}'].sensor_readings "
                         "must be a JSON list."
                     )
+                calibration = parameters.get("sensor_calibration")
+                if calibration is not None:
+                    if not isinstance(calibration, dict) or set(calibration) != {"paired_measurements"}:
+                        raise ValueError(
+                            f"soil_moisture_sensor_plans_by_sector['{sector_name}'].sensor_calibration "
+                            "must contain only paired_measurements."
+                        )
+                    if not isinstance(calibration["paired_measurements"], list):
+                        raise ValueError("sensor_calibration.paired_measurements must be a JSON list.")
+                    if not parameters["sensor_readings"] or any(
+                        not isinstance(item, dict) or "raw_sensor_reading" not in item
+                        or "measured_vwc" in item
+                        for item in parameters["sensor_readings"]
+                    ):
+                        raise ValueError(
+                            "Calibrated depth readings must use raw_sensor_reading and must not include measured_vwc."
+                        )
+                    if "spatial_sensor_readings" in parameters and (
+                        not parameters["spatial_sensor_readings"] or any(
+                            not isinstance(item, dict) or "raw_sensor_reading" not in item
+                            or "measured_vwc" in item
+                            for item in parameters["spatial_sensor_readings"]
+                        )
+                    ):
+                        raise ValueError(
+                            "Calibrated spatial readings must use raw_sensor_reading and must not include measured_vwc."
+                        )
                 has_spatial_readings = "spatial_sensor_readings" in parameters
                 has_spatial_volume = "effective_root_zone_volume_m3" in parameters
                 if has_spatial_readings != has_spatial_volume:

@@ -374,12 +374,36 @@ def build_complete_plan_report(plan_result, language="ar"):
             irrigation = _mapping(sensor_plan.get("irrigation_plan"))
             decision_data = _mapping(sensor_plan.get("decision"))
             spatial = _mapping(aggregation.get("spatial_sensor_assessment"))
+            calibration = _mapping(sensor_plan.get("sensor_calibration_assessment"))
             average = aggregation.get("measured_root_zone_average_vwc")
             layer_count = len(aggregation.get("sensor_layers", []))
             spatial_review = (
                 spatial.get("spatial_review_required")
                 if spatial else "not_supplied"
             )
+            if calibration:
+                fit = _mapping(calibration.get("fit"))
+                calibration_status = calibration.get("status", "unknown")
+                r_squared = fit.get("r_squared")
+                rmse = fit.get("root_mean_square_error_vwc")
+                if language == "ar":
+                    lines.append(
+                        f"  - المعايرة: الحالة={calibration_status}، "
+                        f"R²={_number(r_squared, 4)}، RMSE={_number(rmse, 4)}، "
+                        f"عدد العينات={fit.get('sample_count', 'غير متاح')}."
+                    )
+                elif language == "fr":
+                    lines.append(
+                        f"  - Étalonnage : état={calibration_status}, "
+                        f"R²={_number(r_squared, 4)}, RMSE={_number(rmse, 4)}, "
+                        f"échantillons={fit.get('sample_count', 'indisponible')}."
+                    )
+                else:
+                    lines.append(
+                        f"  - Calibration: status={calibration_status}, "
+                        f"R²={_number(r_squared, 4)}, RMSE={_number(rmse, 4)}, "
+                        f"samples={fit.get('sample_count', 'unavailable')}."
+                    )
             if language == "ar":
                 lines.append(
                     f"- {sector_name}: متوسط الرطوبة الحجمي={_number(average, 3)}، "
