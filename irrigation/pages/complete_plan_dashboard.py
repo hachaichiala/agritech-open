@@ -78,6 +78,7 @@ _LABELS = {
         "soil_salinity_reconciliation": "مطابقة موازنة التربة والملوحة",
         "wetted_root_zone": "تشخيص منطقة الجذور المبتلة",
         "depth_diagnostic": "التشخيص حسب عمق التربة",
+        "sensor_plans": "خطط الري بقراءات حساسات منطقة الجذور", "sensor_note": "يُوقف قرار الري للقطاع عند اختلاف حالات الرطوبة بين الطبقات حتى مراجعة مواضع الحساسات ومنطقة البلل.", "sensor_sector": "القطاع", "sensor_average": "متوسط الرطوبة الحجمية", "sensor_layers": "عدد الطبقات", "sensor_decision": "القرار", "sensor_status": "حالة خطة الري", "sensor_volume": "حجم الري المعتمد (لتر)", "sensor_runtime": "زمن التشغيل (ساعة)",
         "warnings": "التحذيرات والمراجعات",
         "calendar_summary": "ملخص تقويم الري",
         "reconciliation": "مطابقة موازنة التربة والملوحة",
@@ -156,6 +157,7 @@ _LABELS = {
         "soil_salinity_reconciliation": "Cohérence du bilan hydrique et salin",
         "wetted_root_zone": "Diagnostic de la zone racinaire humidifiée",
         "depth_diagnostic": "Diagnostic par profondeur du sol",
+        "sensor_plans": "Plans d’irrigation à partir des capteurs racinaires", "sensor_note": "La décision sectorielle est suspendue lorsque les couches présentent des états hydriques contradictoires, jusqu’à vérification des capteurs et de la zone humidifiée.", "sensor_sector": "Secteur", "sensor_average": "VWC moyenne", "sensor_layers": "Nombre de couches", "sensor_decision": "Décision", "sensor_status": "État du plan", "sensor_volume": "Volume programmé (L)", "sensor_runtime": "Durée (h)",
         "warnings": "Alertes et vérifications",
         "calendar_summary": "Résumé du calendrier",
         "reconciliation": "Cohérence sol et salinité",
@@ -234,6 +236,7 @@ _LABELS = {
         "soil_salinity_reconciliation": "Soil-water and salinity reconciliation",
         "wetted_root_zone": "Wetted root-zone diagnostic",
         "depth_diagnostic": "Soil-depth diagnostic",
+        "sensor_plans": "Root-zone sensor irrigation plans", "sensor_note": "Sector irrigation is held when soil layers show conflicting moisture conditions, pending review of sensor positions and the wetted zone.", "sensor_sector": "Sector", "sensor_average": "Average VWC", "sensor_layers": "Layer count", "sensor_decision": "Decision", "sensor_status": "Irrigation plan status", "sensor_volume": "Scheduled volume (L)", "sensor_runtime": "Runtime (h)",
         "warnings": "Warnings and review items",
         "calendar_summary": "Irrigation calendar summary",
         "reconciliation": "Soil-water and salinity reconciliation",
@@ -279,6 +282,7 @@ def build_complete_plan_dashboard_data(result, report, language="ar"):
         ("soil_water_salinity_reconciliation", "soil_salinity_reconciliation", "diagnostic"),
         ("drip_wetted_root_zone_assessment", "wetted_root_zone", "diagnostic"),
         ("depth_resolved_wetted_root_zone_assessment", "depth_diagnostic", "diagnostic"),
+        ("soil_moisture_sensor_plans_by_sector", "sensor_plans", "calculated_inputs"),
     ]
     validation_summary = [
         {
@@ -314,8 +318,32 @@ def build_complete_plan_dashboard_data(result, report, language="ar"):
             "evidence_basis": labels[basis],
         })
 
+    sensor_plans = report.get("soil_moisture_sensor_plans_by_sector")
+    sensor_plans = sensor_plans if isinstance(sensor_plans, dict) else {}
+    sensor_rows = []
+    for sector_name, sensor_plan in sensor_plans.items():
+        if not isinstance(sensor_plan, dict):
+            continue
+        aggregation = sensor_plan.get("sensor_aggregation")
+        aggregation = aggregation if isinstance(aggregation, dict) else {}
+        decision = sensor_plan.get("decision")
+        decision = decision if isinstance(decision, dict) else {}
+        irrigation = sensor_plan.get("irrigation_plan")
+        irrigation = irrigation if isinstance(irrigation, dict) else {}
+        sensor_rows.append({
+            labels["sensor_sector"]: sector_name,
+            labels["sensor_average"]: aggregation.get("measured_root_zone_average_vwc"),
+            labels["sensor_layers"]: len(aggregation.get("sensor_layers") or []),
+            labels["sensor_decision"]: decision.get("status"),
+            labels["sensor_status"]: irrigation.get("status"),
+            labels["sensor_volume"]: irrigation.get("gross_application_volume_l"),
+            labels["sensor_runtime"]: irrigation.get("estimated_runtime_hours"),
+        })
+
     return {
         "field_validation_summary": validation_summary,
+        "root_zone_sensor_plans": sensor_plans or None,
+        "root_zone_sensor_rows": sensor_rows,
         "sectors": list(report.get("sectors") or []),
         "emitter_uniformity": [
             {"name": sector.get("name"), **dict(sector.get("emitter_flow_uniformity") or {})}
@@ -465,6 +493,13 @@ def main():
         st.dataframe(pd.DataFrame(uniformity_rows), use_container_width=True, hide_index=True)
     st.subheader(labels["soil"])
     st.dataframe(pd.DataFrame(data["soil_sectors"]), use_container_width=True, hide_index=True)
+
+    if data["root_zone_sensor_plans"] is not None:
+        st.subheader(labels["sensor_plans"])
+        st.caption(labels["sensor_note"])
+        st.dataframe(pd.DataFrame(data["root_zone_sensor_rows"]), use_container_width=True, hide_index=True)
+        with st.expander(labels["details"]):
+            st.json(data["root_zone_sensor_plans"])
 
     st.subheader(labels["calendar"])
     if data["calendar"]:

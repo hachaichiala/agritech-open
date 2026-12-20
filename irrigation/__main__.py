@@ -28,6 +28,7 @@ from .calculations import (
     design_irrigation_sectors,
     schedule_irrigation_sectors,
     plan_irrigation_from_soil_water,
+    plan_irrigation_from_sensor_layers,
     build_irrigation_calendar,
     build_irrigation_decision_summary,
     compare_soil_water_and_salinity_plans,
@@ -344,9 +345,25 @@ def _run_weather_plan(payload):
 
 
 
-def _sensor_decisions_from_payload(payload):
+def _sensor_decisions_from_payload(payload, sensor_plans_by_sector=None):
     explicit = payload.get("sensor_based_sector_decisions")
     assessments = payload.get("soil_moisture_assessments_by_sector")
+    if sensor_plans_by_sector is not None:
+        if explicit is not None or assessments is not None:
+            raise ValueError(
+                "Root-zone sensor plans must be the only sensor decision input mode."
+            )
+        decisions = {}
+        for sector_name, plan in sensor_plans_by_sector.items():
+            condition = plan["soil_condition"]["status"]
+            status = plan["decision"]["status"]
+            decisions[sector_name] = (
+                "hold" if condition == "above_field_capacity"
+                else "verify_sensor" if status == "verify_sensor"
+                else "irrigate" if plan["irrigation_plan"]["status"] == "scheduled"
+                else "monitor"
+            )
+        return decisions
     if explicit is not None and assessments is not None:
         raise ValueError(
             "Provide sensor_based_sector_decisions or soil_moisture_assessments_by_sector, not both."
@@ -485,6 +502,14 @@ def _run_complete_plan(payload):
                 **metered_parameters["depth"]
             )
 
+    soil_moisture_sensor_plans_by_sector = {}
+    for sector_name, parameters in payload.get(
+        "soil_moisture_sensor_plans_by_sector", {}
+    ).items():
+        soil_moisture_sensor_plans_by_sector[sector_name] = (
+            plan_irrigation_from_sensor_layers(**parameters)
+        )
+
     soil_water_plan = plan_irrigation_from_soil_water(
         sector_design=sector_design,
         soil_water_by_sector=payload["soil_water_by_sector"],
@@ -495,7 +520,14 @@ def _run_complete_plan(payload):
         planning_horizon_days=payload["planning_horizon_days"],
         available_runtime_hours_per_day=payload["available_runtime_hours_per_day"],
         first_irrigation_day_by_sector=payload.get("first_irrigation_day_by_sector"),
-        sensor_based_sector_decisions=_sensor_decisions_from_payload(payload),
+        sensor_based_sector_decisions=_sensor_decisions_from_payload(
+            payload,
+            sensor_plans_by_sector=(
+                soil_moisture_sensor_plans_by_sector
+                if "soil_moisture_sensor_plans_by_sector" in payload
+                else None
+            ),
+        ),
     )
     decision_summary = build_irrigation_decision_summary(
         sector_design=sector_design,
@@ -879,6 +911,7 @@ def _run_complete_plan(payload):
         "soil_water_plan": soil_water_plan,
         "irrigation_calendar": irrigation_calendar,
         "decision_summary": decision_summary,
+        "soil_moisture_sensor_plans_by_sector": soil_moisture_sensor_plans_by_sector,
         "network_pump_analysis": network_pump_analysis,
         "field_emitter_uniformity_by_sector": field_emitter_uniformity_by_sector,
         "measured_pump_performance": measured_pump_performance,

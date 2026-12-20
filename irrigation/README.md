@@ -259,6 +259,36 @@ Use `assess_depth_resolved_wetted_root_zone` to classify measured soil moisture 
 
 The `complete-plan` input optionally accepts `depth_resolved_wetted_root_zone_parameters` with explicit sensor positions, depth bands, measured VWC, represented volumes, effective wetted root-zone volume, field capacity, and wilting point. Each position must use the same non-overlapping depth bands. Represented volumes must sum to the effective root-zone volume. The output is diagnostic only and does not modify irrigation scheduling or issue an irrigation decision.
 
+### Complete-plan root-zone sensor scheduling
+
+The `complete-plan` input optionally accepts `soil_moisture_sensor_plans_by_sector`. Each sector entry supplies a list of `sensor_readings` with `measured_vwc` and `layer_thickness_m`, plus field capacity, wilting point, effective root depth, FAO-56 depletion fraction, irrigated area, application efficiency, and the actual sector flow in L/h. The represented layer thicknesses must cover the supplied root depth within 1 mm. The sector flow must represent the operating flow used to estimate runtime, not a pump nameplate rating.
+
+The engine calculates a thickness-weighted root-zone VWC, compares depletion with RAW, estimates refill volume and runtime, and passes the sensor decision into the irrigation calendar. If the layer readings disagree on moisture condition, the engine changes the decision to `verify_sensor`, withholds all calendar events for that sector, and sets approved irrigation volume and runtime to zero. Any calculated volume and runtime are retained only as a deferred candidate for review.
+
+Use one sensor decision input mode per Complete Plan: `soil_moisture_sensor_plans_by_sector`, `soil_moisture_assessments_by_sector`, or `sensor_based_sector_decisions`. Do not combine them. A depth-weighted profile represents one calibrated root-zone profile. Readings near emitters and between trees require separate spatial representation and must not be averaged as if they represented equal soil volumes. Use the depth-resolved wetted-root-zone diagnostic for spatial positions and independently assessed represented volumes. It remains a diagnostic and does not replace the depth-profile scheduling input.
+
+Example:
+
+```json
+{
+  "soil_moisture_sensor_plans_by_sector": {
+    "trees": {
+      "sensor_readings": [
+        {"measured_vwc": 0.21, "layer_thickness_m": 0.20},
+        {"measured_vwc": 0.24, "layer_thickness_m": 0.30}
+      ],
+      "field_capacity_vwc": 0.30,
+      "wilting_point_vwc": 0.15,
+      "root_depth_m": 0.50,
+      "depletion_fraction": 0.50,
+      "irrigated_area_m2": 1000,
+      "application_efficiency_percent": 90,
+      "sector_flow_lph": 1800
+    }
+  }
+}
+```
+
 ### دمج التشخيص العمقي في complete-plan
 
 يقبل `complete-plan` مدخلات اختيارية للتشخيص العمقي، تشمل مواضع الحساسات وطبقات العمق وقراءات VWC والأحجام الترابية الممثلة والسعة الحقلية ونقطة الذبول. يجب أن تتطابق الطبقات بين المواضع وألا تتداخل، وأن يساوي مجموع الأحجام الحجم الفعال لمنطقة الجذور. النتيجة تشخيصية فقط ولا تعدّل جدولة الري ولا تصدر قراراً بالري.
