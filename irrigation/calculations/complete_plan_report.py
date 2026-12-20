@@ -384,6 +384,13 @@ def build_complete_plan_report(plan_result, language="ar"):
             if calibration:
                 sensor_calibrations = _mapping(calibration.get("sensors"))
                 if sensor_calibrations:
+                    calibration_status = calibration.get("status", "unknown")
+                    if language == "ar":
+                        lines.append(f"  - حالة المعايرة: {calibration_status}.")
+                    elif language == "fr":
+                        lines.append(f"  - État de l’étalonnage : {calibration_status}.")
+                    else:
+                        lines.append(f"  - Calibration status: {calibration_status}.")
                     for sensor_id, sensor_calibration in sensor_calibrations.items():
                         fit = _mapping(sensor_calibration.get("fit"))
                         r_squared = fit.get("r_squared")
