@@ -650,7 +650,8 @@ def test_spatial_sensor_disagreement_blocks_sector_irrigation_despite_dry_depth_
     assert result["sensor_aggregation"]["spatial_sensor_assessment"]["has_local_wet_zone"] is True
     assert result["sensor_aggregation"]["spatial_sensor_assessment"]["has_local_dry_zone"] is True
     assert result["sensor_aggregation"]["decision_gate_reasons"] == [
-        "Spatial sensor positions disagree on moisture condition."
+        "Spatial sensor positions disagree on moisture condition.",
+        "Depth-layer and spatial sensor assessments disagree.",
     ]
     assert result["decision"]["status"] == "verify_sensor"
     assert result["irrigation_plan"]["status"] == "requires_sensor_verification"
