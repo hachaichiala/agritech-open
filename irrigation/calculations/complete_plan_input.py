@@ -210,7 +210,11 @@ class CompletePlanInput:
                 "application_efficiency_percent",
                 "sector_flow_lph",
             }
-            optional_sensor_plan_fields = {"leaching_fraction"}
+            optional_sensor_plan_fields = {
+                "leaching_fraction",
+                "spatial_sensor_readings",
+                "effective_root_zone_volume_m3",
+            }
             for sector_name, parameters in sensor_plans.items():
                 if not isinstance(parameters, dict):
                     raise ValueError(
@@ -239,6 +243,21 @@ class CompletePlanInput:
                 if not isinstance(parameters["sensor_readings"], list):
                     raise ValueError(
                         f"soil_moisture_sensor_plans_by_sector['{sector_name}'].sensor_readings "
+                        "must be a JSON list."
+                    )
+                has_spatial_readings = "spatial_sensor_readings" in parameters
+                has_spatial_volume = "effective_root_zone_volume_m3" in parameters
+                if has_spatial_readings != has_spatial_volume:
+                    raise ValueError(
+                        f"soil_moisture_sensor_plans_by_sector['{sector_name}'] "
+                        "must supply spatial_sensor_readings and "
+                        "effective_root_zone_volume_m3 together."
+                    )
+                if has_spatial_readings and not isinstance(
+                    parameters["spatial_sensor_readings"], list
+                ):
+                    raise ValueError(
+                        f"soil_moisture_sensor_plans_by_sector['{sector_name}'].spatial_sensor_readings "
                         "must be a JSON list."
                     )
 

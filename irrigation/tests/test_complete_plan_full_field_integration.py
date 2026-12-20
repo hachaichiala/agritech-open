@@ -254,3 +254,52 @@ def test_complete_plan_sensor_plan_report_supports_french_and_arabic():
         )
         assert heading in output["report"]["markdown"]
         assert output["report"]["soil_moisture_sensor_plans_by_sector"]["trees"]
+
+
+def test_complete_plan_spatial_sensor_positions_gate_irrigation_when_wet_and_dry_zones_conflict():
+    payload = load_example_payload("complete-plan")
+    payload["soil_moisture_sensor_plans_by_sector"] = {
+        "trees": {
+            "sensor_readings": [
+                {"measured_vwc": 0.20, "layer_thickness_m": 0.20},
+                {"measured_vwc": 0.20, "layer_thickness_m": 0.20},
+            ],
+            "field_capacity_vwc": 0.30,
+            "wilting_point_vwc": 0.15,
+            "root_depth_m": 0.40,
+            "depletion_fraction": 0.50,
+            "irrigated_area_m2": 100.0,
+            "application_efficiency_percent": 85.0,
+            "sector_flow_lph": 400.0,
+            "spatial_sensor_readings": [
+                {"position": "near_emitter", "measured_vwc": 0.35, "represented_volume_m3": 0.06},
+                {"position": "between_trees", "measured_vwc": 0.12, "represented_volume_m3": 0.04},
+            ],
+            "effective_root_zone_volume_m3": 0.10,
+        }
+    }
+
+    output = run_workflow(payload, workflow="complete-plan", language="en")
+    sensor_plan = output["result"]["soil_moisture_sensor_plans_by_sector"]["trees"]
+    spatial = sensor_plan["sensor_aggregation"]["spatial_sensor_assessment"]
+
+    assert sensor_plan["root_zone_average_decision"]["status"] == "irrigate"
+    assert spatial["has_local_wet_zone"] is True
+    assert spatial["has_local_dry_zone"] is True
+    assert spatial["spatial_review_required"] is True
+    assert sensor_plan["decision"]["status"] == "verify_sensor"
+    assert sensor_plan["irrigation_plan"]["status"] == "requires_sensor_verification"
+    assert sensor_plan["irrigation_plan"]["gross_application_volume_l"] == 0.0
+    calendar = output["result"]["irrigation_calendar"]
+    assert calendar["sensor_based_sector_decisions"]["trees"] == "verify_sensor"
+    assert all(
+        event["name"] != "trees"
+        for day in calendar["calendar"]
+        for event in day["sectors"]
+    )
+    assert "spatial review required=Yes" in output["report"]["markdown"]
+    assert "spatial review required=Yes" in output["report"]["html"]
+    dashboard = build_complete_plan_dashboard_data(
+        output["result"], output["report"], language="en"
+    )
+    assert dashboard["root_zone_sensor_rows"][0]["Spatial review required"] is True
