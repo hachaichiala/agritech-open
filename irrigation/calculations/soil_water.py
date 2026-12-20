@@ -642,6 +642,10 @@ def plan_irrigation_from_sensor_layers(
         decision_gate_reasons.append(
             "Spatial sensor positions disagree on moisture condition."
         )
+    if spatial_statuses and layer_statuses and spatial_statuses != layer_statuses:
+        decision_gate_reasons.append(
+            "Depth-layer and spatial sensor assessments disagree."
+        )
     if decision_gate_reasons:
         average["decision_gate"] = "verify_sensor_distribution"
         average["decision_gate_reasons"] = decision_gate_reasons
