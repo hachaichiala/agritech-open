@@ -506,9 +506,47 @@ def _run_complete_plan(payload):
     for sector_name, parameters in payload.get(
         "soil_moisture_sensor_plans_by_sector", {}
     ).items():
+        parameters = dict(parameters)
+        calibration_spec = parameters.pop("sensor_calibration", None)
+        if calibration_spec is not None:
+            calibration = calculation_api.calibrate_soil_moisture_sensor(
+                calibration_spec["paired_measurements"]
+            )
+            def _calibrate_readings(readings, label):
+                converted = []
+                for index, reading in enumerate(readings, start=1):
+                    item = dict(reading)
+                    try:
+                        item["measured_vwc"] = calculation_api.apply_soil_moisture_sensor_calibration(
+                            item.pop("raw_sensor_reading"), calibration
+                        )
+                    except (KeyError, TypeError, ValueError) as exc:
+                        raise ValueError(
+                            f"Sector '{sector_name}' {label} sensor reading {index}: {exc}"
+                        ) from exc
+                    converted.append(item)
+                return converted
+            parameters["sensor_readings"] = _calibrate_readings(
+                parameters["sensor_readings"], "depth"
+            )
+            if "spatial_sensor_readings" in parameters:
+                parameters["spatial_sensor_readings"] = _calibrate_readings(
+                    parameters["spatial_sensor_readings"], "spatial"
+                )
+            parameters["sensor_calibration_assessment"] = {
+                "status": "applied",
+                "fit": calibration["fit"],
+                "equation": calibration["equation"],
+                "limitations": calibration["limitations"],
+                "note": "One calibration was applied to all depth and spatial readings in this sector. Use separate plans when sensors require different calibrations.",
+            }
         soil_moisture_sensor_plans_by_sector[sector_name] = (
             plan_irrigation_from_sensor_layers(**parameters)
         )
+        if calibration_spec is not None:
+            soil_moisture_sensor_plans_by_sector[sector_name]["sensor_calibration_assessment"] = (
+                parameters["sensor_calibration_assessment"]
+            )
 
     soil_water_plan = plan_irrigation_from_soil_water(
         sector_design=sector_design,
