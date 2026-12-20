@@ -380,7 +380,7 @@ def build_complete_plan_report(plan_result, language="ar"):
                     f"- {sector_name}: متوسط الرطوبة الحجمي={_number(average, 3)}، "
                     f"عدد الطبقات={layer_count}، القرار={decision_data.get('status')}، "
                     f"حالة الخطة={irrigation.get('status')}، "
-                    f"حجم الري المعتمد (لتر)={_number(irrigation.get('gross_application_volume_l))}، "
+                    f"حجم الري المعتمد (لتر)={_number(irrigation.get('gross_application_volume_l'))}، "
                     f"زمن التشغيل (ساعة)={_number(irrigation.get('estimated_runtime_hours'))}"
                 )
             elif language == "fr":
