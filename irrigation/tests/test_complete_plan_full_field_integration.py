@@ -197,6 +197,13 @@ def test_complete_plan_integrates_root_zone_sensor_layers_with_safe_calendar_and
     assert sensor_plan["irrigation_plan"]["status"] == "requires_sensor_verification"
     assert sensor_plan["irrigation_plan"]["gross_application_volume_l"] == 0.0
     assert sensor_plan["irrigation_plan"]["deferred_candidate"]["gross_application_volume_l"] > 0
+    calendar = output["result"]["irrigation_calendar"]
+    assert calendar["sensor_based_sector_decisions"]["trees"] == "verify_sensor"
+    assert all(
+        event["name"] != "trees"
+        for day in calendar["calendar"]
+        for event in day["sectors"]
+    )
     assert output["report"]["soil_moisture_sensor_plans_by_sector"]["trees"] == sensor_plan
     assert "Root-zone soil-moisture sensor plans by sector" in output["report"]["markdown"]
 
