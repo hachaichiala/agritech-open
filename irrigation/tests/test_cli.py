@@ -1489,3 +1489,27 @@ def test_complete_plan_per_sensor_calibration_example_runs_end_to_end():
     assert assessment["scope"] == "individual_sensors"
     assert set(assessment["sensors"]) == {"near_emitter", "between_trees"}
     assert result["soil_moisture_sensor_plans_by_sector"]["trees"]["sensor_aggregation"]["spatial_sensor_assessment"]
+
+
+def test_complete_plan_holds_irrigation_when_calibration_fit_is_unassessable():
+    import json
+    from pathlib import Path
+
+    example_path = (
+        Path(__file__).resolve().parents[2]
+        / "examples"
+        / "complete_plan_sensor_calibration.json"
+    )
+    payload = json.loads(example_path.read_text(encoding="utf-8"))
+    calibrations = payload["soil_moisture_sensor_plans_by_sector"]["trees"]["sensor_calibrations_by_id"]
+    for calibration in calibrations.values():
+        for pair in calibration["paired_measurements"]:
+            pair["reference_vwc"] = 0.2
+
+    result = irrigation_cli._run_complete_plan(payload)
+    sector_plan = result["soil_moisture_sensor_plans_by_sector"]["trees"]
+    assert sector_plan["sensor_calibration_assessment"]["status"] == "review_required"
+    assert sector_plan["decision"]["status"] == "verify_sensor"
+    assert sector_plan["irrigation_plan"]["status"] == "requires_sensor_verification"
+    assert sector_plan["irrigation_plan"]["gross_application_volume_l"] == 0
+    assert "deferred_candidate" in sector_plan["irrigation_plan"]
