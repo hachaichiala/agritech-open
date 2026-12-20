@@ -361,6 +361,7 @@ from .metered_depth import (
 
 from .sensor_calibration import (
     calibrate_soil_moisture_sensor,
+    apply_soil_moisture_sensor_calibration,
 )
 
 from .gravimetric_water import (
