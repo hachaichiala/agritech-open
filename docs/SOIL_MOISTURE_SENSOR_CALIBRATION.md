@@ -104,3 +104,28 @@ If required measurements are missing, the result is `not_assessed_missing_requir
 
 The salt-load estimate reports dissolved-solids mass delivered with irrigation. The salt balance reports measured irrigation input minus measured drainage export. Neither result directly measures salt stored in the root zone. The FAO leaching requirement and salinity schedule remain separate screening calculations and are not added again to the soil-water runtime.
 
+
+
+## Salt-balance measurement context
+
+For a measured irrigation-versus-drainage salt balance, the optional
+`salt_balance_parameters.irrigation_measurement_context` and
+`drainage_measurement_context` objects document the measurement scope.
+When either context is supplied, provide both. Each object must contain
+`accounting_period_start` and `accounting_period_end` as ISO dates
+(`YYYY-MM-DD`), plus a non-empty `field_boundary_id`. Complete Plan rejects
+different periods or field-boundary identifiers.
+
+For backward compatibility, calculations without these context objects still
+run, but the result explicitly reports
+`measurement_context_status: not_provided_user_attestation_required`.
+A matched pair reports
+`verified_matching_period_and_field_boundary`. This verifies matching
+metadata only. It does not independently verify meter logs, laboratory
+samples, drainage collection completeness, or the physical field boundary.
+
+The salt balance remains a field-system dissolved-solids input/export
+comparison. A positive balance is not a direct measurement of salt stored
+in the root zone. Keep the FAO leaching requirement estimate separate from
+measured drainage volumes. Do not add theoretical leaching volume to measured
+irrigation or drainage totals a second time.
