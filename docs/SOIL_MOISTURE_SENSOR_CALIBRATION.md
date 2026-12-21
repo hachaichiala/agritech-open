@@ -129,3 +129,26 @@ comparison. A positive balance is not a direct measurement of salt stored
 in the root zone. Keep the FAO leaching requirement estimate separate from
 measured drainage volumes. Do not add theoretical leaching volume to measured
 irrigation or drainage totals a second time.
+
+
+
+## Complete Plan theoretical drip leaching estimate
+
+Complete Plan accepts an optional `leaching_parameters` object with measured
+irrigation-water ECw, crop-specific maximum tolerated soil ECe, net crop
+irrigation depth before leaching, irrigated area, application efficiency, and
+sector flow. It applies the FAO high-frequency drip screening equation
+`LR = ECw / (2 × ECe_max)`.
+
+The result is exposed as `leaching_requirement_assessment` in the calculation
+result, technical report, and dashboard. This is a theoretical screening
+estimate. It is deliberately excluded from the operational irrigation
+calendar and is not added to measured irrigation or drainage totals. When
+water-quality or salinity inputs are also supplied, their ECw values must
+match the leaching input.
+
+The estimate assumes adequate drainage and a suitable crop ECe threshold.
+It does not replace soil and water laboratory analyses, field drainage
+assessment, or sensor-based irrigation authorization. Compare the estimate
+with measured drainage only after collecting paired irrigation and drainage
+data over matching periods and field boundaries.
