@@ -193,3 +193,10 @@ Both pressure inputs must be absolute. Do not enter gauge pressure. Use local at
 ## Branched network root-node demand
 
 A local demand at the root node is permitted and contributes to total network demand and pump flow. This demand is located at the root boundary, so it does not pass through any downstream pipe. Each pipe carries only the sum of demands at its downstream node and all nodes below it. Use a root-node demand only when consumers are physically connected at the supply boundary; otherwise assign their demand to the appropriate downstream node.
+
+
+## Branched-network pressure and velocity bounds
+
+The steady-state tree-network model reports the minimum and maximum calculated node pressure and the minimum and maximum calculated pipe velocity. Optional project-specific limits are available through `minimum_node_pressure_bar`, `maximum_node_pressure_bar`, `minimum_pipe_velocity_m_s`, and `maximum_pipe_velocity_m_s`. The integrated pump operating-point analysis passes these limits through to the network recalculation at the interpolated operating flow.
+
+No universal upper pressure or velocity threshold, nor a universal minimum velocity, is imposed. Select limits from pipe pressure ratings, emitter and component requirements, water quality, flushing strategy, and project design criteria. A supplied limit is checked and reported as passed or failed. An omitted limit is reported as not assessed. Minimum pipe velocity is evaluated over all modeled pipes, including zero-flow branches, so include only pipes intended to carry flow during the assessed operating configuration.
