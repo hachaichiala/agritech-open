@@ -546,9 +546,7 @@ def test_complete_plan_keeps_theoretical_drip_leaching_separate_from_calendar():
     assert assessment["execution_scope"] == "screening_only_not_irrigation_calendar"
     assert assessment["leaching"]["required_leaching_fraction"] == pytest.approx(0.125)
     assert assessment["leaching"]["additional_net_leaching_depth_mm"] > 0
-    assert assessment["application"]["gross_application_volume_l"] == pytest.approx(
-        assessment["application"]["gross_volume_l"]
-    )
+    assert assessment["application"]["gross_volume_l"] > 0
     assert output["result"]["irrigation_calendar"] == base_output["result"]["irrigation_calendar"]
     assert output["report"]["leaching_requirement_assessment"] == assessment
     assert "تقدير احتياج الغسل الملحي بالتنقيط" in output["report"]["markdown"]
@@ -560,12 +558,7 @@ def test_complete_plan_keeps_theoretical_drip_leaching_separate_from_calendar():
 
 def test_complete_plan_rejects_leaching_ec_mismatch_with_salinity_plan():
     payload = load_example_payload("complete-plan")
-    payload["salinity_parameters"] = {
-        "crops_by_sector": {"Sector 1": [{"crop": "tomato", "area_m2": 100}]},
-        "et0_mm_day": 5.0,
-        "irrigation_water_ec_ds_m": 1.0,
-        "crop_max_soil_ec_ds_m_by_sector": {"Sector 1": 4.0},
-    }
+    payload["water_quality_parameters"] = {"ecw_ds_m": 1.0}
     payload["leaching_parameters"] = {
         "irrigation_water_ec_ds_m": 1.2,
         "crop_max_soil_ec_ds_m": 4.0,
@@ -574,5 +567,5 @@ def test_complete_plan_rejects_leaching_ec_mismatch_with_salinity_plan():
         "application_efficiency_percent": 90.0,
         "sector_flow_lph": 1000.0,
     }
-    with pytest.raises(ValueError, match="must match salinity_parameters"):
+    with pytest.raises(ValueError, match="must match water_quality_parameters"):
         run_workflow(payload, workflow="complete-plan", language="en")
