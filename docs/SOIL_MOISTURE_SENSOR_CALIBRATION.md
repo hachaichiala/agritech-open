@@ -31,3 +31,14 @@ Volumetric water content values use m³/m³ fractions, not percentages.
 ## Spatial variation diagnostics
 
 The spatial root-zone assessment reports the minimum and maximum sensor VWC, their absolute spread, and the spread in each control volume's fraction of plant-available water remaining. These metrics help compare positions such as near-emitter and between-tree locations even when all readings fall within the same FC-to-WP condition band. They are descriptive diagnostics, not a universal pass/fail threshold and do not independently change the irrigation decision. Set any operational threshold from crop response, soil variability, sensor uncertainty, and field validation. The represented control volumes must still be non-overlapping and cover the effective wetted root-zone volume.
+
+
+### Local RAW-threshold disagreement
+
+A sector-wide root-zone average can hide sensor locations or depth layers on opposite sides of the FAO-56 readily available water (RAW) trigger. The sensor-layer planning function therefore evaluates each represented layer and each supplied spatial control volume against the local VWC trigger:
+
+`VWC_trigger = FC - p × (FC - WP)`
+
+where FC is field capacity, WP is wilting point, and p is the entered depletion fraction.
+
+If readings disagree on whether the local RAW threshold has been reached, the plan defers sector irrigation and requests sensor-distribution verification. The report retains the root-zone-average candidate for review, but does not issue a sector runtime. This is a conflict check, not a replacement for field calibration or representative control-volume design. It does not impose a universal VWC spread threshold.
