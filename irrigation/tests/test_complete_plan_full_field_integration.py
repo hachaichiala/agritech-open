@@ -546,7 +546,7 @@ def test_complete_plan_keeps_theoretical_drip_leaching_separate_from_calendar():
     assert assessment["execution_scope"] == "screening_only_not_irrigation_calendar"
     assert assessment["leaching"]["required_leaching_fraction"] == pytest.approx(0.15)
     assert assessment["leaching"]["additional_net_leaching_depth_mm"] > 0
-    assert assessment["application"]["gross_volume_l"] > 0
+    assert assessment["application"]["gross_application_volume_l"] > 0
     assert output["result"]["irrigation_calendar"] == base_output["result"]["irrigation_calendar"]
     assert output["report"]["leaching_requirement_assessment"] == assessment
     assert "Drip leaching requirement estimate" in output["report"]["markdown"]
