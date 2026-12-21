@@ -175,6 +175,7 @@ def build_complete_plan_report(plan_result, language="ar"):
     )
     salt_load = _mapping(plan_result.get("salt_load_assessment"))
     salt_balance = _mapping(plan_result.get("salt_balance_assessment"))
+    leaching_requirement = _mapping(plan_result.get("leaching_requirement_assessment"))
     network = _mapping(decision.get("network_pump_assessment"))
     network_analysis = _mapping(plan_result.get("network_pump_analysis"))
     pump_analysis = _mapping(network_analysis.get("pump_analysis"))
@@ -237,6 +238,7 @@ def build_complete_plan_report(plan_result, language="ar"):
         "water_quality_assessment": dict(water_quality) if water_quality else None,
         "salt_load_assessment": dict(salt_load) if salt_load else None,
         "salt_balance_assessment": dict(salt_balance) if salt_balance else None,
+        "leaching_requirement_assessment": dict(leaching_requirement) if leaching_requirement else None,
         "network_pump_assessment": dict(network) if network else None,
         "network_pump_analysis": dict(network_analysis) if network_analysis else None,
         "pump_operating_point": dict(pump_operating_point) if pump_operating_point else None,
@@ -338,6 +340,25 @@ def build_complete_plan_report(plan_result, language="ar"):
     else:
         lines.append("- تخطيط الغسيل المرتبط بالملوحة: لم يُطلب")
 
+    lines.extend(["", "## تقدير احتياج الغسل الملحي بالتنقيط"])
+    if report.get("leaching_requirement_assessment") is None:
+        lines.append("- تقدير الغسل النظري: لم يُطلب")
+    elif leaching_requirement.get("status") != "assessed":
+        lines.append(
+            "- تقدير الغسل النظري: غير مكتمل، المدخلات الناقصة: "
+            + ", ".join(leaching_requirement.get("missing_inputs", []))
+        )
+    else:
+        leaching_values = _mapping(leaching_requirement.get("leaching"))
+        application_values = _mapping(leaching_requirement.get("application"))
+        lines.extend([
+            f"- كسر الغسل النظري (%): {_number(leaching_values.get('required_leaching_percent'))}",
+            f"- عمق الري الصافي مع الغسل (مم): {_number(leaching_values.get('net_depth_including_leaching_mm'))}",
+            f"- عمق الغسل الصافي الإضافي (مم): {_number(leaching_values.get('additional_net_leaching_depth_mm'))}",
+            f"- حجم التطبيق الإجمالي التقديري (لتر): {_number(application_values.get('gross_application_volume_l'))}",
+            f"- زمن التشغيل التقديري (ساعة): {_number(application_values.get('estimated_runtime_hours'))}",
+            "- هذا تقدير نظري مستقل، ولا يضاف تلقائياً إلى تقويم الري أو موازنة الصرف المقاس.",
+        ])
     lines.extend(["", "## موازنة كتلة الأملاح من القياسات الميدانية"])
     if report["salt_load_assessment"] is None:
         lines.append("- كتلة الأملاح الداخلة مع الري: لم تُطلب")
