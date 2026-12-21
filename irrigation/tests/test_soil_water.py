@@ -563,6 +563,10 @@ def test_spatial_sensor_assessment_flags_local_wet_and_dry_zones():
     assert result["has_local_dry_zone"] is True
     assert result["spatial_review_required"] is True
     assert result["irrigation_decision"] == "not_assessed"
+    assert result["sensor_vwc_spread"] == pytest.approx(0.24)
+    assert result["minimum_fraction_of_available_water_remaining"] == pytest.approx(0.0)
+    assert result["maximum_fraction_of_available_water_remaining"] == pytest.approx(1.0)
+    assert result["available_water_fraction_spread"] == pytest.approx(1.0)
     assert [x["condition"] for x in result["sensor_control_volumes"]] == [
         "above_field_capacity", "at_or_below_wilting_point"
     ]
@@ -583,6 +587,8 @@ def test_spatial_sensor_assessment_accepts_uniform_available_zone():
 
     assert result["average_condition"] == "within_available_water"
     assert result["spatial_review_required"] is False
+    assert result["sensor_vwc_spread"] == pytest.approx(0.02)
+    assert result["available_water_fraction_spread"] == pytest.approx(0.02 / 0.15)
     assert result["has_local_wet_zone"] is False
     assert result["has_local_dry_zone"] is False
 
