@@ -154,10 +154,12 @@ with measured drainage only after collecting paired irrigation and drainage
 data over matching periods and field boundaries.
 
 
-## Complete Plan crop-specific leaching screening
 
-The optional `crop_salinity_parameters` object links the crop-specific FAO 29 Rev. 1 ECe profiles to Complete Plan. Supply `ecw_ds_m`, a non-empty `crops` list, and optionally `target_yield_percent` (100, 90, 75, or 50). Each crop entry uses a supported exact crop name or a documented crop-specific `target_ece_ds_m` override.
 
-The result reports the selected yield target, crop name, ECe threshold, profile source, leaching fraction, and whether the high-frequency drip equation is within its screening range. Unsupported crop profiles require an explicit documented threshold. The workflow does not infer a mango, banana, guava, apple, or mandarin tolerance from another crop.
+## Crop-specific leaching results in Complete Plan
 
-This assessment is crop-specific screening only. It does not calculate sector application volume or runtime. Do not combine crop fractions into one sector value unless each crop's area, net irrigation depth, application efficiency, and allocated sector flow are separately established. The assessment remains separate from the irrigation calendar, theoretical single-crop leaching volume, and measured irrigation/drainage salt balance. ECw must match the shared salinity or water-quality input when either is supplied.
+When `salinity_parameters.crop_specific_thresholds` is enabled, Complete Plan already calculates a separate FAO ECe target and leaching fraction for each crop. It uses each crop's name or documented `target_ece_ds_m` override, the selected yield target, crop area, net crop-water depth, application efficiency, and the designed sector flow. The crop volumes are calculated separately and then summed for the salinity screening schedule.
+
+The technical report and dashboard expose the per-crop ECe target, profile source, leaching fraction, gross application volume, and estimated runtime, together with the sector total. Crops without a built-in FAO profile require an explicit documented threshold. The system does not infer mango, banana, guava, apple, or mandarin tolerance from another crop.
+
+These values belong to the salinity screening schedule. They do not become field-measured drainage, and they are not copied into the operational irrigation calendar. Use the paired irrigation/drainage TDS and volume measurements for a field salt balance. The separate `leaching_parameters` estimate remains a single crop or homogeneous-zone screening calculation.
