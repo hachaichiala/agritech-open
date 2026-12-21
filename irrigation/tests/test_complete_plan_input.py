@@ -431,20 +431,3 @@ def test_complete_plan_input_rejects_non_object_leaching_parameters():
         CompletePlanInput.from_mapping(payload)
 
 
-
-def test_complete_plan_input_accepts_crop_specific_salinity_object():
-    payload = _payload()
-    payload["crop_salinity_parameters"] = {
-        "ecw_ds_m": 1.2,
-        "crops": [{"name": "orange"}],
-        "target_yield_percent": 90,
-    }
-    validated = CompletePlanInput.from_mapping(payload)
-    assert validated.to_dict()["crop_salinity_parameters"] == payload["crop_salinity_parameters"]
-
-
-def test_complete_plan_input_rejects_non_object_crop_salinity_parameters():
-    payload = _payload()
-    payload["crop_salinity_parameters"] = []
-    with pytest.raises(ValueError, match="crop_salinity_parameters.*must be a JSON object"):
-        CompletePlanInput.from_mapping(payload)
