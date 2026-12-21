@@ -594,13 +594,22 @@ def test_complete_plan_validates_network_pump_operating_flow_against_selected_se
     payload["network_pump_parameters"] = {
         "sector_name": "trees",
         "network_parameters": {
-            "nodes": [{"id": "root", "demand_lph": sector_flow * 3600000.0}],
-            "pipes": [],
+            "nodes": [
+                {"id": "root"},
+                {"id": "sector_inlet", "demand_lph": sector_flow * 3600000.0},
+            ],
+            "pipes": [{
+                "id": "supply",
+                "from_node": "root",
+                "to_node": "sector_inlet",
+                "length_m": 0.0,
+                "diameter_m": 0.04,
+            }],
             "root_node_id": "root",
             "sector_pressure_requirements": [
                 {
                     "name": "trees",
-                    "node_id": "root",
+                    "node_id": "sector_inlet",
                     "minimum_pressure_bar": root_pressure_bar,
                 }
             ],
