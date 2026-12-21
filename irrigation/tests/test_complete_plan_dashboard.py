@@ -37,6 +37,7 @@ def test_complete_plan_dashboard_handles_optional_assessments_and_calendar():
         "salinity_assessment": None,
         "water_quality_assessment": None,
         "network_pump_assessment": None,
+        "npsh_analysis": None,
         "soil_water_salinity_reconciliation": None,
         "drip_wetted_root_zone_assessment": None,
         "depth_resolved_wetted_root_zone_assessment": None,
@@ -48,6 +49,7 @@ def test_complete_plan_dashboard_handles_optional_assessments_and_calendar():
     assert dashboard["salinity"] is None
     assert dashboard["water_quality"] is None
     assert dashboard["network_pump"] is None
+    assert dashboard["npsh_analysis"] is None
     assert dashboard["reconciliation"] is None
     assert dashboard["wetted_root_zone"] is None
     assert dashboard["depth_resolved"] is None
@@ -226,11 +228,12 @@ def test_complete_plan_dashboard_builds_field_validation_summary_with_evidence_b
 
     rows = arabic["field_validation_summary"]
     by_name = {row["assessment"]: row for row in rows}
-    assert len(rows) == 23
+    assert len(rows) == 24
     assert by_name["أداء المضخة من القياسات الحقلية"]["data_status"] == "متوفر"
     assert by_name["أداء المضخة من القياسات الحقلية"]["evidence_basis"] == "قياسات ميدانية"
     assert by_name["متابعة ضغط المرشح"]["data_status"] == "لم تُدخل بيانات"
     assert by_name["احتياجات مياه الغسيل العكسي"]["evidence_basis"] == "حساب من المدخلات"
+    assert by_name["كفاية ضغط السحب NPSH"]["evidence_basis"] == "تقدير هيدروليكي"
     assert by_name["تركيز التسميد الفعلي"]["evidence_basis"] == "نتيجة مشتقة من قياسات"
     assert by_name["تقييم جودة المياه"]["data_status"] == "لم تُدخل بيانات"
     assert by_name["كتلة الأملاح المقاسة"]["data_status"] == "لم تُدخل بيانات"
