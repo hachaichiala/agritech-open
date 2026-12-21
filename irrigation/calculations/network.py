@@ -38,6 +38,8 @@ def analyze_branched_pipe_network(
     root_pressure_bar,
     hazen_williams_c=150.0,
     minimum_node_pressure_bar=None,
+    maximum_node_pressure_bar=None,
+    minimum_pipe_velocity_m_s=None,
     maximum_pipe_velocity_m_s=None,
     sector_pressure_requirements=None,
 ):
@@ -66,6 +68,18 @@ def analyze_branched_pipe_network(
         minimum_pressure = _finite(minimum_node_pressure_bar, "Minimum node pressure")
         if minimum_pressure <= 0:
             raise ValueError("Minimum node pressure must be positive.")
+
+    maximum_pressure = None
+    if maximum_node_pressure_bar is not None:
+        maximum_pressure = _finite(maximum_node_pressure_bar, "Maximum node pressure")
+        if maximum_pressure <= 0:
+            raise ValueError("Maximum node pressure must be positive.")
+
+    minimum_velocity = None
+    if minimum_pipe_velocity_m_s is not None:
+        minimum_velocity = _finite(minimum_pipe_velocity_m_s, "Minimum pipe velocity")
+        if minimum_velocity < 0:
+            raise ValueError("Minimum pipe velocity cannot be negative.")
 
     maximum_velocity = None
     if maximum_pipe_velocity_m_s is not None:
@@ -309,14 +323,27 @@ def analyze_branched_pipe_network(
             queue.append(child_id)
 
     minimum_actual_pressure = min(item["pressure_bar"] for item in node_results.values())
+    maximum_actual_pressure = max(item["pressure_bar"] for item in node_results.values())
+    minimum_actual_velocity = min((item["velocity_m_s"] for item in pipe_results.values()), default=0.0)
     maximum_actual_velocity = max((item["velocity_m_s"] for item in pipe_results.values()), default=0.0)
     pressure_compliant = None if minimum_pressure is None else minimum_actual_pressure >= minimum_pressure
+    maximum_pressure_compliant = None if maximum_pressure is None else maximum_actual_pressure <= maximum_pressure
+    minimum_velocity_compliant = None if minimum_velocity is None else minimum_actual_velocity >= minimum_velocity
     velocity_compliant = None if maximum_velocity is None else maximum_actual_velocity <= maximum_velocity
-    assessed_criteria = [value for value in (pressure_compliant, velocity_compliant) if value is not None]
+    assessed_criteria = [
+        value for value in (
+            pressure_compliant, maximum_pressure_compliant,
+            minimum_velocity_compliant, velocity_compliant,
+        ) if value is not None
+    ]
     hydraulic_compliant = all(assessed_criteria) if assessed_criteria else None
     violations = []
     if pressure_compliant is False:
         violations.append("minimum_node_pressure")
+    if maximum_pressure_compliant is False:
+        violations.append("maximum_node_pressure")
+    if minimum_velocity_compliant is False:
+        violations.append("minimum_pipe_velocity")
     if velocity_compliant is False:
         violations.append("maximum_pipe_velocity")
 
@@ -407,13 +434,19 @@ def analyze_branched_pipe_network(
         "nodes": list(node_results.values()),
         "pipes": list(pipe_results.values()),
         "minimum_node_pressure_bar": minimum_actual_pressure,
+        "maximum_node_pressure_bar": maximum_actual_pressure,
+        "minimum_pipe_velocity_m_s": minimum_actual_velocity,
         "maximum_pipe_velocity_m_s": maximum_actual_velocity,
         "sector_supply_assessment": sector_supply_assessment,
         "root_pressure_requirement": root_pressure_requirement,
         "hydraulic_criteria": {
             "minimum_node_pressure_bar": minimum_pressure,
+            "maximum_node_pressure_bar": maximum_pressure,
+            "minimum_pipe_velocity_m_s": minimum_velocity,
             "maximum_pipe_velocity_m_s": maximum_velocity,
             "pressure_compliant": pressure_compliant,
+            "maximum_pressure_compliant": maximum_pressure_compliant,
+            "minimum_velocity_compliant": minimum_velocity_compliant,
             "velocity_compliant": velocity_compliant,
             "overall_compliant": hydraulic_compliant,
             "violations": violations,
