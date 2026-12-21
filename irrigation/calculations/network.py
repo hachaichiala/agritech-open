@@ -145,7 +145,7 @@ def analyze_branched_pipe_network(
                 f"Maximum working pressure for pipe {pipe_id!r}",
             )
             if pressure_rating <= 0:
-                raise ValueError("Pipe maximum working pressure must be positive.")
+                raise ValueError("Maximum working pressure for a pipe must be positive.")
         if length < 0:
             raise ValueError("Pipe length cannot be negative.")
         if diameter <= 0 or coefficient <= 0:
