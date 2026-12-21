@@ -775,6 +775,8 @@ def test_spatial_sensors_straddling_raw_threshold_require_review_even_within_ava
         for item in spatial["sensor_control_volumes"]
     ] == [True, False]
     assert result["root_zone_average_decision"]["status"] == "irrigate"
+    assert result["sensor_aggregation"]["raw_trigger_review_required"] is True
+    assert result["sensor_aggregation"]["spatial_review_required"] is True
     assert result["decision"]["status"] == "verify_sensor"
     assert result["irrigation_plan"]["status"] == "requires_sensor_verification"
     assert result["irrigation_plan"]["gross_application_volume_l"] == 0.0
