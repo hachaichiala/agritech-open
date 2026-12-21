@@ -377,10 +377,11 @@ def build_complete_plan_report(plan_result, language="ar"):
             calibration = _mapping(sensor_plan.get("sensor_calibration_assessment"))
             average = aggregation.get("measured_root_zone_average_vwc")
             layer_count = len(aggregation.get("sensor_layers", []))
-            spatial_review = (
-                spatial.get("spatial_review_required")
-                if spatial else "not_supplied"
+            spatial_review = aggregation.get(
+                "spatial_review_required",
+                spatial.get("spatial_review_required") if spatial else "not_supplied",
             )
+            raw_trigger_review = aggregation.get("raw_trigger_review_required", False)
             if calibration:
                 sensor_calibrations = _mapping(calibration.get("sensors"))
                 if sensor_calibrations:
@@ -470,6 +471,7 @@ def build_complete_plan_report(plan_result, language="ar"):
                     f"عدد الطبقات={layer_count}، القرار={decision_data.get('status')}، "
                     f"حالة الخطة={irrigation.get('status')}، "
                     f"مراجعة التوزيع المكاني={_shown(spatial_review)}، "
+                    f"مراجعة عتبة RAW={_shown(raw_trigger_review)}، "
                     f"حجم الري المعتمد (لتر)={_number(irrigation.get('gross_application_volume_l'))}، "
                     f"زمن التشغيل (ساعة)={_number(irrigation.get('estimated_runtime_hours'))}"
                 )
@@ -479,6 +481,7 @@ def build_complete_plan_report(plan_result, language="ar"):
                     f"couches={layer_count}, décision={decision_data.get('status')}, "
                     f"état du plan={irrigation.get('status')}, "
                     f"revue spatiale requise={_shown(spatial_review)}, "
+                    f"vérification du seuil RAW={_shown(raw_trigger_review)}, "
                     f"volume programmé (L)={_number(irrigation.get('gross_application_volume_l'))}, "
                     f"durée (h)={_number(irrigation.get('estimated_runtime_hours'))}"
                 )
@@ -488,6 +491,7 @@ def build_complete_plan_report(plan_result, language="ar"):
                     f"layers={layer_count}, decision={decision_data.get('status')}, "
                     f"plan status={irrigation.get('status')}, "
                     f"spatial review required={_shown(spatial_review)}, "
+                    f"RAW threshold review={_shown(raw_trigger_review)}, "
                     f"scheduled volume (L)={_number(irrigation.get('gross_application_volume_l'))}, "
                     f"runtime (h)={_number(irrigation.get('estimated_runtime_hours'))}"
                 )
