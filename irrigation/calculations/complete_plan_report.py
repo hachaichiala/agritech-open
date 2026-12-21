@@ -433,6 +433,24 @@ def build_complete_plan_report(plan_result, language="ar"):
                             f"R²={_number(r_squared, 4)}, RMSE={_number(rmse, 4)}, "
                             f"samples={fit.get('sample_count', 'unavailable')}."
                         )
+            if spatial:
+                vwc_spread = spatial.get("sensor_vwc_spread")
+                water_spread = spatial.get("available_water_fraction_spread")
+                if language == "ar":
+                    lines.append(
+                        f"  - تفاوت الرطوبة بين المواقع: فرق VWC={_number(vwc_spread, 4)}، "
+                        f"وفرق الماء المتاح المتبقي={_number(water_spread, 3)}."
+                    )
+                elif language == "fr":
+                    lines.append(
+                        f"  - Variation spatiale : écart VWC={_number(vwc_spread, 4)}, "
+                        f"écart de fraction d’eau disponible restante={_number(water_spread, 3)}."
+                    )
+                else:
+                    lines.append(
+                        f"  - Spatial variation: VWC spread={_number(vwc_spread, 4)}, "
+                        f"available-water fraction spread={_number(water_spread, 3)}."
+                    )
             if calibration.get("status") == "review_required":
                 reasons = calibration.get("review_reasons", [])
                 if not isinstance(reasons, list):
