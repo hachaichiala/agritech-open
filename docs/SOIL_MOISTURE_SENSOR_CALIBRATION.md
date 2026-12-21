@@ -44,3 +44,10 @@ where FC is field capacity, WP is wilting point, and p is the entered depletion 
 If readings disagree on whether the local RAW threshold has been reached, the plan defers sector irrigation and requests sensor-distribution verification. The report retains the root-zone-average candidate for review, but does not issue a sector runtime. This is a conflict check, not a replacement for field calibration or representative control-volume design. It does not impose a universal VWC spread threshold.
 
 The aggregation also exposes `raw_trigger_review_required`. When a local trigger disagreement exists, `spatial_review_required` is true even if every reading remains between field capacity and wilting point. This keeps the review flag aligned with the sector decision gate.
+
+
+## Complete Plan decision and dashboard propagation
+
+The Complete Plan calendar receives the final sensor decision. A `verify_sensor` state takes precedence over a normal moisture hold when the calibration or sensor distribution needs review. Both states withhold the sector from the irrigation calendar, while `verify_sensor` preserves the reason for the review.
+
+The report and dashboard read the aggregate `spatial_review_required` and `raw_trigger_review_required` flags, rather than relying only on the nested spatial diagnostic. The dashboard also displays the calibration assessment status. This keeps the technical report, dashboard, and calendar aligned with the planning engine.
