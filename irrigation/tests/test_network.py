@@ -306,3 +306,55 @@ def test_branched_network_accounts_for_root_local_demand_without_routing_it_thro
     assert result["total_network_demand_lph"] == pytest.approx(1000.0)
     assert result["nodes"][0]["downstream_demand_lph"] == pytest.approx(1000.0)
     assert result["pipes"][0]["flow_lph"] == pytest.approx(900.0)
+
+
+@pytest.mark.parametrize(
+    "limits,expected_violation",
+    [
+        ({"maximum_node_pressure_bar": 2.0}, "maximum_node_pressure"),
+        ({"minimum_pipe_velocity_m_s": 0.6}, "minimum_pipe_velocity"),
+    ],
+)
+def test_branched_network_assesses_upper_pressure_and_minimum_velocity(
+    limits, expected_violation
+):
+    result = analyze_branched_pipe_network(
+        nodes=[
+            {"id": "source"},
+            {"id": "outlet", "demand_lph": 3600.0},
+        ],
+        pipes=[{
+            "id": "main", "from_node": "source", "to_node": "outlet",
+            "length_m": 0.0, "diameter_m": 0.05,
+        }],
+        root_node_id="source",
+        root_pressure_bar=3.0,
+        **limits,
+    )
+
+    criteria = result["hydraulic_criteria"]
+    assert expected_violation in criteria["violations"]
+    if expected_violation == "maximum_node_pressure":
+        assert result["maximum_node_pressure_bar"] == pytest.approx(3.0)
+        assert criteria["maximum_pressure_compliant"] is False
+    else:
+        assert result["minimum_pipe_velocity_m_s"] < 0.6
+        assert criteria["minimum_velocity_compliant"] is False
+
+
+def test_branched_network_reports_unassessed_pressure_and_velocity_bounds_when_omitted():
+    result = analyze_branched_pipe_network(
+        nodes=[{"id": "source"}, {"id": "outlet", "demand_lph": 3600.0}],
+        pipes=[{
+            "id": "main", "from_node": "source", "to_node": "outlet",
+            "length_m": 0.0, "diameter_m": 0.05,
+        }],
+        root_node_id="source",
+        root_pressure_bar=3.0,
+    )
+
+    criteria = result["hydraulic_criteria"]
+    assert criteria["maximum_node_pressure_bar"] is None
+    assert criteria["minimum_pipe_velocity_m_s"] is None
+    assert criteria["maximum_pressure_compliant"] is None
+    assert criteria["minimum_velocity_compliant"] is None
