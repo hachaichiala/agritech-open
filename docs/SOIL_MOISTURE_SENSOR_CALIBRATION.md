@@ -152,3 +152,12 @@ It does not replace soil and water laboratory analyses, field drainage
 assessment, or sensor-based irrigation authorization. Compare the estimate
 with measured drainage only after collecting paired irrigation and drainage
 data over matching periods and field boundaries.
+
+
+## Complete Plan crop-specific leaching screening
+
+The optional `crop_salinity_parameters` object links the crop-specific FAO 29 Rev. 1 ECe profiles to Complete Plan. Supply `ecw_ds_m`, a non-empty `crops` list, and optionally `target_yield_percent` (100, 90, 75, or 50). Each crop entry uses a supported exact crop name or a documented crop-specific `target_ece_ds_m` override.
+
+The result reports the selected yield target, crop name, ECe threshold, profile source, leaching fraction, and whether the high-frequency drip equation is within its screening range. Unsupported crop profiles require an explicit documented threshold. The workflow does not infer a mango, banana, guava, apple, or mandarin tolerance from another crop.
+
+This assessment is crop-specific screening only. It does not calculate sector application volume or runtime. Do not combine crop fractions into one sector value unless each crop's area, net irrigation depth, application efficiency, and allocated sector flow are separately established. The assessment remains separate from the irrigation calendar, theoretical single-crop leaching volume, and measured irrigation/drainage salt balance. ECw must match the shared salinity or water-quality input when either is supplied.
