@@ -407,3 +407,25 @@ def test_complete_plan_input_rejects_invalid_salt_balance_period(start, end):
     }
     with pytest.raises(ValueError, match="dates must use ISO|must not precede"):
         CompletePlanInput.from_mapping(payload)
+
+
+def test_complete_plan_input_accepts_leaching_parameters_object():
+    payload = _payload()
+    payload["leaching_parameters"] = {
+        "irrigation_water_ec_ds_m": 1.0,
+        "crop_max_soil_ec_ds_m": 4.0,
+        "net_irrigation_depth_mm": 5.0,
+        "irrigated_area_m2": 100.0,
+        "application_efficiency_percent": 90.0,
+        "sector_flow_lph": 1000.0,
+    }
+    assert CompletePlanInput.from_mapping(payload).to_dict()["leaching_parameters"] == (
+        payload["leaching_parameters"]
+    )
+
+
+def test_complete_plan_input_rejects_non_object_leaching_parameters():
+    payload = _payload()
+    payload["leaching_parameters"] = []
+    with pytest.raises(ValueError, match="leaching_parameters.*JSON object"):
+        CompletePlanInput.from_mapping(payload)
