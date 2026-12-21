@@ -980,6 +980,61 @@ def _run_complete_plan(payload):
                 "Water infiltration hazard was not assessed because complete sodium, calcium, and magnesium data were not supplied."
             )
 
+    salt_load_assessment = None
+    if "salt_load_parameters" in payload:
+        parameters = payload["salt_load_parameters"]
+        if not isinstance(parameters, dict):
+            raise ValueError("salt_load_parameters must be a JSON object.")
+        allowed = {"total_dissolved_solids_mg_l", "irrigation_volume_m3", "irrigated_area_m2"}
+        unknown = set(parameters) - allowed
+        if unknown:
+            raise ValueError("Unknown salt_load_parameters fields: " + ", ".join(sorted(unknown)))
+        required = {"total_dissolved_solids_mg_l", "irrigation_volume_m3"}
+        missing = sorted(required - set(parameters))
+        if missing:
+            salt_load_assessment = {
+                "status": "not_assessed_missing_required_measurements",
+                "missing_measurements": missing,
+                "measurement_basis": "measured_TDS_and_irrigation_volume_required",
+            }
+        else:
+            salt_load_assessment = {
+                "status": "assessed",
+                "measurement_basis": "measured_TDS_and_irrigation_volume",
+                **calculation_api.calculate_irrigation_salt_load(**parameters),
+            }
+
+    salt_balance_assessment = None
+    if "salt_balance_parameters" in payload:
+        parameters = payload["salt_balance_parameters"]
+        if not isinstance(parameters, dict):
+            raise ValueError("salt_balance_parameters must be a JSON object.")
+        allowed = {
+            "irrigation_tds_mg_l", "irrigation_volume_m3",
+            "drainage_tds_mg_l", "drainage_volume_m3",
+            "irrigated_area_m2", "balance_tolerance_kg",
+        }
+        unknown = set(parameters) - allowed
+        if unknown:
+            raise ValueError("Unknown salt_balance_parameters fields: " + ", ".join(sorted(unknown)))
+        required = {
+            "irrigation_tds_mg_l", "irrigation_volume_m3",
+            "drainage_tds_mg_l", "drainage_volume_m3",
+        }
+        missing = sorted(required - set(parameters))
+        if missing:
+            salt_balance_assessment = {
+                "status": "not_assessed_missing_required_measurements",
+                "missing_measurements": missing,
+                "measurement_basis": "paired_measured_irrigation_and_drainage_TDS_and_volumes_required",
+            }
+        else:
+            salt_balance_assessment = {
+                "status": "assessed",
+                "measurement_basis": "paired_measured_irrigation_and_drainage_TDS_and_volumes",
+                **calculation_api.calculate_irrigation_salt_balance(**parameters),
+            }
+
     network_pump_analysis = None
     if "network_pump_parameters" in payload:
         network_pump_parameters = payload["network_pump_parameters"]
@@ -1110,6 +1165,8 @@ def _run_complete_plan(payload):
         "salinity_plan": salinity_plan,
         "soil_water_salinity_reconciliation": reconciliation if salinity_plan is not None else None,
         "water_quality_assessment": water_quality_assessment,
+        "salt_load_assessment": salt_load_assessment,
+        "salt_balance_assessment": salt_balance_assessment,
         "drip_wetted_root_zone_assessment": drip_wetted_root_zone_assessment,
         "depth_resolved_wetted_root_zone_assessment": (
             depth_resolved_wetted_root_zone_assessment
