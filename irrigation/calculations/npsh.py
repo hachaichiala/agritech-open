@@ -28,6 +28,7 @@ def calculate_npsh_available(
     static_suction_head_m,
     suction_losses_m,
     required_npsh_m=None,
+    minimum_npsh_margin_m=None,
 ):
     """Calculate NPSH available at the pump suction.
 
@@ -90,10 +91,29 @@ def calculate_npsh_available(
             "meets_npsh_requirement": None,
         })
 
+    if minimum_npsh_margin_m is not None:
+        minimum_margin = _finite_number(
+            minimum_npsh_margin_m, "Minimum NPSH margin"
+        )
+        if minimum_margin < 0:
+            raise ValueError("Minimum NPSH margin must be non-negative.")
+        result.update({
+            "minimum_npsh_margin_m": minimum_margin,
+            "meets_npsh_margin_requirement": (
+                None if result["npsh_margin_m"] is None
+                else result["npsh_margin_m"] >= minimum_margin
+            ),
+        })
+    else:
+        result.update({
+            "minimum_npsh_margin_m": None,
+            "meets_npsh_margin_requirement": None,
+        })
+
     result["limitations"] = [
         "Atmospheric and vapor pressures must be absolute, not gauge pressures.",
         "Use site atmospheric pressure and water vapor pressure at the actual operating temperature.",
         "Required NPSH must come from the pump manufacturer's curve at the operating flow.",
-        "The result does not include a design safety margin unless the user assesses the reported margin.",
+        "No universal NPSH safety margin is imposed. An optional project-specific minimum margin is assessed when supplied.",
     ]
     return result
