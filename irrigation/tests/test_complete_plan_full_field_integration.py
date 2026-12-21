@@ -667,3 +667,65 @@ def test_complete_plan_rejects_conflicting_nested_and_shared_pump_data():
 
     with pytest.raises(ValueError, match="network_pump_parameters.pump_data must match"):
         run_workflow(payload, workflow="complete-plan", language="en")
+
+
+
+def test_complete_plan_reports_existing_crop_specific_leaching_results_in_three_languages():
+    payload = load_example_payload("complete-plan")
+    expected_headings = {
+        "en": "Crop-specific leaching calculated in the salinity plan",
+        "fr": "Lessivage calculé par culture dans le plan de salinité",
+        "ar": "الغسل الملحي المحسوب حسب المحصول ضمن خطة الملوحة",
+    }
+
+    for language, heading in expected_headings.items():
+        output = run_workflow(payload, workflow="complete-plan", language=language)
+        salinity = output["result"]["salinity_plan"]
+        assert salinity["crop_specific_thresholds"] is True
+        crop_plans = salinity["leaching_by_sector"]["trees"]["crop_plans"]
+        report_rows = output["report"]["crop_specific_leaching_by_sector"]["trees"]
+        rows = {row["crop_name"]: row for row in report_rows["crops"]}
+
+        assert set(rows) == {"برتقال", "tomate"}
+        assert rows["برتقال"]["target_root_zone_ece_ds_m"] == pytest.approx(2.3)
+        assert rows["برتقال"]["profile_source"] == "FAO_29_Rev1_Table_4"
+        assert rows["tomate"]["target_root_zone_ece_ds_m"] == pytest.approx(3.5)
+        assert rows["برتقال"]["required_leaching_fraction"] == pytest.approx(
+            crop_plans[0]["salinity_profile"]["required_leaching_fraction"]
+        )
+        assert rows["برتقال"]["gross_application_volume_l"] == pytest.approx(
+            crop_plans[0]["leaching_plan"]["application"]["gross_application_volume_l"]
+        )
+        assert report_rows["sector_gross_application_volume_l"] == pytest.approx(
+            salinity["leaching_by_sector"]["trees"]["application"]["gross_application_volume_l"]
+        )
+        assert report_rows["sector_estimated_runtime_hours"] == pytest.approx(
+            salinity["leaching_by_sector"]["trees"]["application"]["estimated_runtime_hours"]
+        )
+        assert heading in output["report"]["markdown"]
+
+        dashboard = build_complete_plan_dashboard_data(
+            output["result"], output["report"], language=language
+        )
+        assert dashboard["crop_specific_leaching_by_sector"] == (
+            output["report"]["crop_specific_leaching_by_sector"]
+        )
+
+
+def test_complete_plan_crop_specific_leaching_uses_documented_custom_crop_threshold():
+    payload = load_example_payload("complete-plan")
+    payload["salinity_parameters"]["crops_by_sector"]["trees"].append({
+        "name": "mango",
+        "kc": 0.9,
+        "area_m2": 20.0,
+        "target_ece_ds_m": 2.0,
+    })
+    payload["salinity_parameters"]["crops_by_sector"]["trees"][0]["area_m2"] = 40.0
+    payload["salinity_parameters"]["crops_by_sector"]["trees"][1]["area_m2"] = 40.0
+
+    output = run_workflow(payload, workflow="complete-plan", language="en")
+    rows = output["report"]["crop_specific_leaching_by_sector"]["trees"]["crops"]
+    mango = next(row for row in rows if row["crop_name"] == "mango")
+    assert mango["profile_source"] == "user_supplied_crop_specific_target"
+    assert mango["target_root_zone_ece_ds_m"] == pytest.approx(2.0)
+    assert mango["required_leaching_fraction"] == pytest.approx(1.2 / 4.0)
