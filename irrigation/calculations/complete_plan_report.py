@@ -980,6 +980,8 @@ def build_complete_plan_report(plan_result, language="ar"):
         "تفاصيل جودة المياه": ("Détails de la qualité de l’eau", "Water-quality details"),
         "موازنة كتلة الأملاح من القياسات الميدانية": ("Bilan de masse des sels à partir des mesures de terrain", "Field-measured salt mass balance"),
         "كتلة الأملاح الداخلة مع الري: لم تُطلب": ("Charge saline apportée par l’irrigation : non demandée", "Irrigation salt load: not requested"),
+        "كتلة الأملاح الداخلة: غير مقيمة، القياسات الناقصة: ": ("Charge saline non évaluée, mesures manquantes : ", "Irrigation salt load not assessed, missing measurements: "),
+        "موازنة الأملاح: غير مقيمة، القياسات الناقصة: ": ("Bilan salin non évalué, mesures manquantes : ", "Salt balance not assessed, missing measurements: "),
         "موازنة الأملاح بين الري والصرف: لم تُطلب": ("Bilan des sels entre irrigation et drainage : non demandé", "Irrigation and drainage salt balance: not requested"),
         "كتلة المواد الذائبة الداخلة مع الري (كغ):": ("Masse de matières dissoutes apportée par l’irrigation (kg) :", "Dissolved-solids mass applied with irrigation (kg):"),
         "كتلة الأملاح الداخلة (كغ):": ("Masse de sels entrante (kg) :", "Incoming salt mass (kg):"),
