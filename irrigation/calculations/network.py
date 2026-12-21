@@ -138,6 +138,14 @@ def analyze_branched_pipe_network(
         local_k = _finite(
             pipe.get("local_loss_coefficient", 0.0), "Pipe local-loss coefficient"
         )
+        pressure_rating = None
+        if pipe.get("maximum_working_pressure_bar") is not None:
+            pressure_rating = _finite(
+                pipe["maximum_working_pressure_bar"],
+                f"Maximum working pressure for pipe {pipe_id!r}",
+            )
+            if pressure_rating <= 0:
+                raise ValueError("Pipe maximum working pressure must be positive.")
         if length < 0:
             raise ValueError("Pipe length cannot be negative.")
         if diameter <= 0 or coefficient <= 0:
@@ -153,6 +161,7 @@ def analyze_branched_pipe_network(
             "length_m": length, "diameter_m": diameter,
             "hazen_williams_c": coefficient,
             "local_loss_coefficient": local_k,
+            "maximum_working_pressure_bar": pressure_rating,
         }
 
     if parent_count[root_node_id] != 0:
@@ -299,6 +308,21 @@ def analyze_branched_pipe_network(
                 "from_pressure_bar": current_result["pressure_bar"],
                 "to_pressure_bar": child_pressure,
                 "pressure_change_bar": child_pressure - current_result["pressure_bar"],
+                "maximum_working_pressure_bar": pipe["maximum_working_pressure_bar"],
+                "maximum_operating_pressure_bar": max(
+                    current_result["pressure_bar"], child_pressure
+                ),
+                "pressure_rating_margin_bar": (
+                    None if pipe["maximum_working_pressure_bar"] is None
+                    else pipe["maximum_working_pressure_bar"] - max(
+                        current_result["pressure_bar"], child_pressure
+                    )
+                ),
+                "pressure_rating_compliant": (
+                    None if pipe["maximum_working_pressure_bar"] is None
+                    else max(current_result["pressure_bar"], child_pressure)
+                    <= pipe["maximum_working_pressure_bar"]
+                ),
                 "elevation_change_m": elevation_change,
                 "friction_loss_m": friction,
                 "local_loss_m": local,
@@ -336,8 +360,27 @@ def analyze_branched_pipe_network(
             minimum_velocity_compliant, velocity_compliant,
         ) if value is not None
     ]
+    pipe_pressure_assessments = [
+        {
+            "pipe_id": item["id"],
+            "maximum_working_pressure_bar": item["maximum_working_pressure_bar"],
+            "maximum_operating_pressure_bar": item["maximum_operating_pressure_bar"],
+            "pressure_rating_margin_bar": item["pressure_rating_margin_bar"],
+            "compliant": item["pressure_rating_compliant"],
+        }
+        for item in pipe_results.values()
+        if item["maximum_working_pressure_bar"] is not None
+    ]
+    pipe_pressure_compliant = (
+        all(item["compliant"] for item in pipe_pressure_assessments)
+        if pipe_pressure_assessments else None
+    )
+    if pipe_pressure_compliant is not None:
+        assessed_criteria.append(pipe_pressure_compliant)
     hydraulic_compliant = all(assessed_criteria) if assessed_criteria else None
     violations = []
+    if pipe_pressure_compliant is False:
+        violations.append("pipe_pressure_rating")
     if pressure_compliant is False:
         violations.append("minimum_node_pressure")
     if maximum_pressure_compliant is False:
@@ -437,6 +480,10 @@ def analyze_branched_pipe_network(
         "maximum_node_pressure_bar": maximum_actual_pressure,
         "minimum_pipe_velocity_m_s": minimum_actual_velocity,
         "maximum_pipe_velocity_m_s": maximum_actual_velocity,
+        "pipe_pressure_assessments": pipe_pressure_assessments,
+        "non_compliant_pipe_pressure_count": sum(
+            item["compliant"] is False for item in pipe_pressure_assessments
+        ),
         "sector_supply_assessment": sector_supply_assessment,
         "root_pressure_requirement": root_pressure_requirement,
         "hydraulic_criteria": {
@@ -448,6 +495,8 @@ def analyze_branched_pipe_network(
             "maximum_pressure_compliant": maximum_pressure_compliant,
             "minimum_velocity_compliant": minimum_velocity_compliant,
             "velocity_compliant": velocity_compliant,
+            "pipe_pressure_compliant": pipe_pressure_compliant,
+            "pipe_pressure_assessments": pipe_pressure_assessments,
             "overall_compliant": hydraulic_compliant,
             "violations": violations,
         },
