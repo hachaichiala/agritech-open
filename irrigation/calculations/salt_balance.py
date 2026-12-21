@@ -6,7 +6,10 @@ import math
 def _finite_nonnegative(value, label, positive=False):
     if not isinstance(value, (int, float)) or isinstance(value, bool):
         raise ValueError(f"{label} must be a finite number.")
-    number = float(value)
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError(f"{label} must be a finite number.") from None
     if not math.isfinite(number) or number < 0 or (positive and number == 0):
         qualifier = "positive" if positive else "non-negative"
         raise ValueError(f"{label} must be finite and {qualifier}.")
