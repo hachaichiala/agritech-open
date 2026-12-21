@@ -540,3 +540,31 @@ def test_complete_plan_report_exposes_project_npsh_margin(language, expected_lab
     report = build_complete_plan_report(plan, language=language)
     assert report["npsh_analysis"]["minimum_npsh_margin_m"] == pytest.approx(5.0)
     assert expected_label in report["markdown"]
+
+
+def test_complete_plan_report_lists_each_upstream_filter_and_valve_loss_in_all_languages():
+    plan = _plan()
+    plan["network_pump_analysis"] = {
+        "operating_point_hydraulics": {
+            "upstream_series_component_loss_m": 2.75,
+            "upstream_series_component_assessment": {
+                "components": [
+                    {"name": "dirty_filter", "estimated_head_loss_m": 2.0},
+                    {"name": "control_valve", "estimated_head_loss_m": 0.75},
+                ],
+                "total_head_loss_m": 2.75,
+            },
+        }
+    }
+    expected = {
+        "ar": ("فاقد كل مرشح أو صمام أو مكون متسلسل", "dirty_filter", "control_valve"),
+        "fr": ("Perte de charge de chaque filtre", "dirty_filter", "control_valve"),
+        "en": ("Head loss for each filter", "dirty_filter", "control_valve"),
+    }
+
+    for language, (heading, filter_name, valve_name) in expected.items():
+        report = build_complete_plan_report(plan, language=language)
+        assert heading in report["markdown"]
+        assert filter_name in report["markdown"]
+        assert valve_name in report["markdown"]
+        assert "2.750" in report["markdown"]
