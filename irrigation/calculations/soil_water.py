@@ -666,12 +666,23 @@ def plan_irrigation_from_sensor_layers(
             for item in spatial_assessment["sensor_control_volumes"]
         }
         average["spatial_sensor_assessment"] = spatial_assessment
+    raw_trigger_review_required = (
+        len(layer_raw_trigger_states) > 1
+        or len(spatial_raw_trigger_states) > 1
+        or (
+            bool(layer_raw_trigger_states)
+            and bool(spatial_raw_trigger_states)
+            and layer_raw_trigger_states != spatial_raw_trigger_states
+        )
+    )
+    average["raw_trigger_review_required"] = raw_trigger_review_required
     average["spatial_review_required"] = (
         any(item["status"] != "within_available_water" for item in layer_conditions)
         or (
             spatial_assessment is not None
             and spatial_assessment["spatial_review_required"]
         )
+        or raw_trigger_review_required
     )
 
     decision_gate_reasons = []
