@@ -303,3 +303,59 @@ def test_complete_plan_spatial_sensor_positions_gate_irrigation_when_wet_and_dry
         output["result"], output["report"], language="en"
     )
     assert dashboard["root_zone_sensor_rows"][0]["Spatial review required"] is True
+
+
+
+def test_complete_plan_raw_threshold_conflict_within_available_water_blocks_calendar_and_reaches_dashboard():
+    payload = load_example_payload("complete-plan")
+    payload["soil_moisture_sensor_plans_by_sector"] = {
+        "trees": {
+            "sensor_readings": [
+                {"measured_vwc": 0.21, "layer_thickness_m": 0.20},
+                {"measured_vwc": 0.24, "layer_thickness_m": 0.20},
+            ],
+            "field_capacity_vwc": 0.30,
+            "wilting_point_vwc": 0.15,
+            "root_depth_m": 0.40,
+            "depletion_fraction": 0.50,
+            "irrigated_area_m2": 100.0,
+            "application_efficiency_percent": 85.0,
+            "sector_flow_lph": 400.0,
+        }
+    }
+
+    output = run_workflow(payload, workflow="complete-plan", language="en")
+    sensor_plan = output["result"]["soil_moisture_sensor_plans_by_sector"]["trees"]
+    aggregation = sensor_plan["sensor_aggregation"]
+
+    assert all(
+        layer["status"] == "within_available_water"
+        for layer in aggregation["layer_conditions"]
+    )
+    assert [
+        layer["raw_irrigation_threshold_reached"]
+        for layer in aggregation["layer_conditions"]
+    ] == [True, False]
+    assert aggregation["raw_trigger_review_required"] is True
+    assert aggregation["spatial_review_required"] is True
+    assert sensor_plan["root_zone_average_decision"]["status"] == "irrigate"
+    assert sensor_plan["decision"]["status"] == "verify_sensor"
+    assert sensor_plan["irrigation_plan"]["status"] == "requires_sensor_verification"
+    assert sensor_plan["irrigation_plan"]["gross_application_volume_l"] == 0.0
+
+    calendar = output["result"]["irrigation_calendar"]
+    assert calendar["sensor_based_sector_decisions"]["trees"] == "verify_sensor"
+    assert all(
+        event["name"] != "trees"
+        for day in calendar["calendar"]
+        for event in day["sectors"]
+    )
+    assert "RAW threshold review=Yes" in output["report"]["markdown"]
+
+    dashboard = build_complete_plan_dashboard_data(
+        output["result"], output["report"], language="en"
+    )
+    row = dashboard["root_zone_sensor_rows"][0]
+    assert row["RAW threshold disagreement"] is True
+    assert row["Spatial review required"] is True
+    assert row["Irrigation plan status"] == "requires_sensor_verification"
