@@ -338,3 +338,19 @@ def test_complete_plan_input_rejects_missing_sensor_specific_calibration():
     }
     with pytest.raises(ValueError, match="must match the sensor IDs"):
         CompletePlanInput.from_mapping(payload)
+
+@pytest.mark.parametrize("field", ["salt_load_parameters", "salt_balance_parameters"])
+def test_complete_plan_input_accepts_measured_salt_assessment_objects(field):
+    payload = _payload()
+    payload[field] = {}
+    validated = CompletePlanInput.from_mapping(payload)
+    assert validated.to_dict()[field] == {}
+
+
+@pytest.mark.parametrize("field", ["salt_load_parameters", "salt_balance_parameters"])
+def test_complete_plan_input_rejects_non_object_salt_assessment(field):
+    payload = _payload()
+    payload[field] = []
+    with pytest.raises(ValueError, match=field + " must be a JSON object"):
+        CompletePlanInput.from_mapping(payload)
+
