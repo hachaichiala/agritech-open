@@ -736,7 +736,8 @@ def test_spatial_wet_zone_conflicting_with_depth_profile_requires_sensor_review(
 
     assert result["root_zone_average_decision"]["status"] == "irrigate"
     assert result["sensor_aggregation"]["decision_gate_reasons"] == [
-        "Depth-layer and spatial sensor assessments disagree."
+        "Depth-layer and spatial sensor assessments disagree.",
+        "Depth-layer and spatial sensor assessments disagree on the RAW irrigation threshold.",
     ]
     assert result["decision"]["status"] == "verify_sensor"
     assert result["irrigation_plan"]["gross_application_volume_l"] == 0.0
