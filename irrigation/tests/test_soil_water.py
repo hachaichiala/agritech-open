@@ -658,6 +658,8 @@ def test_spatial_sensor_disagreement_blocks_sector_irrigation_despite_dry_depth_
     assert result["sensor_aggregation"]["decision_gate_reasons"] == [
         "Spatial sensor positions disagree on moisture condition.",
         "Depth-layer and spatial sensor assessments disagree.",
+        "Spatial sensor positions disagree on the RAW irrigation threshold.",
+        "Depth-layer and spatial sensor assessments disagree on the RAW irrigation threshold.",
     ]
     assert result["decision"]["status"] == "verify_sensor"
     assert result["irrigation_plan"]["status"] == "requires_sensor_verification"
@@ -738,3 +740,44 @@ def test_spatial_wet_zone_conflicting_with_depth_profile_requires_sensor_review(
     ]
     assert result["decision"]["status"] == "verify_sensor"
     assert result["irrigation_plan"]["gross_application_volume_l"] == 0.0
+
+
+def test_spatial_sensors_straddling_raw_threshold_require_review_even_within_available_water():
+    from irrigation.calculations import plan_irrigation_from_sensor_layers
+
+    result = plan_irrigation_from_sensor_layers(
+        sensor_readings=[
+            {"measured_vwc": 0.225, "layer_thickness_m": 0.20},
+            {"measured_vwc": 0.225, "layer_thickness_m": 0.20},
+        ],
+        field_capacity_vwc=0.30,
+        wilting_point_vwc=0.15,
+        root_depth_m=0.40,
+        depletion_fraction=0.50,
+        irrigated_area_m2=100.0,
+        application_efficiency_percent=90.0,
+        sector_flow_lph=400.0,
+        spatial_sensor_readings=[
+            {"position": "near_emitter", "measured_vwc": 0.21, "represented_volume_m3": 0.05},
+            {"position": "between_trees", "measured_vwc": 0.24, "represented_volume_m3": 0.05},
+        ],
+        effective_root_zone_volume_m3=0.10,
+    )
+
+    spatial = result["sensor_aggregation"]["spatial_sensor_assessment"]
+    assert all(
+        item["condition"] == "within_available_water"
+        for item in spatial["sensor_control_volumes"]
+    )
+    assert [
+        item["raw_irrigation_threshold_reached"]
+        for item in spatial["sensor_control_volumes"]
+    ] == [True, False]
+    assert result["root_zone_average_decision"]["status"] == "irrigate"
+    assert result["decision"]["status"] == "verify_sensor"
+    assert result["irrigation_plan"]["status"] == "requires_sensor_verification"
+    assert result["irrigation_plan"]["gross_application_volume_l"] == 0.0
+    assert (
+        "Spatial sensor positions disagree on the RAW irrigation threshold."
+        in result["sensor_aggregation"]["decision_gate_reasons"]
+    )
