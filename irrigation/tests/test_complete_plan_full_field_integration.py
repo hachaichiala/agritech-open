@@ -476,3 +476,53 @@ def test_complete_plan_does_not_infer_tds_or_fake_balance_when_measurements_are_
     assert output["report"]["salt_balance_assessment"] == balance
     assert "Salt balance not assessed" in output["report"]["markdown"]
 
+
+
+def test_complete_plan_marks_matching_salt_measurement_context_as_verified():
+    payload = load_example_payload("complete-plan")
+    context = {
+        "accounting_period_start": "2026-11-01",
+        "accounting_period_end": "2026-11-30",
+        "field_boundary_id": "parcel-c",
+    }
+    payload["salt_balance_parameters"] = {
+        "irrigation_tds_mg_l": 1200,
+        "irrigation_volume_m3": 18,
+        "drainage_tds_mg_l": 2400,
+        "drainage_volume_m3": 6,
+        "irrigation_measurement_context": context,
+        "drainage_measurement_context": context.copy(),
+    }
+
+    output = run_workflow(payload, workflow="complete-plan", language="en")
+    balance = output["result"]["salt_balance_assessment"]
+    assert balance["status"] == "assessed"
+    assert balance["measurement_context_status"] == (
+        "verified_matching_period_and_field_boundary"
+    )
+    assert balance["measurement_context"]["irrigation"] == context
+    assert balance["measurement_context"]["drainage"] == context
+    assert output["report"]["salt_balance_assessment"] == balance
+    dashboard = build_complete_plan_dashboard_data(
+        output["result"], output["report"], language="en"
+    )
+    assert dashboard["salt_balance_assessment"]["measurement_context_status"] == (
+        "verified_matching_period_and_field_boundary"
+    )
+
+
+def test_complete_plan_flags_salt_balance_without_measurement_context():
+    payload = load_example_payload("complete-plan")
+    payload["salt_balance_parameters"] = {
+        "irrigation_tds_mg_l": 1200,
+        "irrigation_volume_m3": 18,
+        "drainage_tds_mg_l": 2400,
+        "drainage_volume_m3": 6,
+    }
+
+    output = run_workflow(payload, workflow="complete-plan", language="en")
+    balance = output["result"]["salt_balance_assessment"]
+    assert balance["status"] == "assessed"
+    assert balance["measurement_context_status"] == (
+        "not_provided_user_attestation_required"
+    )
