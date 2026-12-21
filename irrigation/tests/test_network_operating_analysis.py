@@ -286,3 +286,38 @@ def test_integrated_operating_point_checks_upper_pressure_and_minimum_pipe_veloc
     assert checks["minimum_pipe_velocity"]["limit_m_s"] == pytest.approx(1.0)
     assert "maximum_node_pressure" in result["operating_point_assessment"]["failed_checks"]
     assert "minimum_pipe_velocity" in result["operating_point_assessment"]["failed_checks"]
+
+
+def test_integrated_pump_assessment_fails_for_pipe_below_operating_pressure_rating():
+    result = analyze_branched_network_pump_operation(
+        network_parameters={
+            "nodes": [
+                {"id": "root"},
+                {"id": "sector", "demand_lph": 3600.0},
+            ],
+            "pipes": [{
+                "id": "low-pressure-class",
+                "from_node": "root",
+                "to_node": "sector",
+                "length_m": 0.0,
+                "diameter_m": 0.05,
+                "maximum_working_pressure_bar": 0.5,
+            }],
+            "root_node_id": "root",
+            "sector_pressure_requirements": [
+                {"name": "Sector", "node_id": "sector", "minimum_pressure_bar": 1.0}
+            ],
+        },
+        flow_rates_m3_s=[0.0005, 0.0015],
+        pump_data={"pump_curve": [(0.0005, 30.0), (0.0015, 10.0)]},
+        static_elevation_difference_m=1.0,
+        upstream_pipe_length_m=0.0,
+        upstream_pipe_diameter_m=0.05,
+        pump_efficiency_percent=50.0,
+    )
+
+    check = result["operating_point_assessment"]["checks"]["pipe_pressure_ratings"]
+    assert check["status"] == "failed"
+    assert check["assessed_pipe_count"] == 1
+    assert check["non_compliant_pipe_ids"] == ["low-pressure-class"]
+    assert "pipe_pressure_ratings" in result["operating_point_assessment"]["failed_checks"]
