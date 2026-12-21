@@ -176,6 +176,7 @@ def build_complete_plan_report(plan_result, language="ar"):
     salt_load = _mapping(plan_result.get("salt_load_assessment"))
     salt_balance = _mapping(plan_result.get("salt_balance_assessment"))
     leaching_requirement = _mapping(plan_result.get("leaching_requirement_assessment"))
+    crop_salinity = _mapping(plan_result.get("crop_salinity_assessment"))
     network = _mapping(decision.get("network_pump_assessment"))
     network_analysis = _mapping(plan_result.get("network_pump_analysis"))
     pump_analysis = _mapping(network_analysis.get("pump_analysis"))
@@ -239,6 +240,7 @@ def build_complete_plan_report(plan_result, language="ar"):
         "salt_load_assessment": dict(salt_load) if salt_load else None,
         "salt_balance_assessment": dict(salt_balance) if salt_balance else None,
         "leaching_requirement_assessment": dict(leaching_requirement) if leaching_requirement else None,
+        "crop_salinity_assessment": dict(crop_salinity) if crop_salinity else None,
         "network_pump_assessment": dict(network) if network else None,
         "network_pump_analysis": dict(network_analysis) if network_analysis else None,
         "pump_operating_point": dict(pump_operating_point) if pump_operating_point else None,
@@ -359,6 +361,36 @@ def build_complete_plan_report(plan_result, language="ar"):
             f"- زمن التشغيل التقديري (ساعة): {_number(application_values.get('estimated_runtime_hours'))}",
             "- هذا تقدير نظري مستقل، ولا يضاف تلقائياً إلى تقويم الري أو موازنة الصرف المقاس.",
         ])
+    lines.extend(["", "## التقييم النظري للغسل حسب المحصول"])
+    if report.get("crop_salinity_assessment") is None:
+        lines.append("- التقييم حسب المحصول: لم يُطلب")
+    elif crop_salinity.get("status") != "assessed":
+        lines.append(
+            "- التقييم حسب المحصول غير مكتمل، المدخلات الناقصة: "
+            + ", ".join(crop_salinity.get("missing_inputs", []))
+        )
+    else:
+        lines.append(
+            "- هدف الغلة المستخدم (%): "
+            + _number(crop_salinity.get("target_yield_potential_percent"), 0)
+        )
+        lines.append("| المحصول | مصدر عتبة ECe | ECe المستهدف (dS/m) | كسر الغسل (%) | حالة المعادلة |")
+        lines.append("|---|---|---:|---:|---|")
+        for crop in crop_salinity.get("crops", []):
+            if not isinstance(crop, dict):
+                continue
+            lines.append(
+                "| " + " | ".join([
+                    str(crop.get("name", "غير محدد")),
+                    str(crop.get("profile_source", "غير متاح")),
+                    _number(crop.get("target_root_zone_ece_ds_m")),
+                    _number(crop.get("required_leaching_percent")),
+                    str(crop.get("screening_status", "غير متاح")),
+                ]) + " |"
+            )
+        lines.append(
+            "- هذا تقييم مستقل لكل محصول. لا يحسب حجماً أو زمناً للقطاع ولا يدمج المحاصيل دون تخصيص المساحة والتدفق لكل محصول."
+        )
     lines.extend(["", "## موازنة كتلة الأملاح من القياسات الميدانية"])
     if report["salt_load_assessment"] is None:
         lines.append("- كتلة الأملاح الداخلة مع الري: لم تُطلب")
@@ -865,6 +897,16 @@ def build_complete_plan_report(plan_result, language="ar"):
         for source in sorted(translations, key=len, reverse=True):
             markdown = markdown.replace(source, translations[source])
     extra_translations = {
+        "التقييم النظري للغسل حسب المحصول": ("Évaluation théorique du lessivage par culture", "Theoretical crop-specific leaching assessment"),
+        "التقييم حسب المحصول: لم يُطلب": ("Évaluation par culture : non demandée", "Crop-specific assessment: not requested"),
+        "التقييم حسب المحصول غير مكتمل، المدخلات الناقصة: ": ("Évaluation par culture incomplète, données manquantes : ", "Crop-specific assessment incomplete, missing inputs: "),
+        "هدف الغلة المستخدم (%)": ("Objectif de rendement utilisé (%)", "Target yield used (%)"),
+        "المحصول": ("Culture", "Crop"),
+        "مصدر عتبة ECe": ("Source du seuil ECe", "ECe threshold source"),
+        "ECe المستهدف (dS/m)": ("ECe cible (dS/m)", "Target ECe (dS/m)"),
+        "كسر الغسل (%)": ("Fraction de lessivage (%)", "Leaching fraction (%)"),
+        "حالة المعادلة": ("État de l’équation", "Equation status"),
+        "هذا تقييم مستقل لكل محصول. لا يحسب حجماً أو زمناً للقطاع ولا يدمج المحاصيل دون تخصيص المساحة والتدفق لكل محصول.": ("Cette évaluation est indépendante pour chaque culture. Elle ne calcule ni volume ni durée sectorielle et ne regroupe pas les cultures sans allocation de surface et de débit par culture.", "This assessment is independent for each crop. It calculates no sector volume or runtime and does not combine crops without crop-specific area and flow allocation."),
         "تقدير احتياج الغسل الملحي بالتنقيط": ("Estimation du besoin de lessivage au goutte-à-goutte", "Drip leaching requirement estimate"),
         "تقدير الغسل النظري: لم يُطلب": ("Estimation du lessivage théorique : non demandée", "Theoretical leaching estimate: not requested"),
         "تقدير الغسل النظري: غير مكتمل، المدخلات الناقصة: ": ("Estimation du lessivage théorique incomplète, données manquantes : ", "Theoretical leaching estimate incomplete, missing inputs: "),
