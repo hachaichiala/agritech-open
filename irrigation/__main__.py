@@ -785,6 +785,68 @@ def _run_complete_plan(payload):
             ],
             **salinity_inputs,
         )
+
+        # Salinity demand is a separate screening calculation, not an
+        # independent authorization to irrigate. Propagate the same sensor
+        # gate used by the operational calendar to every salinity sector.
+        salinity_sensor_decisions = _sensor_decisions_from_payload(
+            payload,
+            sensor_plans_by_sector=(
+                soil_moisture_sensor_plans_by_sector
+                if "soil_moisture_sensor_plans_by_sector" in payload
+                else None
+            ),
+        ) or {}
+        salinity_gate_counts = {
+            "withheld_sensor_verification": 0,
+            "withheld_drainage_review": 0,
+            "monitoring_required": 0,
+            "no_sensor_block": 0,
+        }
+        salinity_sector_rows = salinity_plan.get("schedule", {}).get("sectors", [])
+        for salinity_sector in salinity_sector_rows:
+            sector_name = salinity_sector.get("name")
+            sensor_decision = salinity_sensor_decisions.get(
+                sector_name, "irrigate"
+            )
+            if sensor_decision == "verify_sensor":
+                gate_status = "withheld_sensor_verification"
+            elif sensor_decision == "hold":
+                gate_status = "withheld_drainage_review"
+            elif sensor_decision == "monitor":
+                gate_status = "monitoring_required"
+            else:
+                gate_status = "no_sensor_block"
+            salinity_gate_counts[gate_status] += 1
+            salinity_sector["sensor_decision"] = sensor_decision
+            salinity_sector["sensor_gate_status"] = gate_status
+            salinity_sector["execution_scope"] = (
+                "screening_estimate_only_not_irrigation_calendar"
+            )
+
+        salinity_gate_requires_review = any(
+            salinity_gate_counts[key] > 0
+            for key in (
+                "withheld_sensor_verification",
+                "withheld_drainage_review",
+                "monitoring_required",
+            )
+        )
+        salinity_plan["sensor_gate_assessment"] = {
+            "status": (
+                "sensor_review_required"
+                if salinity_gate_requires_review
+                else "no_sensor_block_detected"
+            ),
+            "execution_scope": "screening_estimate_only_not_irrigation_calendar",
+            "sector_counts": salinity_gate_counts,
+            "note": (
+                "Salinity-adjusted volumes remain theoretical screening estimates. "
+                "Sensor verification, drainage holds, and monitoring decisions do "
+                "not authorize irrigation or salt leaching."
+            ),
+        }
+
         salinity_schedule = salinity_plan["schedule"]["summary"]
         salinity_fits = salinity_schedule["fits_available_runtime"]
         decision_summary["salinity_irrigation_assessment"] = {
@@ -800,7 +862,14 @@ def _run_complete_plan(payload):
             "crop_specific_thresholds": salinity_plan[
                 "crop_specific_thresholds"
             ],
+            "sensor_gate_assessment": salinity_plan["sensor_gate_assessment"],
         }
+        if salinity_gate_requires_review:
+            decision_summary.setdefault("warnings", []).append(
+                "Salinity-adjusted volumes are screening estimates only. "
+                "Sensor verification, drainage holds, or monitoring decisions "
+                "must be resolved before field irrigation or salt leaching."
+            )
         if not salinity_fits:
             decision_summary.setdefault("warnings", []).append(
                 "Salinity-adjusted daily irrigation demand exceeds available runtime."
