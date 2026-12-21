@@ -176,7 +176,6 @@ def build_complete_plan_report(plan_result, language="ar"):
     salt_load = _mapping(plan_result.get("salt_load_assessment"))
     salt_balance = _mapping(plan_result.get("salt_balance_assessment"))
     leaching_requirement = _mapping(plan_result.get("leaching_requirement_assessment"))
-    crop_salinity = _mapping(plan_result.get("crop_salinity_assessment"))
     network = _mapping(decision.get("network_pump_assessment"))
     network_analysis = _mapping(plan_result.get("network_pump_analysis"))
     pump_analysis = _mapping(network_analysis.get("pump_analysis"))
@@ -220,6 +219,60 @@ def build_complete_plan_report(plan_result, language="ar"):
     if not isinstance(salinity_sector_items, list):
         salinity_sector_items = []
 
+    crop_specific_leaching_by_sector = {}
+    for sector_name, sector_leaching in _mapping(
+        salinity_plan.get("leaching_by_sector")
+    ).items():
+        if not isinstance(sector_leaching, dict):
+            continue
+        if sector_leaching.get("method") != "crop_specific_fao_high_frequency_drip_leaching":
+            continue
+        crop_rows = []
+        for crop_plan in sector_leaching.get("crop_plans", []):
+            if not isinstance(crop_plan, dict):
+                continue
+            profile = _mapping(crop_plan.get("salinity_profile"))
+            application = _mapping(
+                _mapping(crop_plan.get("leaching_plan")).get("application")
+            )
+            crop_rows.append({
+                "crop_name": crop_plan.get("name"),
+                "target_yield_potential_percent": profile.get(
+                    "target_yield_potential_percent"
+                ),
+                "target_root_zone_ece_ds_m": profile.get(
+                    "target_root_zone_ece_ds_m"
+                ),
+                "profile_source": profile.get("profile_source"),
+                "required_leaching_fraction": profile.get(
+                    "required_leaching_fraction"
+                ),
+                "required_leaching_percent": profile.get(
+                    "required_leaching_percent"
+                ),
+                "screening_status": profile.get("screening_status"),
+                "gross_application_volume_l": application.get(
+                    "gross_application_volume_l"
+                ),
+                "estimated_runtime_hours": application.get(
+                    "estimated_runtime_hours"
+                ),
+            })
+        crop_specific_leaching_by_sector[sector_name] = {
+            "crops": crop_rows,
+            "sector_gross_application_volume_l": _mapping(
+                sector_leaching.get("application")
+            ).get("gross_application_volume_l"),
+            "sector_estimated_runtime_hours": _mapping(
+                sector_leaching.get("application")
+            ).get("estimated_runtime_hours"),
+            "sector_flow_lph": _mapping(
+                sector_leaching.get("application")
+            ).get("sector_flow_lph"),
+            "target_yield_percent": salinity_plan.get("target_yield_percent"),
+            "execution_scope": "salinity_screening_schedule_not_operational_calendar",
+        }
+
     report = {
         "language": language,
         "title": "Integrated Irrigation Technical Report",
@@ -240,7 +293,9 @@ def build_complete_plan_report(plan_result, language="ar"):
         "salt_load_assessment": dict(salt_load) if salt_load else None,
         "salt_balance_assessment": dict(salt_balance) if salt_balance else None,
         "leaching_requirement_assessment": dict(leaching_requirement) if leaching_requirement else None,
-        "crop_salinity_assessment": dict(crop_salinity) if crop_salinity else None,
+        "crop_specific_leaching_by_sector": (
+            crop_specific_leaching_by_sector or None
+        ),
         "network_pump_assessment": dict(network) if network else None,
         "network_pump_analysis": dict(network_analysis) if network_analysis else None,
         "pump_operating_point": dict(pump_operating_point) if pump_operating_point else None,
@@ -361,36 +416,38 @@ def build_complete_plan_report(plan_result, language="ar"):
             f"- زمن التشغيل التقديري (ساعة): {_number(application_values.get('estimated_runtime_hours'))}",
             "- هذا تقدير نظري مستقل، ولا يضاف تلقائياً إلى تقويم الري أو موازنة الصرف المقاس.",
         ])
-    lines.extend(["", "## التقييم النظري للغسل حسب المحصول"])
-    if report.get("crop_salinity_assessment") is None:
-        lines.append("- التقييم حسب المحصول: لم يُطلب")
-    elif crop_salinity.get("status") != "assessed":
-        lines.append(
-            "- التقييم حسب المحصول غير مكتمل، المدخلات الناقصة: "
-            + ", ".join(crop_salinity.get("missing_inputs", []))
-        )
+    lines.extend(["", "## الغسل الملحي المحسوب حسب المحصول ضمن خطة الملوحة"])
+    if not report.get("crop_specific_leaching_by_sector"):
+        lines.append("- الغسل حسب المحصول: لم يُفعّل نمط العتبات الخاصة بالمحاصيل")
     else:
-        lines.append(
-            "- هدف الغلة المستخدم (%): "
-            + _number(crop_salinity.get("target_yield_potential_percent"), 0)
-        )
-        lines.append("| المحصول | مصدر عتبة ECe | ECe المستهدف (dS/m) | كسر الغسل (%) | حالة المعادلة |")
-        lines.append("|---|---|---:|---:|---|")
-        for crop in crop_salinity.get("crops", []):
-            if not isinstance(crop, dict):
-                continue
-            lines.append(
-                "| " + " | ".join([
-                    str(crop.get("name", "غير محدد")),
-                    str(crop.get("profile_source", "غير متاح")),
-                    _number(crop.get("target_root_zone_ece_ds_m")),
-                    _number(crop.get("required_leaching_percent")),
-                    str(crop.get("screening_status", "غير متاح")),
-                ]) + " |"
-            )
-        lines.append(
-            "- هذا تقييم مستقل لكل محصول. لا يحسب حجماً أو زمناً للقطاع ولا يدمج المحاصيل دون تخصيص المساحة والتدفق لكل محصول."
-        )
+        for sector_name, sector_assessment in report["crop_specific_leaching_by_sector"].items():
+            lines.extend([
+                f"### القطاع: {sector_name}",
+                f"- هدف الغلة المستخدم (%): {_number(sector_assessment.get('target_yield_percent'), 0)}",
+                "| المحصول | ECe المستهدف (dS/m) | مصدر العتبة | كسر الغسل (%) | حجم التطبيق الإجمالي (لتر) | زمن التشغيل (ساعة) |",
+                "|---|---:|---|---:|---:|---:|",
+            ])
+            for crop in sector_assessment.get("crops", []):
+                source = (
+                    "FAO 29، المراجعة 1، الجدول 4"
+                    if crop.get("profile_source") == "FAO_29_Rev1_Table_4"
+                    else "عتبة موثقة مدخلة للمحصول"
+                )
+                lines.append(
+                    "| " + " | ".join([
+                        str(crop.get("crop_name", "غير محدد")),
+                        _number(crop.get("target_root_zone_ece_ds_m")),
+                        source,
+                        _number(crop.get("required_leaching_percent")),
+                        _number(crop.get("gross_application_volume_l")),
+                        _number(crop.get("estimated_runtime_hours")),
+                    ]) + " |"
+                )
+            lines.extend([
+                f"- إجمالي حجم القطاع (لتر): {_number(sector_assessment.get('sector_gross_application_volume_l'))}",
+                f"- زمن القطاع التقديري (ساعة): {_number(sector_assessment.get('sector_estimated_runtime_hours'))}",
+                "- تُحسب أحجام المحاصيل منفصلة ثم تُجمع باستخدام تدفق القطاع. هذه نتائج خطة الملوحة النظرية وليست قياسات صرف ميدانية أو أحداثاً مضافة إلى تقويم الري التشغيلي.",
+            ])
     lines.extend(["", "## موازنة كتلة الأملاح من القياسات الميدانية"])
     if report["salt_load_assessment"] is None:
         lines.append("- كتلة الأملاح الداخلة مع الري: لم تُطلب")
@@ -897,16 +954,20 @@ def build_complete_plan_report(plan_result, language="ar"):
         for source in sorted(translations, key=len, reverse=True):
             markdown = markdown.replace(source, translations[source])
     extra_translations = {
-        "التقييم النظري للغسل حسب المحصول": ("Évaluation théorique du lessivage par culture", "Theoretical crop-specific leaching assessment"),
-        "التقييم حسب المحصول: لم يُطلب": ("Évaluation par culture : non demandée", "Crop-specific assessment: not requested"),
-        "التقييم حسب المحصول غير مكتمل، المدخلات الناقصة: ": ("Évaluation par culture incomplète, données manquantes : ", "Crop-specific assessment incomplete, missing inputs: "),
+        "الغسل الملحي المحسوب حسب المحصول ضمن خطة الملوحة": ("Lessivage calculé par culture dans le plan de salinité", "Crop-specific leaching calculated in the salinity plan"),
+        "الغسل حسب المحصول: لم يُفعّل نمط العتبات الخاصة بالمحاصيل": ("Lessivage par culture : le mode des seuils spécifiques n’est pas activé", "Crop-specific leaching: crop-specific threshold mode is not enabled"),
         "هدف الغلة المستخدم (%)": ("Objectif de rendement utilisé (%)", "Target yield used (%)"),
         "المحصول": ("Culture", "Crop"),
-        "مصدر عتبة ECe": ("Source du seuil ECe", "ECe threshold source"),
         "ECe المستهدف (dS/m)": ("ECe cible (dS/m)", "Target ECe (dS/m)"),
+        "مصدر العتبة": ("Source du seuil", "Threshold source"),
         "كسر الغسل (%)": ("Fraction de lessivage (%)", "Leaching fraction (%)"),
-        "حالة المعادلة": ("État de l’équation", "Equation status"),
-        "هذا تقييم مستقل لكل محصول. لا يحسب حجماً أو زمناً للقطاع ولا يدمج المحاصيل دون تخصيص المساحة والتدفق لكل محصول.": ("Cette évaluation est indépendante pour chaque culture. Elle ne calcule ni volume ni durée sectorielle et ne regroupe pas les cultures sans allocation de surface et de débit par culture.", "This assessment is independent for each crop. It calculates no sector volume or runtime and does not combine crops without crop-specific area and flow allocation."),
+        "حجم التطبيق الإجمالي (لتر)": ("Volume brut appliqué (L)", "Gross application volume (L)"),
+        "زمن التشغيل (ساعة)": ("Durée de fonctionnement (h)", "Runtime (h)"),
+        "إجمالي حجم القطاع (لتر)": ("Volume brut total du secteur (L)", "Total sector gross volume (L)"),
+        "زمن القطاع التقديري (ساعة)": ("Durée estimée du secteur (h)", "Estimated sector runtime (h)"),
+        "FAO 29، المراجعة 1، الجدول 4": ("FAO 29, Révision 1, Tableau 4", "FAO 29 Rev. 1, Table 4"),
+        "عتبة موثقة مدخلة للمحصول": ("Seuil documenté fourni pour la culture", "Documented crop-specific supplied threshold"),
+        "تُحسب أحجام المحاصيل منفصلة ثم تُجمع باستخدام تدفق القطاع. هذه نتائج خطة الملوحة النظرية وليست قياسات صرف ميدانية أو أحداثاً مضافة إلى تقويم الري التشغيلي.": ("Les volumes sont calculés séparément par culture puis additionnés avec le débit du secteur. Ces résultats théoriques ne sont ni des mesures de drainage au champ ni des événements ajoutés au calendrier opérationnel.", "Crop volumes are calculated separately and then summed using sector flow. These are theoretical salinity-plan results, not field drainage measurements or events added to the operational irrigation calendar."),
         "تقدير احتياج الغسل الملحي بالتنقيط": ("Estimation du besoin de lessivage au goutte-à-goutte", "Drip leaching requirement estimate"),
         "تقدير الغسل النظري: لم يُطلب": ("Estimation du lessivage théorique : non demandée", "Theoretical leaching estimate: not requested"),
         "تقدير الغسل النظري: غير مكتمل، المدخلات الناقصة: ": ("Estimation du lessivage théorique incomplète, données manquantes : ", "Theoretical leaching estimate incomplete, missing inputs: "),
