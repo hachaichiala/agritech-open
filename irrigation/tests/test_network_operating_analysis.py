@@ -251,3 +251,37 @@ def test_integrated_pump_assessment_fails_when_project_npsh_margin_is_not_met():
     assert check["minimum_margin_m"] == pytest.approx(10.0)
     assert check["status"] == "failed"
     assert "npsh_adequacy" in result["operating_point_assessment"]["failed_checks"]
+
+
+def test_integrated_operating_point_checks_upper_pressure_and_minimum_pipe_velocity():
+    result = analyze_branched_network_pump_operation(
+        network_parameters={
+            "nodes": [
+                {"id": "root"},
+                {"id": "sector", "demand_lph": 3600.0},
+            ],
+            "pipes": [{
+                "id": "main", "from_node": "root", "to_node": "sector",
+                "length_m": 0.0, "diameter_m": 0.05,
+            }],
+            "root_node_id": "root",
+            "sector_pressure_requirements": [
+                {"name": "Sector", "node_id": "sector", "minimum_pressure_bar": 1.0}
+            ],
+            "maximum_node_pressure_bar": 0.5,
+            "minimum_pipe_velocity_m_s": 1.0,
+        },
+        flow_rates_m3_s=[0.0005, 0.0015],
+        pump_data={"pump_curve": [(0.0005, 30.0), (0.0015, 10.0)]},
+        static_elevation_difference_m=1.0,
+        upstream_pipe_length_m=0.0,
+        upstream_pipe_diameter_m=0.05,
+    )
+
+    checks = result["operating_point_assessment"]["checks"]
+    assert checks["maximum_node_pressure"]["status"] == "failed"
+    assert checks["maximum_node_pressure"]["limit_bar"] == pytest.approx(0.5)
+    assert checks["minimum_pipe_velocity"]["status"] == "failed"
+    assert checks["minimum_pipe_velocity"]["limit_m_s"] == pytest.approx(1.0)
+    assert "maximum_node_pressure" in result["operating_point_assessment"]["failed_checks"]
+    assert "minimum_pipe_velocity" in result["operating_point_assessment"]["failed_checks"]
