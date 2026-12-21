@@ -276,6 +276,7 @@ def test_integrated_operating_point_checks_upper_pressure_and_minimum_pipe_veloc
         static_elevation_difference_m=1.0,
         upstream_pipe_length_m=0.0,
         upstream_pipe_diameter_m=0.05,
+        pump_efficiency_percent=50.0,
     )
 
     checks = result["operating_point_assessment"]["checks"]
