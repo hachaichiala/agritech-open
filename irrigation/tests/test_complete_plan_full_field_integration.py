@@ -417,3 +417,62 @@ def test_complete_plan_salinity_screening_distinguishes_missing_sensor_data():
     assert salinity_sector["execution_scope"] == "screening_estimate_only_not_irrigation_calendar"
     assert salinity_sector["daily_water_requirement_l"] > 0
     assert json.dumps(output["report"], allow_nan=False)
+
+def test_complete_plan_reports_measured_salt_load_and_paired_drainage_balance():
+    payload = load_example_payload("complete-plan")
+    payload["salt_load_parameters"] = {
+        "total_dissolved_solids_mg_l": 1200,
+        "irrigation_volume_m3": 18,
+        "irrigated_area_m2": 100,
+    }
+    payload["salt_balance_parameters"] = {
+        "irrigation_tds_mg_l": 1200,
+        "irrigation_volume_m3": 18,
+        "drainage_tds_mg_l": 2400,
+        "drainage_volume_m3": 6,
+        "irrigated_area_m2": 100,
+    }
+
+    output = run_workflow(payload, workflow="complete-plan", language="en")
+    result = output["result"]
+    load = result["salt_load_assessment"]
+    balance = result["salt_balance_assessment"]
+
+    assert load["status"] == "assessed"
+    assert load["salt_load"]["dissolved_solids_mass_kg"] == 21.6
+    assert balance["status"] == "assessed"
+    assert balance["salt_balance"]["irrigation_salt_input_kg"] == 21.6
+    assert balance["salt_balance"]["measured_drainage_salt_export_kg"] == 14.4
+    assert balance["salt_balance"]["net_dissolved_solids_balance_kg"] == 7.2
+    assert output["report"]["salt_load_assessment"] == load
+    assert output["report"]["salt_balance_assessment"] == balance
+    assert "Field-measured salt mass balance" in output["report"]["markdown"]
+
+    dashboard = build_complete_plan_dashboard_data(
+        result, output["report"], language="en"
+    )
+    assert dashboard["salt_load_assessment"] == load
+    assert dashboard["salt_balance_assessment"] == balance
+
+
+def test_complete_plan_does_not_infer_tds_or_fake_balance_when_measurements_are_missing():
+    payload = load_example_payload("complete-plan")
+    payload["salt_load_parameters"] = {"irrigation_volume_m3": 18}
+    payload["salt_balance_parameters"] = {
+        "irrigation_tds_mg_l": 1200,
+        "irrigation_volume_m3": 18,
+        "drainage_tds_mg_l": 2400,
+    }
+
+    output = run_workflow(payload, workflow="complete-plan", language="en")
+    load = output["result"]["salt_load_assessment"]
+    balance = output["result"]["salt_balance_assessment"]
+
+    assert load["status"] == "not_assessed_missing_required_measurements"
+    assert load["missing_measurements"] == ["total_dissolved_solids_mg_l"]
+    assert balance["status"] == "not_assessed_missing_required_measurements"
+    assert balance["missing_measurements"] == ["drainage_volume_m3"]
+    assert output["report"]["salt_load_assessment"] == load
+    assert output["report"]["salt_balance_assessment"] == balance
+    assert "not assessed" in output["report"]["markdown"].lower()
+
