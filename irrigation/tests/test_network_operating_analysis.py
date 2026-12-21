@@ -211,3 +211,40 @@ def test_includes_manufacturer_operating_flow_limit_in_integrated_assessment():
     assert check["status"] == "failed"
     assert check["within_manufacturer_limits"] is False
     assert "manufacturer_operating_flow" in result["operating_point_assessment"]["failed_checks"]
+
+
+
+def test_integrated_pump_assessment_fails_when_project_npsh_margin_is_not_met():
+    result = analyze_branched_network_pump_operation(
+        network_parameters={
+            "nodes": [{"id": "root", "demand_lph": 3600.0}],
+            "pipes": [],
+            "root_node_id": "root",
+            "sector_pressure_requirements": [
+                {"name": "Root sector", "node_id": "root", "minimum_pressure_bar": 1.0}
+            ],
+        },
+        flow_rates_m3_s=[0.0005, 0.0015],
+        pump_data={
+            "pump_curve": [(0.0005, 30.0), (0.0015, 10.0)],
+            "npsh_curve": [(0.0005, 3.0), (0.0015, 5.0)],
+        },
+        static_elevation_difference_m=1.0,
+        upstream_pipe_length_m=0.0,
+        upstream_pipe_diameter_m=0.05,
+        pump_efficiency_percent=50.0,
+        suction_parameters={
+            "atmospheric_pressure_bar": 1.01325,
+            "vapor_pressure_bar": 0.02339,
+            "static_suction_head_m": 1.0,
+            "suction_losses_m": 0.2,
+            "minimum_npsh_margin_m": 2.0,
+        },
+    )
+
+    check = result["operating_point_assessment"]["checks"]["npsh_adequacy"]
+    assert result["npsh_analysis"]["meets_npsh_requirement"] is True
+    assert result["npsh_analysis"]["meets_npsh_margin_requirement"] is False
+    assert check["minimum_margin_m"] == pytest.approx(2.0)
+    assert check["status"] == "failed"
+    assert "npsh_adequacy" in result["operating_point_assessment"]["failed_checks"]
