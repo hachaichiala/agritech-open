@@ -145,12 +145,15 @@ def test_out_of_range_manufacturer_npsh_curve_keeps_network_analysis_available()
             "vapor_pressure_bar": 0.02339,
             "static_suction_head_m": 1.0,
             "suction_losses_m": 0.2,
+            "minimum_npsh_margin_m": 1.5,
         },
     )
 
     assert result["pump_analysis"]["operating_point"]["flow_m3_s"] > 0.0008
     assert result["npsh_analysis"]["available_npsh_m"] > 0
     assert result["npsh_analysis"]["required_npsh_m"] is None
+    assert result["npsh_analysis"]["minimum_npsh_margin_m"] == pytest.approx(1.5)
+    assert result["npsh_analysis"]["meets_npsh_margin_requirement"] is None
     assessment = result["operating_point_assessment"]
     assert assessment["checks"]["npsh_adequacy"]["status"] == "insufficient_data"
     assert "npsh_adequacy" in assessment["insufficient_data_checks"]
