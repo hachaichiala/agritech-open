@@ -1532,6 +1532,21 @@ def compare_soil_water_and_salinity_plans(
             "not_comparable_count": sum(
                 item["status"] == "not_comparable_zero_soil_water_average" for item in comparisons
             ),
+            "withheld_sensor_verification_count": sum(
+                item["operational_status"] == "withheld_sensor_verification" for item in comparisons
+            ),
+            "withheld_drainage_review_count": sum(
+                item["operational_status"] == "withheld_drainage_review" for item in comparisons
+            ),
+            "monitoring_required_count": sum(
+                item["operational_status"] == "monitoring_required" for item in comparisons
+            ),
+            "sensor_data_not_supplied_count": sum(
+                item["operational_status"] == "sensor_data_not_supplied" for item in comparisons
+            ),
+            "screening_only_count": sum(
+                item["operational_status"] == "screening_only_not_execution_authorization" for item in comparisons
+            ),
         },
         "interpretation": [
             "Soil-water average daily volume equals gross refill volume divided by its estimated interval.",
