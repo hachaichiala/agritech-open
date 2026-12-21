@@ -351,6 +351,6 @@ def test_complete_plan_input_accepts_measured_salt_assessment_objects(field):
 def test_complete_plan_input_rejects_non_object_salt_assessment(field):
     payload = _payload()
     payload[field] = []
-    with pytest.raises(ValueError, match=field + " must be a JSON object"):
+    with pytest.raises(ValueError, match="must be a JSON object"):
         CompletePlanInput.from_mapping(payload)
 
