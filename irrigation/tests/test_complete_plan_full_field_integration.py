@@ -359,3 +359,41 @@ def test_complete_plan_raw_threshold_conflict_within_available_water_blocks_cale
     assert row["RAW threshold disagreement"] is True
     assert row["Spatial review required"] is True
     assert row["Irrigation plan status"] == "requires_sensor_verification"
+
+
+def test_complete_plan_salinity_screening_inherits_sensor_verification_gate():
+    payload = load_example_payload("complete-plan")
+    payload["soil_moisture_sensor_plans_by_sector"] = {
+        "trees": {
+            "sensor_readings": [
+                {"measured_vwc": 0.21, "layer_thickness_m": 0.20},
+                {"measured_vwc": 0.24, "layer_thickness_m": 0.20},
+            ],
+            "field_capacity_vwc": 0.30,
+            "wilting_point_vwc": 0.15,
+            "root_depth_m": 0.40,
+            "depletion_fraction": 0.50,
+            "irrigated_area_m2": 100.0,
+            "application_efficiency_percent": 85.0,
+            "sector_flow_lph": 400.0,
+        }
+    }
+
+    output = run_workflow(payload, workflow="complete-plan", language="en")
+    result = output["result"]
+    sensor_plan = result["soil_moisture_sensor_plans_by_sector"]["trees"]
+    salinity_plan = result["salinity_plan"]
+    salinity_sector = salinity_plan["schedule"]["sectors"][0]
+    gate = salinity_plan["sensor_gate_assessment"]
+
+    assert sensor_plan["decision"]["status"] == "verify_sensor"
+    assert result["irrigation_calendar"]["sensor_based_sector_decisions"]["trees"] == "verify_sensor"
+    assert salinity_sector["sensor_decision"] == "verify_sensor"
+    assert salinity_sector["sensor_gate_status"] == "withheld_sensor_verification"
+    assert salinity_sector["execution_scope"] == "screening_estimate_only_not_irrigation_calendar"
+    assert gate["status"] == "sensor_review_required"
+    assert gate["sector_counts"]["withheld_sensor_verification"] == 1
+    assert result["decision_summary"]["salinity_irrigation_assessment"]["sensor_gate_assessment"] == gate
+    assert any("must be resolved before field irrigation" in warning for warning in result["decision_summary"]["warnings"])
+    assert salinity_sector["daily_water_requirement_l"] > 0
+    assert json.dumps(output["report"], allow_nan=False)
