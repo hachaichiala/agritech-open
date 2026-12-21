@@ -445,3 +445,31 @@ def test_complete_plan_report_lists_each_sensor_calibration_separately():
     report = build_complete_plan_report(plan, language="en")
     assert "Sensor near_emitter" in report["markdown"]
     assert "Sensor between_trees" in report["markdown"]
+
+
+@pytest.mark.parametrize("language,expected", [
+    ("ar", "تفاوت الرطوبة بين المواقع"),
+    ("fr", "Variation spatiale"),
+    ("en", "Spatial variation"),
+])
+def test_complete_plan_report_displays_spatial_sensor_variation(language, expected):
+    plan = _plan()
+    plan["soil_moisture_sensor_plans_by_sector"] = {
+        "orchard": {
+            "sensor_aggregation": {
+                "measured_root_zone_average_vwc": 0.22,
+                "sensor_layers": [{"measured_vwc": 0.22}],
+                "spatial_sensor_assessment": {
+                    "spatial_review_required": False,
+                    "sensor_vwc_spread": 0.08,
+                    "available_water_fraction_spread": 0.5333,
+                },
+            },
+            "decision": {"status": "monitor"},
+            "irrigation_plan": {"status": "not_due"},
+        }
+    }
+    report = build_complete_plan_report(plan, language=language)
+    assert expected in report["markdown"]
+    assert "0.0800" in report["markdown"]
+    assert expected in report["html"]
