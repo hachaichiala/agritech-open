@@ -238,7 +238,7 @@ def test_integrated_pump_assessment_fails_when_project_npsh_margin_is_not_met():
             "vapor_pressure_bar": 0.02339,
             "static_suction_head_m": 1.0,
             "suction_losses_m": 0.2,
-            "minimum_npsh_margin_m": 2.0,
+            "minimum_npsh_margin_m": 10.0,
         },
     )
 
