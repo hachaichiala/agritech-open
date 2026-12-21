@@ -42,6 +42,7 @@ _OPTIONAL = {
     "water_meter_accuracy_parameters",
     "salt_load_parameters",
     "salt_balance_parameters",
+    "leaching_parameters",
 }
 
 
@@ -165,6 +166,7 @@ class CompletePlanInput:
             "emitter_flow_measurements_by_sector",
             "salt_load_parameters",
             "salt_balance_parameters",
+            "leaching_parameters",
         ):
             if key in payload and not isinstance(payload[key], dict):
                 raise ValueError(f"complete-plan field '{key}' must be a JSON object.")
