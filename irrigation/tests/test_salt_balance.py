@@ -64,3 +64,8 @@ def test_non_finite_salt_balance_is_rejected():
 def test_non_finite_area_normalization_is_rejected():
     with pytest.raises(ValueError, match="Area-based"):
         calculate_irrigation_salt_balance(1e308, 1, 0, 0, irrigated_area_m2=1e-308)
+
+
+def test_oversized_integer_measurement_is_rejected_as_value_error():
+    with pytest.raises(ValueError, match="finite number"):
+        calculate_irrigation_salt_balance(10**10000, 1, 0, 0)
