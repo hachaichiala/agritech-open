@@ -865,6 +865,15 @@ def build_complete_plan_report(plan_result, language="ar"):
         for source in sorted(translations, key=len, reverse=True):
             markdown = markdown.replace(source, translations[source])
     extra_translations = {
+        "تقدير احتياج الغسل الملحي بالتنقيط": ("Estimation du besoin de lessivage au goutte-à-goutte", "Drip leaching requirement estimate"),
+        "تقدير الغسل النظري: لم يُطلب": ("Estimation du lessivage théorique : non demandée", "Theoretical leaching estimate: not requested"),
+        "تقدير الغسل النظري: غير مكتمل، المدخلات الناقصة: ": ("Estimation du lessivage théorique incomplète, données manquantes : ", "Theoretical leaching estimate incomplete, missing inputs: "),
+        "كسر الغسل النظري (%)": ("Fraction théorique de lessivage (%)", "Theoretical leaching fraction (%)"),
+        "عمق الري الصافي مع الغسل (مم)": ("Profondeur nette avec lessivage (mm)", "Net depth including leaching (mm)"),
+        "عمق الغسل الصافي الإضافي (مم)": ("Profondeur nette supplémentaire de lessivage (mm)", "Additional net leaching depth (mm)"),
+        "حجم التطبيق الإجمالي التقديري (لتر)": ("Volume brut d’application estimé (L)", "Estimated gross application volume (L)"),
+        "زمن التشغيل التقديري (ساعة)": ("Durée de fonctionnement estimée (h)", "Estimated runtime (h)"),
+        "هذا تقدير نظري مستقل، ولا يضاف تلقائياً إلى تقويم الري أو موازنة الصرف المقاس.": ("Cette estimation théorique est indépendante et n’est pas ajoutée automatiquement au calendrier d’irrigation ni au bilan du drainage mesuré.", "This theoretical estimate is separate and is not automatically added to the irrigation calendar or measured drainage balance."),
         "متابعة فرق ضغط المرشح": ("Suivi de la perte de charge du filtre", "Filter differential-pressure monitoring"),
         "آخر فرق ضغط (bar)": ("Dernière perte de charge (bar)", "Latest differential pressure (bar)"),
         "عتبة التنظيف (bar)": ("Seuil de nettoyage (bar)", "Cleaning threshold (bar)"),
