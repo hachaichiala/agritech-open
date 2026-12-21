@@ -533,14 +533,26 @@ def assess_spatial_root_zone_sensor_distribution(
         else "within_available_water"
     )
     conditions = {item["condition"] for item in assessed}
+    available_water_fractions = [
+        item["fraction_of_available_water_remaining"] for item in assessed
+    ]
+    sensor_vwc_values = [item["measured_vwc"] for item in assessed]
+    minimum_available_water = min(available_water_fractions)
+    maximum_available_water = max(available_water_fractions)
     return {
         "method": "volume_weighted_spatial_sensor_condition_assessment",
         "effective_root_zone_volume_m3": average["effective_root_zone_volume_m3"],
         "represented_volume_m3": average["represented_volume_m3"],
         "measured_root_zone_average_vwc": mean,
         "average_condition": mean_condition,
-        "minimum_sensor_vwc": min(x["measured_vwc"] for x in assessed),
-        "maximum_sensor_vwc": max(x["measured_vwc"] for x in assessed),
+        "minimum_sensor_vwc": min(sensor_vwc_values),
+        "maximum_sensor_vwc": max(sensor_vwc_values),
+        "sensor_vwc_spread": max(sensor_vwc_values) - min(sensor_vwc_values),
+        "minimum_fraction_of_available_water_remaining": minimum_available_water,
+        "maximum_fraction_of_available_water_remaining": maximum_available_water,
+        "available_water_fraction_spread": (
+            maximum_available_water - minimum_available_water
+        ),
         "sensor_control_volumes": assessed,
         "has_local_wet_zone": has_wet,
         "has_local_dry_zone": has_dry,
@@ -552,6 +564,7 @@ def assess_spatial_root_zone_sensor_distribution(
             "Control volumes must be independently defined, non-overlapping, and representative of the effective root-zone volume.",
             "A localized wetted-zone average is not interchangeable with a field-area average for ET-based irrigation scheduling.",
             "Available-water fractions are local comparisons against FC and WP and do not account for crop-specific root uptake weighting.",
+            "VWC and available-water-fraction spreads describe observed sensor variation; no universal irrigation gate threshold is assumed.",
         ],
     }
 
