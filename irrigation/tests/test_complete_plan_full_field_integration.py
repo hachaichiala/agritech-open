@@ -474,5 +474,5 @@ def test_complete_plan_does_not_infer_tds_or_fake_balance_when_measurements_are_
     assert balance["missing_measurements"] == ["drainage_volume_m3"]
     assert output["report"]["salt_load_assessment"] == load
     assert output["report"]["salt_balance_assessment"] == balance
-    assert "not assessed" in output["report"]["markdown"].lower()
+    assert "Salt balance not assessed" in output["report"]["markdown"]
 
