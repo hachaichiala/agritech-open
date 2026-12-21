@@ -403,7 +403,6 @@ def build_complete_plan_dashboard_data(result, report, language="ar"):
         "salt_balance_assessment": report.get("salt_balance_assessment"),
         "leaching_requirement_assessment": report.get("leaching_requirement_assessment"),
         "crop_specific_leaching_by_sector": report.get("crop_specific_leaching_by_sector"),
-        "crop_specific_leaching_by_sector": report.get("crop_specific_leaching_by_sector"),
         "network_pump": report.get("network_pump_assessment"),
         "measured_pump_performance": report.get("measured_pump_performance"),
         "filter_pressure_trend": report.get("filter_pressure_trend"),
