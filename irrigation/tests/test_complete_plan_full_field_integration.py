@@ -443,7 +443,7 @@ def test_complete_plan_reports_measured_salt_load_and_paired_drainage_balance():
     assert balance["status"] == "assessed"
     assert balance["salt_balance"]["irrigation_salt_input_kg"] == 21.6
     assert balance["salt_balance"]["measured_drainage_salt_export_kg"] == 14.4
-    assert balance["salt_balance"]["net_dissolved_solids_balance_kg"] == 7.2
+    assert balance["salt_balance"]["net_dissolved_solids_balance_kg"] == pytest.approx(7.2)
     assert output["report"]["salt_load_assessment"] == load
     assert output["report"]["salt_balance_assessment"] == balance
     assert "Field-measured salt mass balance" in output["report"]["markdown"]
