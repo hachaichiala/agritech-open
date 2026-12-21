@@ -247,6 +247,7 @@ def analyze_branched_network_pump_operation(
         allowed_suction_fields = {
             "atmospheric_pressure_bar", "vapor_pressure_bar",
             "static_suction_head_m", "suction_losses_m", "required_npsh_m",
+            "minimum_npsh_margin_m",
         }
         unknown_suction_fields = set(suction_parameters) - allowed_suction_fields
         if unknown_suction_fields:
@@ -360,11 +361,14 @@ def analyze_branched_network_pump_operation(
                 "not_assessed" if npsh_analysis is None
                 else "insufficient_data" if npsh_curve_status == "insufficient_data"
                 else "not_assessed" if npsh_analysis["meets_npsh_requirement"] is None
+                else "failed" if npsh_analysis.get("meets_npsh_margin_requirement") is False
                 else "passed" if npsh_analysis["meets_npsh_requirement"] else "failed"
             ),
             "available_npsh_m": npsh_analysis["available_npsh_m"] if npsh_analysis else None,
             "required_npsh_m": npsh_analysis["required_npsh_m"] if npsh_analysis else None,
             "margin_m": npsh_analysis["npsh_margin_m"] if npsh_analysis else None,
+            "minimum_margin_m": npsh_analysis.get("minimum_npsh_margin_m") if npsh_analysis else None,
+            "meets_minimum_margin": npsh_analysis.get("meets_npsh_margin_requirement") if npsh_analysis else None,
             "manufacturer_curve_status": npsh_curve_status,
             "reason": npsh_curve_reason,
         },
