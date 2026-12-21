@@ -97,6 +97,11 @@ def analyze_branched_pipe_network(
 
     if root_node_id not in node_map:
         raise ValueError("Root node id does not exist.")
+    if node_map[root_node_id]["demand_lph"] != 0:
+        raise ValueError(
+            "Root node is the network supply boundary and must have zero local demand. "
+            "Assign all irrigation demand to downstream nodes."
+        )
 
     pipe_map = {}
     children = {node_id: [] for node_id in node_map}
