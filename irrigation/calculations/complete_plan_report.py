@@ -173,6 +173,8 @@ def build_complete_plan_report(plan_result, language="ar"):
         plan_result.get("water_quality_assessment")
         or decision.get("water_quality_assessment")
     )
+    salt_load = _mapping(plan_result.get("salt_load_assessment"))
+    salt_balance = _mapping(plan_result.get("salt_balance_assessment"))
     network = _mapping(decision.get("network_pump_assessment"))
     network_analysis = _mapping(plan_result.get("network_pump_analysis"))
     pump_analysis = _mapping(network_analysis.get("pump_analysis"))
@@ -233,6 +235,8 @@ def build_complete_plan_report(plan_result, language="ar"):
             dict(reconciliation_summary) if reconciliation_summary else None
         ),
         "water_quality_assessment": dict(water_quality) if water_quality else None,
+        "salt_load_assessment": dict(salt_load) if salt_load else None,
+        "salt_balance_assessment": dict(salt_balance) if salt_balance else None,
         "network_pump_assessment": dict(network) if network else None,
         "network_pump_analysis": dict(network_analysis) if network_analysis else None,
         "pump_operating_point": dict(pump_operating_point) if pump_operating_point else None,
@@ -334,6 +338,27 @@ def build_complete_plan_report(plan_result, language="ar"):
     else:
         lines.append("- تخطيط الغسيل المرتبط بالملوحة: لم يُطلب")
 
+    lines.extend(["", "## موازنة كتلة الأملاح من القياسات الميدانية"])
+    if report["salt_load_assessment"] is None:
+        lines.append("- كتلة الأملاح الداخلة مع الري: لم تُطلب")
+    elif salt_load.get("status") != "assessed":
+        lines.append("- كتلة الأملاح الداخلة: غير مقيمة، القياسات الناقصة: " + ", ".join(salt_load.get("missing_measurements", [])))
+    else:
+        load_values = _mapping(salt_load.get("salt_load"))
+        lines.append(f"- كتلة المواد الذائبة الداخلة مع الري (كغ): {_number(load_values.get('dissolved_solids_mass_kg'))}")
+    if report["salt_balance_assessment"] is None:
+        lines.append("- موازنة الأملاح بين الري والصرف: لم تُطلب")
+    elif salt_balance.get("status") != "assessed":
+        lines.append("- موازنة الأملاح: غير مقيمة، القياسات الناقصة: " + ", ".join(salt_balance.get("missing_measurements", [])))
+    else:
+        balance_values = _mapping(salt_balance.get("salt_balance"))
+        lines.extend([
+            f"- كتلة الأملاح الداخلة (كغ): {_number(balance_values.get('irrigation_salt_input_kg'))}",
+            f"- كتلة الأملاح الخارجة مع الصرف المقاس (كغ): {_number(balance_values.get('measured_drainage_salt_export_kg'))}",
+            f"- صافي موازنة المواد الذائبة (كغ): {_number(balance_values.get('net_dissolved_solids_balance_kg'))}",
+            f"- حالة الموازنة: {balance_values.get('status', 'غير متاح')}",
+        ])
+    lines.append("- لا يُستنتج TDS من ECw، ولا تُحسب موازنة الصرف دون قياس TDS وحجم مياه الصرف للفترة والحدود الحقلية نفسها.")
     lines.extend(["", "## تفاصيل الاحتياج حسب القطاع"])
     if soil_sector_summaries:
         lines.append("| القطاع | حجم الإضافة الإجمالي (لتر) | زمن التشغيل (ساعة) | فاصل الري (يوم) |")
@@ -953,6 +978,15 @@ def build_complete_plan_report(plan_result, language="ar"):
         "قياسات فعلية": ("Mesures de terrain", "Field measurements"),
         "لم تُدخل قياسات حقلية": ("Aucune mesure de terrain saisie", "No field measurements supplied"),
         "تفاصيل جودة المياه": ("Détails de la qualité de l’eau", "Water-quality details"),
+        "موازنة كتلة الأملاح من القياسات الميدانية": ("Bilan de masse des sels à partir des mesures de terrain", "Field-measured salt mass balance"),
+        "كتلة الأملاح الداخلة مع الري: لم تُطلب": ("Charge saline apportée par l’irrigation : non demandée", "Irrigation salt load: not requested"),
+        "موازنة الأملاح بين الري والصرف: لم تُطلب": ("Bilan des sels entre irrigation et drainage : non demandé", "Irrigation and drainage salt balance: not requested"),
+        "كتلة المواد الذائبة الداخلة مع الري (كغ):": ("Masse de matières dissoutes apportée par l’irrigation (kg) :", "Dissolved-solids mass applied with irrigation (kg):"),
+        "كتلة الأملاح الداخلة (كغ):": ("Masse de sels entrante (kg) :", "Incoming salt mass (kg):"),
+        "كتلة الأملاح الخارجة مع الصرف المقاس (كغ):": ("Masse de sels exportée par le drainage mesuré (kg) :", "Salt mass exported in measured drainage (kg):"),
+        "صافي موازنة المواد الذائبة (كغ):": ("Bilan net des matières dissoutes (kg) :", "Net dissolved-solids balance (kg):"),
+        "حالة الموازنة:": ("État du bilan :", "Balance status:"),
+        "لا يُستنتج TDS من ECw، ولا تُحسب موازنة الصرف دون قياس TDS وحجم مياه الصرف للفترة والحدود الحقلية نفسها.": ("Le TDS n’est pas déduit de l’ECw. Aucun bilan de drainage n’est calculé sans mesures du TDS et du volume drainé sur la même période et les mêmes limites de parcelle.", "TDS is not inferred from ECw. No drainage balance is calculated without measured drainage TDS and volume for the same accounting period and field boundary."),
         "القيمة المدخلة:": ("Valeur saisie :", "Input value:"),
         "الصوديوم": ("Sodium", "Sodium"),
         "الكلوريد": ("Chlorure", "Chloride"),
