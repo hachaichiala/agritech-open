@@ -715,3 +715,41 @@ def test_complete_plan_validates_network_pump_operating_flow_against_selected_se
         assert output["result"]["decision_summary"]["network_pump_assessment"]["status"] == "failed"
     else:
         assert check["flow_difference_percent"] <= check["tolerance_percent"]
+
+
+
+def test_complete_plan_requires_network_pump_sector_selection_for_multiple_sectors():
+    payload = load_example_payload("complete-plan")
+    second_sector = dict(payload["sectors"][0])
+    second_sector["name"] = "second_trees"
+    payload["sectors"].append(second_sector)
+    payload["soil_water_by_sector"]["second_trees"] = dict(
+        payload["soil_water_by_sector"]["trees"]
+    )
+    payload["network_pump_parameters"] = {"network_parameters": {}}
+
+    with pytest.raises(ValueError, match="sector_name is required"):
+        run_workflow(payload, workflow="complete-plan", language="en")
+
+
+def test_complete_plan_rejects_network_pump_sector_not_in_hydraulic_design():
+    payload = load_example_payload("complete-plan")
+    payload["network_pump_parameters"] = {
+        "sector_name": "unknown_sector",
+        "network_parameters": {},
+    }
+
+    with pytest.raises(ValueError, match="does not match a designed sector"):
+        run_workflow(payload, workflow="complete-plan", language="en")
+
+
+def test_complete_plan_rejects_conflicting_nested_and_shared_pump_data():
+    payload = load_example_payload("complete-plan")
+    payload["network_pump_parameters"] = {
+        "sector_name": "trees",
+        "pump_data": {"pump_curve": [[0.0001, 99.0], [0.0005, 50.0]]},
+        "network_parameters": {},
+    }
+
+    with pytest.raises(ValueError, match="network_pump_parameters.pump_data must match"):
+        run_workflow(payload, workflow="complete-plan", language="en")
