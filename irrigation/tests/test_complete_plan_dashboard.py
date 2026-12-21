@@ -226,7 +226,7 @@ def test_complete_plan_dashboard_builds_field_validation_summary_with_evidence_b
 
     rows = arabic["field_validation_summary"]
     by_name = {row["assessment"]: row for row in rows}
-    assert len(rows) == 21
+    assert len(rows) == 22
     assert by_name["أداء المضخة من القياسات الحقلية"]["data_status"] == "متوفر"
     assert by_name["أداء المضخة من القياسات الحقلية"]["evidence_basis"] == "قياسات ميدانية"
     assert by_name["متابعة ضغط المرشح"]["data_status"] == "لم تُدخل بيانات"
@@ -239,6 +239,7 @@ def test_complete_plan_dashboard_builds_field_validation_summary_with_evidence_b
     assert french["field_validation_summary"][0]["data_status"] == "Disponible"
     assert english["field_validation_summary"][0]["assessment"] == "Pump performance from field measurements"
     assert any(row["assessment"] == "Measured irrigation salt load" for row in english["field_validation_summary"])
+    assert any(row["assessment"] == "Theoretical drip leaching requirement" and row["evidence_basis"] == "Calculated from supplied inputs" for row in english["field_validation_summary"])
 
 
 def test_complete_plan_validation_summary_distinguishes_field_and_hydraulic_emitter_evidence():
