@@ -568,3 +568,89 @@ def test_complete_plan_rejects_leaching_ec_mismatch_with_salinity_plan():
     }
     with pytest.raises(ValueError, match="must match salinity_parameters"):
         run_workflow(payload, workflow="complete-plan", language="en")
+
+
+def test_complete_plan_integrates_crop_specific_leaching_without_sector_volume_or_calendar_changes():
+    payload = load_example_payload("complete-plan")
+    baseline = run_workflow(payload, workflow="complete-plan", language="en")
+    payload["crop_salinity_parameters"] = {
+        "ecw_ds_m": 1.2,
+        "crops": [
+            {"name": "orange"},
+            {"name": "date_palm"},
+            {"name": "mango", "target_ece_ds_m": 2.0},
+        ],
+        "target_yield_percent": 90,
+    }
+
+    for language, heading in (
+        ("en", "Theoretical crop-specific leaching assessment"),
+        ("fr", "Évaluation théorique du lessivage par culture"),
+        ("ar", "التقييم النظري للغسل حسب المحصول"),
+    ):
+        output = run_workflow(payload, workflow="complete-plan", language=language)
+        assessment = output["result"]["crop_salinity_assessment"]
+        assert assessment["status"] == "assessed"
+        assert assessment["execution_scope"] == "crop_specific_screening_only"
+        assert assessment["volume_and_runtime_calculated"] is False
+        crops = assessment["crops"]
+        assert [crop["name"] for crop in crops] == ["orange", "date_palm", "mango"]
+        assert crops[0]["target_root_zone_ece_ds_m"] == pytest.approx(2.3)
+        assert crops[0]["profile_source"] == "FAO_29_Rev1_Table_4"
+        assert crops[1]["target_root_zone_ece_ds_m"] == pytest.approx(6.8)
+        assert crops[2]["profile_source"] == "user_supplied_crop_specific_target"
+        assert crops[2]["target_root_zone_ece_ds_m"] == pytest.approx(2.0)
+        assert "application" not in assessment
+        assert output["result"]["irrigation_calendar"] == baseline["result"]["irrigation_calendar"]
+        assert output["report"]["crop_salinity_assessment"] == assessment
+        assert heading in output["report"]["markdown"]
+        assert "Source du seuil ECe" in output["report"]["markdown"] or language != "fr"
+        dashboard = build_complete_plan_dashboard_data(
+            output["result"], output["report"], language=language
+        )
+        assert dashboard["crop_salinity_assessment"] == assessment
+
+
+def test_complete_plan_crop_salinity_reports_missing_inputs_without_fabricating_results():
+    payload = load_example_payload("complete-plan")
+    payload["crop_salinity_parameters"] = {"crops": [{"name": "orange"}]}
+    output = run_workflow(payload, workflow="complete-plan", language="en")
+    assessment = output["result"]["crop_salinity_assessment"]
+    assert assessment["status"] == "not_assessed_missing_required_inputs"
+    assert assessment["missing_inputs"] == ["ecw_ds_m"]
+    assert "crops" not in assessment
+    assert output["report"]["crop_salinity_assessment"] == assessment
+
+
+def test_complete_plan_crop_salinity_requires_ecw_to_match_shared_water_quality():
+    payload = load_example_payload("complete-plan")
+    payload["crop_salinity_parameters"] = {
+        "ecw_ds_m": 1.0,
+        "crops": [{"name": "orange"}],
+    }
+    with pytest.raises(ValueError, match="must match salinity_parameters"):
+        run_workflow(payload, workflow="complete-plan", language="en")
+
+
+def test_complete_plan_crop_salinity_does_not_guess_unknown_crop_tolerance():
+    payload = load_example_payload("complete-plan")
+    payload["crop_salinity_parameters"] = {
+        "ecw_ds_m": 1.2,
+        "crops": [{"name": "mango"}],
+    }
+    with pytest.raises(ValueError, match="No built-in FAO ECe profile"):
+        run_workflow(payload, workflow="complete-plan", language="en")
+
+
+def test_complete_plan_crop_salinity_flags_outside_equation_range_per_crop():
+    payload = load_example_payload("complete-plan")
+    payload["crop_salinity_parameters"] = {
+        "ecw_ds_m": 5.0,
+        "crops": [{"name": "strawberry"}, {"name": "date_palm"}],
+        "target_yield_percent": 100,
+    }
+    output = run_workflow(payload, workflow="complete-plan", language="en")
+    crops = output["result"]["crop_salinity_assessment"]["crops"]
+    assert crops[0]["required_leaching_fraction"] is None
+    assert crops[0]["screening_status"] == "outside_equation_range_requires_alternative_assessment"
+    assert crops[1]["screening_status"] == "within_equation_range"
