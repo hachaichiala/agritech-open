@@ -802,14 +802,15 @@ def _run_complete_plan(payload):
             "withheld_drainage_review": 0,
             "monitoring_required": 0,
             "no_sensor_block": 0,
+            "sensor_data_not_supplied": 0,
         }
         salinity_sector_rows = salinity_plan.get("schedule", {}).get("sectors", [])
         for salinity_sector in salinity_sector_rows:
             sector_name = salinity_sector.get("name")
-            sensor_decision = salinity_sensor_decisions.get(
-                sector_name, "irrigate"
-            )
-            if sensor_decision == "verify_sensor":
+            sensor_decision = salinity_sensor_decisions.get(sector_name)
+            if sensor_decision is None:
+                gate_status = "sensor_data_not_supplied"
+            elif sensor_decision == "verify_sensor":
                 gate_status = "withheld_sensor_verification"
             elif sensor_decision == "hold":
                 gate_status = "withheld_drainage_review"
@@ -818,7 +819,9 @@ def _run_complete_plan(payload):
             else:
                 gate_status = "no_sensor_block"
             salinity_gate_counts[gate_status] += 1
-            salinity_sector["sensor_decision"] = sensor_decision
+            salinity_sector["sensor_decision"] = (
+                sensor_decision if sensor_decision is not None else "not_supplied"
+            )
             salinity_sector["sensor_gate_status"] = gate_status
             salinity_sector["execution_scope"] = (
                 "screening_estimate_only_not_irrigation_calendar"
@@ -836,6 +839,8 @@ def _run_complete_plan(payload):
             "status": (
                 "sensor_review_required"
                 if salinity_gate_requires_review
+                else "sensor_data_not_supplied"
+                if salinity_gate_counts["sensor_data_not_supplied"] > 0
                 else "no_sensor_block_detected"
             ),
             "execution_scope": "screening_estimate_only_not_irrigation_calendar",
