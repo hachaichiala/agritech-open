@@ -355,7 +355,7 @@ def build_complete_plan_report(plan_result, language="ar"):
             f"- كسر الغسل النظري (%): {_number(leaching_values.get('required_leaching_percent'))}",
             f"- عمق الري الصافي مع الغسل (مم): {_number(leaching_values.get('net_depth_including_leaching_mm'))}",
             f"- عمق الغسل الصافي الإضافي (مم): {_number(leaching_values.get('additional_net_leaching_depth_mm'))}",
-            f"- حجم التطبيق الإجمالي التقديري (لتر): {_number(application_values.get('gross_volume_l'))}",
+            f"- حجم التطبيق الإجمالي التقديري (لتر): {_number(application_values.get('gross_application_volume_l'))}",
             f"- زمن التشغيل التقديري (ساعة): {_number(application_values.get('estimated_runtime_hours'))}",
             "- هذا تقدير نظري مستقل، ولا يضاف تلقائياً إلى تقويم الري أو موازنة الصرف المقاس.",
         ])
