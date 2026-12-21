@@ -51,3 +51,25 @@ The aggregation also exposes `raw_trigger_review_required`. When a local trigger
 The Complete Plan calendar receives the final sensor decision. A `verify_sensor` state takes precedence over a normal moisture hold when the calibration or sensor distribution needs review. Both states withhold the sector from the irrigation calendar, while `verify_sensor` preserves the reason for the review.
 
 The report and dashboard read the aggregate `spatial_review_required` and `raw_trigger_review_required` flags, rather than relying only on the nested spatial diagnostic. The dashboard also displays the calibration assessment status. This keeps the technical report, dashboard, and calendar aligned with the planning engine.
+
+
+## Salinity screening and operational sensor gates
+
+The Complete Plan calculates crop-water and salinity-adjusted daily demand as a
+separate screening estimate. This estimate does not replace the soil-water
+calendar and does not authorize irrigation or salt leaching.
+
+The salinity schedule carries the same sector sensor decision used by the
+operational calendar:
+
+- `verify_sensor` marks the salinity estimate as
+  `withheld_sensor_verification`.
+- `hold` marks the estimate as `withheld_drainage_review`.
+- `monitor` marks the estimate as `monitoring_required`.
+- `irrigate` marks the estimate as `no_sensor_block`, but the salinity
+  schedule remains a screening estimate rather than an operating calendar.
+
+The original calculated salinity volumes remain visible for comparison. They
+must not be treated as an instruction to irrigate while sensor verification,
+drainage review, or monitoring remains unresolved. The operational irrigation
+calendar remains the schedule governed by the soil-water and sensor decisions.
