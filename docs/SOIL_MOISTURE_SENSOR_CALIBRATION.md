@@ -73,3 +73,22 @@ The original calculated salinity volumes remain visible for comparison. They
 must not be treated as an instruction to irrigate while sensor verification,
 drainage review, or monitoring remains unresolved. The operational irrigation
 calendar remains the schedule governed by the soil-water and sensor decisions.
+
+## Soil-water and salinity reconciliation status
+
+The sector reconciliation compares the average daily soil-water refill estimate
+with the independent salinity-adjusted daily demand. The comparison does not
+add the two volumes and does not modify the operational calendar.
+
+Each comparison row also exposes an independent `operational_status`:
+
+- `withheld_sensor_verification`: sensor or calibration verification blocks field execution.
+- `withheld_drainage_review`: drainage review blocks field execution.
+- `monitoring_required`: continue field monitoring before execution.
+- `sensor_data_not_supplied`: no sensor decision was supplied, so the reconciliation cannot imply sensor clearance.
+- `screening_only_not_execution_authorization`: no blocking sensor state was found, but the salinity estimate still does not authorize execution.
+
+The reconciliation summary counts each status. The technical report presents
+these counts and states that the comparison is diagnostic only. A positive
+salinity volume remains a theoretical estimate when a sector is blocked or
+sensor data are absent.
