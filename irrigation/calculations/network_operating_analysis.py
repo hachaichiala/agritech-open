@@ -426,6 +426,22 @@ def analyze_branched_network_pump_operation(
             "limit_m_s": operating_criteria["minimum_pipe_velocity_m_s"],
             "actual_minimum_m_s": operating_network["minimum_pipe_velocity_m_s"],
         },
+        "pipe_pressure_ratings": {
+            "status": (
+                "not_assessed"
+                if operating_criteria.get("pipe_pressure_compliant") is None
+                else "passed" if operating_criteria["pipe_pressure_compliant"] else "failed"
+            ),
+            "assessed_pipe_count": len(
+                operating_criteria.get("pipe_pressure_assessments", [])
+            ),
+            "non_compliant_pipe_ids": [
+                item["pipe_id"]
+                for item in operating_criteria.get("pipe_pressure_assessments", [])
+                if item["compliant"] is False
+            ],
+            "pipe_assessments": operating_criteria.get("pipe_pressure_assessments", []),
+        },
         "sector_inlet_pressures": {
             "status": (
                 "not_assessed"
