@@ -446,5 +446,5 @@ def test_complete_plan_input_accepts_crop_specific_salinity_object():
 def test_complete_plan_input_rejects_non_object_crop_salinity_parameters():
     payload = _payload()
     payload["crop_salinity_parameters"] = []
-    with pytest.raises(ValueError, match="crop_salinity_parameters must be a JSON object"):
+    with pytest.raises(ValueError, match="crop_salinity_parameters.*must be a JSON object"):
         CompletePlanInput.from_mapping(payload)
