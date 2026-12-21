@@ -358,8 +358,8 @@ def _sensor_decisions_from_payload(payload, sensor_plans_by_sector=None):
             condition = plan["soil_condition"]["status"]
             status = plan["decision"]["status"]
             decisions[sector_name] = (
-                "hold" if condition == "above_field_capacity"
-                else "verify_sensor" if status == "verify_sensor"
+                "verify_sensor" if status == "verify_sensor"
+                else "hold" if condition == "above_field_capacity"
                 else "irrigate" if plan["irrigation_plan"]["status"] == "scheduled"
                 else "monitor"
             )
