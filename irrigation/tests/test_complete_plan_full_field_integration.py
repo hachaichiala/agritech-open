@@ -656,3 +656,62 @@ def test_complete_plan_crop_salinity_flags_outside_equation_range_per_crop():
     assert crops[0]["required_leaching_fraction"] is None
     assert crops[0]["screening_status"] == "outside_equation_range_requires_alternative_assessment"
     assert crops[1]["screening_status"] == "within_equation_range"
+
+
+
+@pytest.mark.parametrize(
+    ("operating_flow_factor", "expected_flow_check"),
+    [(1.0, "passed"), (1.25, "failed")],
+)
+def test_complete_plan_validates_network_pump_operating_flow_against_selected_sector(
+    operating_flow_factor, expected_flow_check
+):
+    payload = load_example_payload("complete-plan")
+    baseline = run_workflow(payload, workflow="complete-plan", language="en")
+    sector_flow = baseline["result"]["sector_design"]["sectors"][0]["analysis"][
+        "design_duty"
+    ]["sector_design_flow_m3_s"]
+    target_flow = sector_flow * operating_flow_factor
+
+    pump_curve = payload["pump_data"]["pump_curve"]
+    (flow_a, head_a), (flow_b, head_b) = pump_curve[0], pump_curve[1]
+    pump_head_at_target = head_a + (
+        (target_flow - flow_a) / (flow_b - flow_a)
+    ) * (head_b - head_a)
+    root_pressure_bar = pump_head_at_target * 0.0980665
+
+    payload["network_pump_parameters"] = {
+        "sector_name": "trees",
+        "network_parameters": {
+            "nodes": [{"id": "root", "demand_lph": sector_flow * 3600000.0}],
+            "pipes": [],
+            "root_node_id": "root",
+            "sector_pressure_requirements": [
+                {
+                    "name": "trees",
+                    "node_id": "root",
+                    "minimum_pressure_bar": root_pressure_bar,
+                }
+            ],
+        },
+        "flow_rates_m3_s": [target_flow * 0.9, target_flow * 1.1],
+        "static_elevation_difference_m": 0.0,
+        "upstream_pipe_length_m": 0.0,
+        "upstream_pipe_diameter_m": 0.04,
+    }
+
+    output = run_workflow(payload, workflow="complete-plan", language="en")
+    network = output["result"]["network_pump_analysis"]
+    check = network["operating_point_assessment"]["checks"][
+        "selected_sector_flow_match"
+    ]
+    assert check["status"] == expected_flow_check
+    assert network["operating_point_hydraulics"]["flow_m3_s"] == pytest.approx(
+        target_flow, rel=1e-6
+    )
+    assert check["sector_design_flow_m3_s"] == pytest.approx(sector_flow)
+    if expected_flow_check == "failed":
+        assert "selected_sector_flow_match" in network["operating_point_assessment"]["failed_checks"]
+        assert output["result"]["decision_summary"]["network_pump_assessment"]["status"] == "failed"
+    else:
+        assert check["flow_difference_percent"] <= check["tolerance_percent"]
