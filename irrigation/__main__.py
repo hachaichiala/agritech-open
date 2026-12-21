@@ -1053,6 +1053,55 @@ def _run_complete_plan(payload):
                     "drainage": parameters["drainage_measurement_context"],
                 }
 
+    leaching_requirement_assessment = None
+    if "leaching_parameters" in payload:
+        parameters = payload["leaching_parameters"]
+        if not isinstance(parameters, dict):
+            raise ValueError("leaching_parameters must be a JSON object.")
+        allowed = {
+            "irrigation_water_ec_ds_m",
+            "crop_max_soil_ec_ds_m",
+            "net_irrigation_depth_mm",
+            "irrigated_area_m2",
+            "application_efficiency_percent",
+            "sector_flow_lph",
+        }
+        unknown = set(parameters) - allowed
+        if unknown:
+            raise ValueError(
+                "Unknown leaching_parameters fields: "
+                + ", ".join(sorted(unknown))
+            )
+        missing = sorted(allowed - set(parameters))
+        if missing:
+            leaching_requirement_assessment = {
+                "status": "not_assessed_missing_required_inputs",
+                "missing_inputs": missing,
+                "execution_scope": "screening_only_not_irrigation_calendar",
+            }
+        else:
+            leaching_ecw = parameters["irrigation_water_ec_ds_m"]
+            if "salinity_parameters" in payload:
+                salinity_ecw = payload["salinity_parameters"]["irrigation_water_ec_ds_m"]
+                if not math.isclose(float(leaching_ecw), float(salinity_ecw), rel_tol=1e-9, abs_tol=1e-12):
+                    raise ValueError(
+                        "leaching_parameters.irrigation_water_ec_ds_m must match "
+                        "salinity_parameters.irrigation_water_ec_ds_m."
+                    )
+            if "water_quality_parameters" in payload:
+                quality_ecw = water_quality_assessment["ecw_ds_m_at_25_c"]
+                if not math.isclose(float(leaching_ecw), quality_ecw, rel_tol=1e-9, abs_tol=1e-12):
+                    raise ValueError(
+                        "leaching_parameters.irrigation_water_ec_ds_m must match "
+                        "water_quality_parameters.ecw_ds_m."
+                    )
+            leaching_requirement_assessment = {
+                "status": "assessed",
+                "execution_scope": "screening_only_not_irrigation_calendar",
+                "measured_drainage_required_for_field_balance": True,
+                **calculate_drip_leaching_requirement(**parameters),
+            }
+
     network_pump_analysis = None
     if "network_pump_parameters" in payload:
         network_pump_parameters = payload["network_pump_parameters"]
