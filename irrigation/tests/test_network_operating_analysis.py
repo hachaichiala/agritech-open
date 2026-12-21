@@ -245,6 +245,6 @@ def test_integrated_pump_assessment_fails_when_project_npsh_margin_is_not_met():
     check = result["operating_point_assessment"]["checks"]["npsh_adequacy"]
     assert result["npsh_analysis"]["meets_npsh_requirement"] is True
     assert result["npsh_analysis"]["meets_npsh_margin_requirement"] is False
-    assert check["minimum_margin_m"] == pytest.approx(2.0)
+    assert check["minimum_margin_m"] == pytest.approx(10.0)
     assert check["status"] == "failed"
     assert "npsh_adequacy" in result["operating_point_assessment"]["failed_checks"]
