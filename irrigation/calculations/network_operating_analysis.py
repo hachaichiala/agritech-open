@@ -71,6 +71,7 @@ def analyze_branched_network_pump_operation(
     upstream_hazen_williams_c=150.0,
     upstream_local_loss_coefficient=0.0,
     filtration_components=None,
+    upstream_series_components=None,
     pump_efficiency_percent=None,
     motor_efficiency_percent=None,
     reference_root_pressure_bar=100.0,
@@ -86,9 +87,11 @@ def analyze_branched_network_pump_operation(
     numerical reference used to calculate the pressure offset required by
     the sectors. It is not the pump discharge pressure.
 
-    Upstream pipe and filtration losses cover only the path from the pump
-    source reference level to the network root. Do not include network pipes
-    or filtration components a second time in these upstream inputs.
+    Upstream pipe and series-component losses cover only the path from the
+    pump source reference level to the network root. Series components include
+    filters, valves, and treatment equipment when manufacturer reference-loss
+    data are supplied. Do not include the same component loss in both the
+    series list and the upstream local-loss coefficient.
     """
     if not isinstance(network_parameters, dict):
         raise ValueError("Network parameters must be a dictionary.")
@@ -117,6 +120,19 @@ def analyze_branched_network_pump_operation(
         not isinstance(filtration_components, list) or not filtration_components
     ):
         raise ValueError("Filtration components must be a non-empty list when supplied.")
+    if filtration_components is not None and upstream_series_components is not None:
+        raise ValueError(
+            "Supply either filtration_components or upstream_series_components, not both."
+        )
+    series_components = (
+        upstream_series_components
+        if upstream_series_components is not None
+        else filtration_components
+    )
+    if series_components is not None and (
+        not isinstance(series_components, list) or not series_components
+    ):
+        raise ValueError("Upstream series components must be a non-empty list when supplied.")
 
     required_network_fields = {
         "nodes", "pipes", "root_node_id", "sector_pressure_requirements"
@@ -173,6 +189,8 @@ def analyze_branched_network_pump_operation(
             root_pressure_bar=reference_pressure,
             hazen_williams_c=network_parameters.get("hazen_williams_c", 150.0),
             minimum_node_pressure_bar=network_parameters.get("minimum_node_pressure_bar"),
+            maximum_node_pressure_bar=network_parameters.get("maximum_node_pressure_bar"),
+            minimum_pipe_velocity_m_s=network_parameters.get("minimum_pipe_velocity_m_s"),
             maximum_pipe_velocity_m_s=network_parameters.get("maximum_pipe_velocity_m_s"),
             sector_pressure_requirements=network_parameters["sector_pressure_requirements"],
         )
@@ -191,12 +209,14 @@ def analyze_branched_network_pump_operation(
             diameter_m=upstream_diameter,
             loss_coefficient=local_k,
         )
+        component_loss_result = None
         filtration = 0.0
-        if filtration_components is not None:
-            filtration = calculate_filtration_train_head_loss(
+        if series_components is not None:
+            component_loss_result = calculate_filtration_train_head_loss(
                 flow_lph=flow_lph,
-                components=filtration_components,
-            )["total_head_loss_m"]
+                components=series_components,
+            )
+            filtration = component_loss_result["total_head_loss_m"]
 
         root_pressure_head = required_root_pressure / BAR_PER_M_WATER
         total_head = elevation + root_pressure_head + friction + local + filtration
@@ -213,6 +233,8 @@ def analyze_branched_network_pump_operation(
             "upstream_friction_loss_m": friction,
             "upstream_local_loss_m": local,
             "filtration_loss_m": filtration,
+            "upstream_series_component_loss_m": filtration,
+            "upstream_series_component_assessment": component_loss_result,
             "static_elevation_difference_m": elevation,
             "total_system_head_m": total_head,
             "governing_sector": network_result["root_pressure_requirement"]["governing_sector"],
@@ -306,12 +328,14 @@ def analyze_branched_network_pump_operation(
         diameter_m=upstream_diameter,
         loss_coefficient=local_k,
     )
+    operating_component_loss_result = None
     operating_filtration = 0.0
-    if filtration_components is not None:
-        operating_filtration = calculate_filtration_train_head_loss(
+    if series_components is not None:
+        operating_component_loss_result = calculate_filtration_train_head_loss(
             flow_lph=operating_flow_lph,
-            components=filtration_components,
-        )["total_head_loss_m"]
+            components=series_components,
+        )
+        operating_filtration = operating_component_loss_result["total_head_loss_m"]
 
     pump_head = analysis["operating_point"]["pump_head_m"]
     available_root_pressure = (
@@ -512,6 +536,8 @@ def analyze_branched_network_pump_operation(
         "upstream_friction_loss_m": operating_friction,
         "upstream_local_loss_m": operating_local,
         "filtration_loss_m": operating_filtration,
+        "upstream_series_component_loss_m": operating_filtration,
+        "upstream_series_component_assessment": operating_component_loss_result,
         "static_elevation_difference_m": elevation,
         "recalculated_system_head_m": recalculated_system_head,
         "interpolated_system_head_m": interpolated_system_head,
