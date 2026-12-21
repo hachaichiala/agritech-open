@@ -1513,6 +1513,13 @@ def test_complete_plan_holds_irrigation_when_calibration_fit_is_unassessable():
     assert sector_plan["irrigation_plan"]["status"] == "requires_sensor_verification"
     assert sector_plan["irrigation_plan"]["gross_application_volume_l"] == 0
     assert "deferred_candidate" in sector_plan["irrigation_plan"]
+    calendar = result["irrigation_calendar"]
+    assert calendar["sensor_based_sector_decisions"]["trees"] == "verify_sensor"
+    assert all(
+        event["name"] != "trees"
+        for day in calendar["calendar"]
+        for event in day["sectors"]
+    )
 
 
 def test_complete_plan_requires_review_for_negative_calibration_r_squared():
@@ -1542,3 +1549,19 @@ def test_complete_plan_requires_review_for_negative_calibration_r_squared():
     assert sector_plan["decision"]["status"] == "verify_sensor"
     assert sector_plan["irrigation_plan"]["status"] == "requires_sensor_verification"
     assert sector_plan["irrigation_plan"]["gross_application_volume_l"] == 0
+
+
+
+def test_complete_plan_sensor_verification_precedes_above_field_capacity_hold():
+    plan = {
+        "soil_condition": {"status": "above_field_capacity"},
+        "decision": {"status": "verify_sensor"},
+        "irrigation_plan": {"status": "requires_sensor_verification"},
+    }
+
+    decisions = irrigation_cli._sensor_decisions_from_payload(
+        {"soil_moisture_sensor_plans_by_sector": {"trees": plan}},
+        sensor_plans_by_sector={"trees": plan},
+    )
+
+    assert decisions == {"trees": "verify_sensor"}
