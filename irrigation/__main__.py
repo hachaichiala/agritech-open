@@ -1234,6 +1234,7 @@ def _run_complete_plan(payload):
         "water_quality_assessment": water_quality_assessment,
         "salt_load_assessment": salt_load_assessment,
         "salt_balance_assessment": salt_balance_assessment,
+        "leaching_requirement_assessment": leaching_requirement_assessment,
         "drip_wetted_root_zone_assessment": drip_wetted_root_zone_assessment,
         "depth_resolved_wetted_root_zone_assessment": (
             depth_resolved_wetted_root_zone_assessment
