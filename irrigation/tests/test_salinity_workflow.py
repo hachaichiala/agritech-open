@@ -338,5 +338,12 @@ def test_soil_water_salinity_reconciliation_keeps_operational_sensor_gate(
     assert sector["operational_status"] == expected
     assert sector["sensor_decision"] == sensor_decision
     assert sector["sensor_gate_status"] == sensor_gate_status
+    summary_key = {
+        "withheld_sensor_verification": "withheld_sensor_verification_count",
+        "withheld_drainage_review": "withheld_drainage_review_count",
+        "monitoring_required": "monitoring_required_count",
+        "sensor_data_not_supplied": "sensor_data_not_supplied_count",
+    }[expected]
+    assert result["summary"][summary_key] == 1
     # Reconciliation remains a diagnostic comparison, never an execution order.
     assert sector["daily_volume_difference_l"] == pytest.approx(60.0)
