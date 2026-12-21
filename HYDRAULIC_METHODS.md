@@ -200,3 +200,10 @@ A local demand at the root node is permitted and contributes to total network de
 The steady-state tree-network model reports the minimum and maximum calculated node pressure and the minimum and maximum calculated pipe velocity. Optional project-specific limits are available through `minimum_node_pressure_bar`, `maximum_node_pressure_bar`, `minimum_pipe_velocity_m_s`, and `maximum_pipe_velocity_m_s`. The integrated pump operating-point analysis passes these limits through to the network recalculation at the interpolated operating flow.
 
 No universal upper pressure or velocity threshold, nor a universal minimum velocity, is imposed. Select limits from pipe pressure ratings, emitter and component requirements, water quality, flushing strategy, and project design criteria. A supplied limit is checked and reported as passed or failed. An omitted limit is reported as not assessed. Minimum pipe velocity is evaluated over all modeled pipes, including zero-flow branches, so include only pipes intended to carry flow during the assessed operating configuration.
+
+
+## Per-pipe working-pressure rating
+
+Each branched-network pipe optionally accepts `maximum_working_pressure_bar`, representing the maximum allowable working pressure supplied for the selected pipe product and applicable operating temperature. The model compares the greater of the calculated pressures at the pipe's upstream and downstream nodes with this rating. It reports the operating maximum, remaining pressure margin, and compliance per pipe. Any pipe exceeding its supplied rating fails the network hydraulic criteria and the integrated pump operating-point assessment.
+
+This is a steady-state pressure check. It does not calculate water hammer, surge, cyclic fatigue, temperature derating, or installation-specific allowable pressure. Apply the manufacturer's pressure-temperature rating and relevant local design requirements before entering the value. Assess surge separately where fast valve closure, pump trips, check-valve action, or long pipelines create transient risk. Do not treat nominal PN as a complete surge assessment.
