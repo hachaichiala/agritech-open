@@ -876,9 +876,21 @@ def build_complete_plan_report(plan_result, language="ar"):
             ("ضغط الجذر المطلوب (bar)", "required_root_pressure_bar"),
             ("فاقد الاحتكاك upstream (م)", "upstream_friction_loss_m"),
             ("الفاقد الموضعي upstream (م)", "upstream_local_loss_m"),
-            ("فاقد الترشيح (م)", "filtration_loss_m"),
+            ("فاقد المكونات المتسلسلة upstream (م)", "upstream_series_component_loss_m"),
         ]:
             lines.append(f"- {label}: {_shown(hydraulics.get(key))}")
+        component_assessment = _mapping(
+            hydraulics.get("upstream_series_component_assessment")
+        )
+        component_rows = component_assessment.get("components", [])
+        if isinstance(component_rows, list) and component_rows:
+            lines.append("### فاقد كل مرشح أو صمام أو مكون متسلسل")
+            for component in component_rows:
+                component = _mapping(component)
+                lines.append(
+                    f"- {component.get('name', 'component')}: "
+                    f"{_shown(component.get('estimated_head_loss_m'))} m"
+                )
 
     lines.extend(["", "## فحص NPSH"])
     if report["npsh_analysis"] is None:
@@ -979,6 +991,8 @@ def build_complete_plan_report(plan_result, language="ar"):
         "حجم التطبيق الإجمالي التقديري (لتر)": ("Volume brut d’application estimé (L)", "Estimated gross application volume (L)"),
         "زمن التشغيل التقديري (ساعة)": ("Durée de fonctionnement estimée (h)", "Estimated runtime (h)"),
         "هذا تقدير نظري مستقل، ولا يضاف تلقائياً إلى تقويم الري أو موازنة الصرف المقاس.": ("Cette estimation théorique est indépendante et n’est pas ajoutée automatiquement au calendrier d’irrigation ni au bilan du drainage mesuré.", "This theoretical estimate is separate and is not automatically added to the irrigation calendar or measured drainage balance."),
+        "فاقد المكونات المتسلسلة upstream (م)": ("Perte de charge des composants en série en amont (m)", "Upstream series-component head loss (m)"),
+        "فاقد كل مرشح أو صمام أو مكون متسلسل": ("Perte de charge de chaque filtre, vanne ou composant en série", "Head loss for each filter, valve, or series component"),
         "متابعة فرق ضغط المرشح": ("Suivi de la perte de charge du filtre", "Filter differential-pressure monitoring"),
         "آخر فرق ضغط (bar)": ("Dernière perte de charge (bar)", "Latest differential pressure (bar)"),
         "عتبة التنظيف (bar)": ("Seuil de nettoyage (bar)", "Cleaning threshold (bar)"),
