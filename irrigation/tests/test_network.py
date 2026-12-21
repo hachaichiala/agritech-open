@@ -358,3 +358,65 @@ def test_branched_network_reports_unassessed_pressure_and_velocity_bounds_when_o
     assert criteria["minimum_pipe_velocity_m_s"] is None
     assert criteria["maximum_pressure_compliant"] is None
     assert criteria["minimum_velocity_compliant"] is None
+
+
+def test_branched_network_checks_each_pipe_against_its_working_pressure_rating():
+    result = analyze_branched_pipe_network(
+        nodes=[{"id": "source"}, {"id": "outlet", "demand_lph": 3600.0}],
+        pipes=[{
+            "id": "undersized-class",
+            "from_node": "source",
+            "to_node": "outlet",
+            "length_m": 0.0,
+            "diameter_m": 0.05,
+            "maximum_working_pressure_bar": 2.5,
+        }],
+        root_node_id="source",
+        root_pressure_bar=3.0,
+    )
+
+    pipe = result["pipes"][0]
+    assert pipe["maximum_operating_pressure_bar"] == pytest.approx(3.0)
+    assert pipe["pressure_rating_margin_bar"] == pytest.approx(-0.5)
+    assert pipe["pressure_rating_compliant"] is False
+    assert result["hydraulic_criteria"]["pipe_pressure_compliant"] is False
+    assert result["hydraulic_criteria"]["overall_compliant"] is False
+    assert "pipe_pressure_rating" in result["hydraulic_criteria"]["violations"]
+
+
+def test_branched_network_accepts_pipe_pressure_rating_above_operating_pressure():
+    result = analyze_branched_pipe_network(
+        nodes=[{"id": "source"}, {"id": "outlet", "demand_lph": 3600.0}],
+        pipes=[{
+            "id": "rated-pipe",
+            "from_node": "source",
+            "to_node": "outlet",
+            "length_m": 0.0,
+            "diameter_m": 0.05,
+            "maximum_working_pressure_bar": 4.0,
+        }],
+        root_node_id="source",
+        root_pressure_bar=3.0,
+    )
+
+    assert result["pipes"][0]["pressure_rating_compliant"] is True
+    assert result["hydraulic_criteria"]["pipe_pressure_compliant"] is True
+    assert result["non_compliant_pipe_pressure_count"] == 0
+
+
+@pytest.mark.parametrize("rating", [0, -1, float("nan"), float("inf"), True])
+def test_branched_network_rejects_invalid_pipe_pressure_rating(rating):
+    with pytest.raises(ValueError, match="Maximum working pressure"):
+        analyze_branched_pipe_network(
+            nodes=[{"id": "source"}, {"id": "outlet", "demand_lph": 3600.0}],
+            pipes=[{
+                "id": "pipe",
+                "from_node": "source",
+                "to_node": "outlet",
+                "length_m": 0.0,
+                "diameter_m": 0.05,
+                "maximum_working_pressure_bar": rating,
+            }],
+            root_node_id="source",
+            root_pressure_bar=3.0,
+        )
