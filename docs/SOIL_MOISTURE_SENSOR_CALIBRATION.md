@@ -27,3 +27,7 @@ Use separate IDs and calibration pairs when sensors differ by model, installatio
 - The calibration does not prove sensor representativeness. Keep the depth-layer and spatial control-volume checks and verify sensor placement in the field.
 
 Volumetric water content values use m³/m³ fractions, not percentages.
+
+## Spatial variation diagnostics
+
+The spatial root-zone assessment reports the minimum and maximum sensor VWC, their absolute spread, and the spread in each control volume's fraction of plant-available water remaining. These metrics help compare positions such as near-emitter and between-tree locations even when all readings fall within the same FC-to-WP condition band. They are descriptive diagnostics, not a universal pass/fail threshold and do not independently change the irrigation decision. Set any operational threshold from crop response, soil variability, sensor uncertainty, and field validation. The represented control volumes must still be non-overlapping and cover the effective wetted root-zone volume.
