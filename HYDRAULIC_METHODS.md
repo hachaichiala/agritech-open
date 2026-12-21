@@ -189,6 +189,7 @@ Where Patm is local atmospheric absolute pressure in bar, Pv is water vapor abso
 Both pressure inputs must be absolute. Do not enter gauge pressure. Use local atmospheric pressure at the site elevation and vapor pressure at the actual water temperature. If manufacturer NPSHr is supplied at the operating flow, the function reports NPSHa minus NPSHr and whether the available value meets the stated requirement. The function does not impose a universal safety margin, account for transient conditions, or replace the manufacturer's installation limits. Evaluate the lowest source-water level and highest operating temperature.
 
 
-## Branched network supply boundary
 
-The demand-driven tree-network model treats `root_node_id` as the supply boundary. Its local demand must be zero. Assign all emitter, manifold, and sector demands to downstream nodes so each pipe carries the sum of the demands below its downstream node and the pump flow matches the total downstream demand. A positive demand at the root is rejected rather than silently included in the reported total while being omitted from pipe flows.
+## Branched network root-node demand
+
+A local demand at the root node is permitted and contributes to total network demand and pump flow. This demand is located at the root boundary, so it does not pass through any downstream pipe. Each pipe carries only the sum of demands at its downstream node and all nodes below it. Use a root-node demand only when consumers are physically connected at the supply boundary; otherwise assign their demand to the appropriate downstream node.
