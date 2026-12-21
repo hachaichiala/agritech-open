@@ -397,3 +397,23 @@ def test_complete_plan_salinity_screening_inherits_sensor_verification_gate():
     assert any("must be resolved before field irrigation" in warning for warning in result["decision_summary"]["warnings"])
     assert salinity_sector["daily_water_requirement_l"] > 0
     assert json.dumps(output["report"], allow_nan=False)
+
+def test_complete_plan_salinity_screening_distinguishes_missing_sensor_data():
+    payload = load_example_payload("complete-plan")
+    payload.pop("soil_moisture_sensor_plans_by_sector", None)
+    payload.pop("sensor_based_sector_decisions", None)
+    payload.pop("soil_moisture_assessments_by_sector", None)
+
+    output = run_workflow(payload, workflow="complete-plan", language="en")
+    salinity_plan = output["result"]["salinity_plan"]
+    salinity_sector = salinity_plan["schedule"]["sectors"][0]
+    gate = salinity_plan["sensor_gate_assessment"]
+
+    assert salinity_sector["sensor_decision"] == "not_supplied"
+    assert salinity_sector["sensor_gate_status"] == "sensor_data_not_supplied"
+    assert gate["status"] == "sensor_data_not_supplied"
+    assert gate["sector_counts"]["sensor_data_not_supplied"] == 1
+    assert gate["sector_counts"]["no_sensor_block"] == 0
+    assert salinity_sector["execution_scope"] == "screening_estimate_only_not_irrigation_calendar"
+    assert salinity_sector["daily_water_requirement_l"] > 0
+    assert json.dumps(output["report"], allow_nan=False)
