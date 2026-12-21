@@ -505,6 +505,11 @@ def build_complete_plan_report(plan_result, language="ar"):
             f"- طلب مياه التربة الأعلى: {summary.get('salinity_daily_demand_lower_count', 'غير متاح')}",
             f"- ضمن هامش المقارنة: {summary.get('within_relative_tolerance_count', 'غير متاح')}",
             f"- غير قابلة للمقارنة: {summary.get('not_comparable_count', 'غير متاح')}",
+            f"- موقوفة للتحقق من الحساسات: {summary.get('withheld_sensor_verification_count', 'غير متاح')}",
+            f"- موقوفة لمراجعة الصرف: {summary.get('withheld_drainage_review_count', 'غير متاح')}",
+            f"- تتطلب متابعة القياسات: {summary.get('monitoring_required_count', 'غير متاح')}",
+            f"- بيانات الحساسات غير متوفرة: {summary.get('sensor_data_not_supplied_count', 'غير متاح')}",
+            "- المقارنة تشخيصية ولا تمثل إذناً بتشغيل الري أو الغسل الملحي.",
         ])
     if report["network_pump_assessment"] is not None:
         lines.extend([
