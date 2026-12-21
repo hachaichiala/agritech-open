@@ -300,3 +300,67 @@ def test_dashboard_does_not_treat_empty_emitter_uniformity_as_field_measurement(
     rows = build_complete_plan_dashboard_data({}, report, language="en")["field_validation_summary"]
     evidence = next(row for row in rows if row["assessment"] == "Emitter discharge uniformity: orchard")
     assert evidence["evidence_basis"] == "Hydraulic model estimate"
+
+
+def test_dashboard_exposes_aggregated_spatial_raw_and_calibration_review_flags():
+    report = {
+        "sectors": [],
+        "soil_water_sensor_plans_by_sector": None,
+        "soil_moisture_sensor_plans_by_sector": {
+            "orchard": {
+                "sensor_aggregation": {
+                    "measured_root_zone_average_vwc": 0.225,
+                    "sensor_layers": [{"measured_vwc": 0.225}],
+                    "spatial_review_required": True,
+                    "raw_trigger_review_required": True,
+                    "spatial_sensor_assessment": {
+                        "spatial_review_required": False,
+                    },
+                },
+                "sensor_calibration_assessment": {"status": "review_required"},
+                "decision": {"status": "verify_sensor"},
+                "irrigation_plan": {
+                    "status": "requires_sensor_verification",
+                    "gross_application_volume_l": 0.0,
+                    "estimated_runtime_hours": 0.0,
+                },
+            }
+        },
+    }
+
+    for language, spatial_label, raw_label, calibration_label in [
+        ("ar", "تتطلب القراءات المكانية مراجعة", "اختلاف عتبة الري RAW", "حالة معايرة الحساسات"),
+        ("fr", "Révision spatiale requise", "Désaccord sur le seuil RAW", "État de l’étalonnage des capteurs"),
+        ("en", "Spatial review required", "RAW threshold disagreement", "Sensor calibration status"),
+    ]:
+        dashboard = build_complete_plan_dashboard_data({}, report, language=language)
+        row = dashboard["root_zone_sensor_rows"][0]
+        assert row[spatial_label] is True
+        assert row[raw_label] is True
+        assert row[calibration_label] == "review_required"
+        assert row[_LABELS[language]["sensor_status"]] == "requires_sensor_verification"
+
+
+def test_dashboard_preserves_false_sensor_review_flags():
+    report = {
+        "sectors": [],
+        "soil_moisture_sensor_plans_by_sector": {
+            "orchard": {
+                "sensor_aggregation": {
+                    "sensor_layers": [{"measured_vwc": 0.25}],
+                    "spatial_review_required": False,
+                    "raw_trigger_review_required": False,
+                    "spatial_sensor_assessment": {"spatial_review_required": True},
+                },
+                "decision": {"status": "monitor"},
+                "irrigation_plan": {"status": "not_due"},
+            }
+        },
+    }
+
+    dashboard = build_complete_plan_dashboard_data({}, report, language="en")
+    row = dashboard["root_zone_sensor_rows"][0]
+
+    assert row["Spatial review required"] is False
+    assert row["RAW threshold disagreement"] is False
+    assert row["Sensor calibration status"] == "not_supplied"
