@@ -92,3 +92,15 @@ The reconciliation summary counts each status. The technical report presents
 these counts and states that the comparison is diagnostic only. A positive
 salinity volume remains a theoretical estimate when a sector is blocked or
 sensor data are absent.
+
+## Complete Plan measured salt accounting
+
+Complete Plan accepts two optional, independent measurement sections:
+
+- `salt_load_parameters` requires measured `total_dissolved_solids_mg_l` and the corresponding measured `irrigation_volume_m3`. `irrigated_area_m2` is optional.
+- `salt_balance_parameters` requires measured irrigation TDS and volume plus measured drainage TDS and volume for the same accounting period and field boundary. Area and balance tolerance are optional.
+
+If required measurements are missing, the result is `not_assessed_missing_required_measurements` and lists the missing fields. The workflow does not infer TDS from ECw, reuse a theoretical leaching fraction as measured drainage, or create a salt balance from irrigation data alone.
+
+The salt-load estimate reports dissolved-solids mass delivered with irrigation. The salt balance reports measured irrigation input minus measured drainage export. Neither result directly measures salt stored in the root zone. The FAO leaching requirement and salinity schedule remain separate screening calculations and are not added again to the soil-water runtime.
+
