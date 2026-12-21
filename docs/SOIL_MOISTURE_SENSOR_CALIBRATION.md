@@ -42,3 +42,5 @@ A sector-wide root-zone average can hide sensor locations or depth layers on opp
 where FC is field capacity, WP is wilting point, and p is the entered depletion fraction.
 
 If readings disagree on whether the local RAW threshold has been reached, the plan defers sector irrigation and requests sensor-distribution verification. The report retains the root-zone-average candidate for review, but does not issue a sector runtime. This is a conflict check, not a replacement for field calibration or representative control-volume design. It does not impose a universal VWC spread threshold.
+
+The aggregation also exposes `raw_trigger_review_required`. When a local trigger disagreement exists, `spatial_review_required` is true even if every reading remains between field capacity and wilting point. This keeps the review flag aligned with the sector decision gate.
