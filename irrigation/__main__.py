@@ -1013,6 +1013,7 @@ def _run_complete_plan(payload):
             "irrigation_tds_mg_l", "irrigation_volume_m3",
             "drainage_tds_mg_l", "drainage_volume_m3",
             "irrigated_area_m2", "balance_tolerance_kg",
+            "irrigation_measurement_context", "drainage_measurement_context",
         }
         unknown = set(parameters) - allowed
         if unknown:
@@ -1029,11 +1030,28 @@ def _run_complete_plan(payload):
                 "measurement_basis": "paired_measured_irrigation_and_drainage_TDS_and_volumes_required",
             }
         else:
+            context_supplied = "irrigation_measurement_context" in parameters
             salt_balance_assessment = {
                 "status": "assessed",
                 "measurement_basis": "paired_measured_irrigation_and_drainage_TDS_and_volumes",
-                **calculation_api.calculate_irrigation_salt_balance(**parameters),
+                "measurement_context_status": (
+                    "verified_matching_period_and_field_boundary"
+                    if context_supplied
+                    else "not_provided_user_attestation_required"
+                ),
+                **calculation_api.calculate_irrigation_salt_balance(**{
+                    key: value for key, value in parameters.items()
+                    if key not in {
+                        "irrigation_measurement_context",
+                        "drainage_measurement_context",
+                    }
+                }),
             }
+            if context_supplied:
+                salt_balance_assessment["measurement_context"] = {
+                    "irrigation": parameters["irrigation_measurement_context"],
+                    "drainage": parameters["drainage_measurement_context"],
+                }
 
     network_pump_analysis = None
     if "network_pump_parameters" in payload:
