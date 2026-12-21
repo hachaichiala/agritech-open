@@ -601,6 +601,19 @@ def plan_irrigation_from_sensor_layers(
             wilting_point_vwc=wilting_point_vwc,
         )
 
+    trigger_fraction = _positive_finite(
+        depletion_fraction, "Depletion fraction"
+    )
+    if trigger_fraction > 1:
+        raise ValueError("Depletion fraction must not exceed 1.")
+    fc = _positive_finite(field_capacity_vwc, "Field capacity", allow_zero=True)
+    wp = _positive_finite(wilting_point_vwc, "Wilting point", allow_zero=True)
+    if fc > 1 or wp > 1 or fc <= wp:
+        raise ValueError(
+            "Soil water contents must satisfy 0 <= wilting point < field capacity <= 1."
+        )
+    local_raw_trigger_vwc = fc - trigger_fraction * (fc - wp)
+
     average = calculate_root_zone_average_vwc(sensor_readings, root_depth_m)
     plan = plan_irrigation_from_measured_soil_moisture(
         measured_vwc=average["measured_root_zone_average_vwc"],
@@ -627,14 +640,29 @@ def plan_irrigation_from_sensor_layers(
             "measured_vwc": measured,
             "layer_thickness_m": reading["layer_thickness_m"],
             "status": status,
+            "raw_irrigation_threshold_reached": (
+                measured <= local_raw_trigger_vwc + 1e-9
+            ),
         })
 
     average["layer_conditions"] = layer_conditions
     layer_statuses = {item["status"] for item in layer_conditions}
+    layer_raw_trigger_states = {
+        item["raw_irrigation_threshold_reached"] for item in layer_conditions
+    }
     spatial_statuses = set()
+    spatial_raw_trigger_states = set()
     if spatial_assessment is not None:
+        for item in spatial_assessment["sensor_control_volumes"]:
+            item["raw_irrigation_threshold_reached"] = (
+                item["measured_vwc"] <= local_raw_trigger_vwc + 1e-9
+            )
         spatial_statuses = {
             item["condition"]
+            for item in spatial_assessment["sensor_control_volumes"]
+        }
+        spatial_raw_trigger_states = {
+            item["raw_irrigation_threshold_reached"]
             for item in spatial_assessment["sensor_control_volumes"]
         }
         average["spatial_sensor_assessment"] = spatial_assessment
@@ -658,6 +686,22 @@ def plan_irrigation_from_sensor_layers(
     if spatial_statuses and layer_statuses and spatial_statuses != layer_statuses:
         decision_gate_reasons.append(
             "Depth-layer and spatial sensor assessments disagree."
+        )
+    if len(layer_raw_trigger_states) > 1:
+        decision_gate_reasons.append(
+            "Root-zone depth layers disagree on the RAW irrigation threshold."
+        )
+    if len(spatial_raw_trigger_states) > 1:
+        decision_gate_reasons.append(
+            "Spatial sensor positions disagree on the RAW irrigation threshold."
+        )
+    if (
+        layer_raw_trigger_states
+        and spatial_raw_trigger_states
+        and layer_raw_trigger_states != spatial_raw_trigger_states
+    ):
+        decision_gate_reasons.append(
+            "Depth-layer and spatial sensor assessments disagree on the RAW irrigation threshold."
         )
     if decision_gate_reasons:
         average["decision_gate"] = "verify_sensor_distribution"
