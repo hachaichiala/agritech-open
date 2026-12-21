@@ -1123,17 +1123,18 @@ def _run_complete_plan(payload):
                 "execution_scope": "crop_specific_screening_only",
             }
         else:
-            crop_ecw = parameters["ecw_ds_m"]
+            crop_result = calculate_crop_specific_drip_leaching_plan(**parameters)
+            crop_ecw = crop_result["ecw_ds_m_at_25_c"]
             if "salinity_parameters" in payload:
                 salinity_ecw = payload["salinity_parameters"]["irrigation_water_ec_ds_m"]
-                if not math.isclose(float(crop_ecw), float(salinity_ecw), rel_tol=1e-9, abs_tol=1e-12):
+                if not math.isclose(crop_ecw, float(salinity_ecw), rel_tol=1e-9, abs_tol=1e-12):
                     raise ValueError(
                         "crop_salinity_parameters.ecw_ds_m must match "
                         "salinity_parameters.irrigation_water_ec_ds_m."
                     )
             if "water_quality_parameters" in payload:
                 quality_ecw = water_quality_assessment["ecw_ds_m_at_25_c"]
-                if not math.isclose(float(crop_ecw), quality_ecw, rel_tol=1e-9, abs_tol=1e-12):
+                if not math.isclose(crop_ecw, quality_ecw, rel_tol=1e-9, abs_tol=1e-12):
                     raise ValueError(
                         "crop_salinity_parameters.ecw_ds_m must match "
                         "water_quality_parameters.ecw_ds_m."
@@ -1142,7 +1143,7 @@ def _run_complete_plan(payload):
                 "status": "assessed",
                 "execution_scope": "crop_specific_screening_only",
                 "volume_and_runtime_calculated": False,
-                **calculate_crop_specific_drip_leaching_plan(**parameters),
+                **crop_result,
             }
 
     network_pump_analysis = None
