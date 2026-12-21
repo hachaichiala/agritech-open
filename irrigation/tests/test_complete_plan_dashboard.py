@@ -371,3 +371,30 @@ def test_dashboard_preserves_false_sensor_review_flags():
     assert row["Spatial review required"] is False
     assert row["RAW threshold disagreement"] is False
     assert row["Sensor calibration status"] == "not_supplied"
+
+
+def test_complete_plan_dashboard_exposes_upstream_filter_and_valve_loss_breakdown():
+    result = {"irrigation_calendar": {"calendar": []}}
+    report = {
+        "sectors": [],
+        "network_pump_analysis": {
+            "operating_point_hydraulics": {
+                "upstream_series_component_loss_m": 2.75,
+                "upstream_series_component_assessment": {
+                    "components": [
+                        {"name": "dirty_filter", "estimated_head_loss_m": 2.0},
+                        {"name": "control_valve", "estimated_head_loss_m": 0.75},
+                    ],
+                    "total_head_loss_m": 2.75,
+                },
+            }
+        },
+    }
+
+    dashboard = build_complete_plan_dashboard_data(result, report, language="en")
+    hydraulics = dashboard["network_pump_hydraulics"]
+    assert hydraulics["upstream_series_component_loss_m"] == 2.75
+    assert [
+        item["name"]
+        for item in hydraulics["upstream_series_component_assessment"]["components"]
+    ] == ["dirty_filter", "control_valve"]
