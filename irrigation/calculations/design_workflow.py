@@ -1483,8 +1483,24 @@ def compare_soil_water_and_salinity_plans(
         else:
             status = "within_relative_tolerance"
 
+        sensor_decision = salinity.get("sensor_decision")
+        sensor_gate_status = salinity.get("sensor_gate_status", "not_assessed")
+        if sensor_decision == "verify_sensor" or sensor_gate_status == "withheld_sensor_verification":
+            operational_status = "withheld_sensor_verification"
+        elif sensor_decision == "hold" or sensor_gate_status == "withheld_drainage_review":
+            operational_status = "withheld_drainage_review"
+        elif sensor_decision == "monitor" or sensor_gate_status == "monitoring_required":
+            operational_status = "monitoring_required"
+        elif sensor_decision in (None, "not_supplied") or sensor_gate_status == "sensor_data_not_supplied":
+            operational_status = "sensor_data_not_supplied"
+        else:
+            operational_status = "screening_only_not_execution_authorization"
+
         comparisons.append({
             "name": name,
+            "operational_status": operational_status,
+            "sensor_decision": sensor_decision or "not_supplied",
+            "sensor_gate_status": sensor_gate_status,
             "soil_water_refill_volume_l": refill_volume,
             "soil_water_interval_days": interval_days,
             "soil_water_average_daily_volume_l": soil_daily_average,
