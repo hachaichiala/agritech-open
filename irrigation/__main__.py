@@ -1272,7 +1272,8 @@ def _run_network_pump(payload):
         raise ValueError("Missing required network-pump fields: " + ", ".join(missing))
     allowed = required | {
         "upstream_hazen_williams_c", "upstream_local_loss_coefficient",
-        "filtration_components", "pump_efficiency_percent",
+        "filtration_components", "upstream_series_components",
+        "pump_efficiency_percent",
         "motor_efficiency_percent", "reference_root_pressure_bar",
         "suction_parameters",
     }
