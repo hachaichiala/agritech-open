@@ -207,3 +207,12 @@ No universal upper pressure or velocity threshold, nor a universal minimum veloc
 Each branched-network pipe optionally accepts `maximum_working_pressure_bar`, representing the maximum allowable working pressure supplied for the selected pipe product and applicable operating temperature. The model compares the greater of the calculated pressures at the pipe's upstream and downstream nodes with this rating. It reports the operating maximum, remaining pressure margin, and compliance per pipe. Any pipe exceeding its supplied rating fails the network hydraulic criteria and the integrated pump operating-point assessment.
 
 This is a steady-state pressure check. It does not calculate water hammer, surge, cyclic fatigue, temperature derating, or installation-specific allowable pressure. Apply the manufacturer's pressure-temperature rating and relevant local design requirements before entering the value. Assess surge separately where fast valve closure, pump trips, check-valve action, or long pipelines create transient risk. Do not treat nominal PN as a complete surge assessment.
+
+
+## Upstream series losses: filters, valves, and treatment equipment
+
+The pump operating analysis accepts `upstream_series_components` for components installed in series between the pump reference point and the network root. Each component uses manufacturer reference data: `name`, `rated_flow_lph`, `reference_head_loss_m`, and optional `exponent`. The same existing component-loss calculation is used for filters, control valves, and treatment equipment. Each listed component carries the same flow, and its loss is added once to the system curve at every flow point and recalculated at the pump operating point.
+
+The older `filtration_components` argument remains supported for backward compatibility. Supply one argument or the other, never both. Use `upstream_local_loss_coefficient` for fittings and valves represented by a K coefficient. Do not represent the same valve in both inputs. For filters, enter the design differential pressure at the selected dirty-filter condition when sizing the pump, using manufacturer data for the relevant flow. Clean-filter-only data do not represent the dirty design condition.
+
+These component losses apply only to the upstream path to the network root. Losses already represented by network pipe data or sector pressure requirements must not be entered again. The power-law reference model is limited to the manufacturer's stated operating range and does not simulate backwash transients or changing clogging state.
