@@ -354,3 +354,56 @@ def test_complete_plan_input_rejects_non_object_salt_assessment(field):
     with pytest.raises(ValueError, match="must be a JSON object"):
         CompletePlanInput.from_mapping(payload)
 
+
+def _salt_measurement_context(start="2026-01-01", end="2026-01-31", boundary="field-c"):
+    return {
+        "accounting_period_start": start,
+        "accounting_period_end": end,
+        "field_boundary_id": boundary,
+    }
+
+
+def test_complete_plan_input_accepts_matching_salt_measurement_contexts():
+    payload = _payload()
+    payload["salt_balance_parameters"] = {
+        "irrigation_measurement_context": _salt_measurement_context(),
+        "drainage_measurement_context": _salt_measurement_context(),
+    }
+    validated = CompletePlanInput.from_mapping(payload)
+    assert validated.to_dict()["salt_balance_parameters"]["irrigation_measurement_context"] == (
+        validated.to_dict()["salt_balance_parameters"]["drainage_measurement_context"]
+    )
+
+
+def test_complete_plan_input_rejects_salt_balance_context_for_different_periods():
+    payload = _payload()
+    payload["salt_balance_parameters"] = {
+        "irrigation_measurement_context": _salt_measurement_context(),
+        "drainage_measurement_context": _salt_measurement_context(end="2026-02-01"),
+    }
+    with pytest.raises(ValueError, match="share the same accounting period"):
+        CompletePlanInput.from_mapping(payload)
+
+
+def test_complete_plan_input_rejects_partial_salt_balance_context():
+    payload = _payload()
+    payload["salt_balance_parameters"] = {
+        "irrigation_measurement_context": _salt_measurement_context(),
+    }
+    with pytest.raises(ValueError, match="must provide both"):
+        CompletePlanInput.from_mapping(payload)
+
+
+@pytest.mark.parametrize("start,end", [
+    ("2026/01/01", "2026-01-31"),
+    ("2026-02-01", "2026-01-31"),
+])
+def test_complete_plan_input_rejects_invalid_salt_balance_period(start, end):
+    payload = _payload()
+    context = _salt_measurement_context(start=start, end=end)
+    payload["salt_balance_parameters"] = {
+        "irrigation_measurement_context": context,
+        "drainage_measurement_context": context.copy(),
+    }
+    with pytest.raises(ValueError, match="dates must use ISO|must not precede"):
+        CompletePlanInput.from_mapping(payload)
