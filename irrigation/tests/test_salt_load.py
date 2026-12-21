@@ -49,3 +49,8 @@ def test_non_finite_mass_result_is_rejected():
 def test_non_finite_area_load_is_rejected():
     with pytest.raises(ValueError, match="area-based"):
         calculate_irrigation_salt_load(1e308, 1, 1e-308)
+
+
+def test_oversized_integer_measurement_is_rejected_as_value_error():
+    with pytest.raises(ValueError, match="finite number"):
+        calculate_irrigation_salt_load(10**10000, 1)
