@@ -644,6 +644,8 @@ def test_complete_plan_crop_salinity_does_not_guess_unknown_crop_tolerance():
 
 def test_complete_plan_crop_salinity_flags_outside_equation_range_per_crop():
     payload = load_example_payload("complete-plan")
+    payload.pop("salinity_parameters", None)
+    payload.pop("water_quality_parameters", None)
     payload["crop_salinity_parameters"] = {
         "ecw_ds_m": 5.0,
         "crops": [{"name": "strawberry"}, {"name": "date_palm"}],
