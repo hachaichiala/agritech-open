@@ -321,3 +321,88 @@ def test_integrated_pump_assessment_fails_for_pipe_below_operating_pressure_rati
     assert check["assessed_pipe_count"] == 1
     assert check["non_compliant_pipe_ids"] == ["low-pressure-class"]
     assert "pipe_pressure_ratings" in result["operating_point_assessment"]["failed_checks"]
+
+
+def test_upstream_series_components_include_filter_and_valve_losses_in_pump_curve_once():
+    base = {
+        "network_parameters": {
+            "nodes": [{"id": "root", "demand_lph": 3600.0}],
+            "pipes": [],
+            "root_node_id": "root",
+            "sector_pressure_requirements": [
+                {"name": "Root sector", "node_id": "root", "minimum_pressure_bar": 1.0}
+            ],
+        },
+        "flow_rates_m3_s": [0.0005, 0.0015],
+        "pump_data": {"pump_curve": [(0.0005, 30.0), (0.0015, 10.0)]},
+        "static_elevation_difference_m": 1.0,
+        "upstream_pipe_length_m": 0.0,
+        "upstream_pipe_diameter_m": 0.05,
+        "pump_efficiency_percent": 50.0,
+    }
+    baseline = analyze_branched_network_pump_operation(**base)
+    with_components = analyze_branched_network_pump_operation(
+        **base,
+        upstream_series_components=[
+            {
+                "name": "media_filter_dirty_design",
+                "rated_flow_lph": 10000.0,
+                "reference_head_loss_m": 12.0,
+                "exponent": 2.0,
+            },
+            {
+                "name": "control_valve",
+                "rated_flow_lph": 10000.0,
+                "reference_head_loss_m": 5.0,
+                "exponent": 2.0,
+            },
+        ],
+    )
+
+    details = with_components["flow_details"]
+    assert all(item["upstream_series_component_loss_m"] > 0 for item in details)
+    assert all(
+        item["upstream_series_component_assessment"]["component_count"] == 2
+        for item in details
+    )
+    operating = with_components["operating_point_hydraulics"]
+    component_assessment = operating["upstream_series_component_assessment"]
+    assert [item["name"] for item in component_assessment["components"]] == [
+        "media_filter_dirty_design", "control_valve"
+    ]
+    assert operating["upstream_series_component_loss_m"] == pytest.approx(
+        component_assessment["total_head_loss_m"]
+    )
+    assert operating["filtration_loss_m"] == pytest.approx(
+        operating["upstream_series_component_loss_m"]
+    )
+    assert with_components["operating_point_hydraulics"]["flow_m3_s"] < (
+        baseline["operating_point_hydraulics"]["flow_m3_s"]
+    )
+
+
+def test_network_pump_rejects_duplicate_legacy_and_generic_series_component_inputs():
+    with pytest.raises(ValueError, match="not both"):
+        analyze_branched_network_pump_operation(
+            network_parameters={
+                "nodes": [{"id": "root", "demand_lph": 3600.0}],
+                "pipes": [],
+                "root_node_id": "root",
+                "sector_pressure_requirements": [
+                    {"name": "Root sector", "node_id": "root", "minimum_pressure_bar": 1.0}
+                ],
+            },
+            flow_rates_m3_s=[0.0005, 0.0015],
+            pump_data={"pump_curve": [(0.0005, 30.0), (0.0015, 10.0)]},
+            static_elevation_difference_m=1.0,
+            upstream_pipe_length_m=0.0,
+            upstream_pipe_diameter_m=0.05,
+            filtration_components=[{
+                "name": "filter", "rated_flow_lph": 10000.0,
+                "reference_head_loss_m": 2.0,
+            }],
+            upstream_series_components=[{
+                "name": "valve", "rated_flow_lph": 10000.0,
+                "reference_head_loss_m": 1.0,
+            }],
+        )
