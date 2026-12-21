@@ -549,7 +549,7 @@ def test_complete_plan_keeps_theoretical_drip_leaching_separate_from_calendar():
     assert assessment["application"]["gross_volume_l"] > 0
     assert output["result"]["irrigation_calendar"] == base_output["result"]["irrigation_calendar"]
     assert output["report"]["leaching_requirement_assessment"] == assessment
-    assert "تقدير احتياج الغسل الملحي بالتنقيط" in output["report"]["markdown"]
+    assert "Drip leaching requirement estimate" in output["report"]["markdown"]
     dashboard = build_complete_plan_dashboard_data(
         output["result"], output["report"], language="en"
     )
