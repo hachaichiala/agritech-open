@@ -79,6 +79,7 @@ _LABELS = {
         "wetted_root_zone": "تشخيص منطقة الجذور المبتلة",
         "depth_diagnostic": "التشخيص حسب عمق التربة",
         "sensor_plans": "خطط الري بقراءات حساسات منطقة الجذور", "sensor_note": "يُوقف قرار الري للقطاع عند اختلاف حالات الرطوبة بين الطبقات حتى مراجعة مواضع الحساسات ومنطقة البلل.", "sensor_sector": "القطاع", "sensor_average": "متوسط الرطوبة الحجمية", "sensor_layers": "عدد الطبقات", "sensor_decision": "القرار", "sensor_status": "حالة خطة الري", "sensor_volume": "حجم الري المعتمد (لتر)", "sensor_runtime": "زمن التشغيل (ساعة)", "sensor_spatial_review": "تتطلب القراءات المكانية مراجعة",
+        "sensor_raw_review": "اختلاف عتبة الري RAW", "sensor_calibration": "حالة معايرة الحساسات",
         "warnings": "التحذيرات والمراجعات",
         "calendar_summary": "ملخص تقويم الري",
         "reconciliation": "مطابقة موازنة التربة والملوحة",
@@ -158,6 +159,7 @@ _LABELS = {
         "wetted_root_zone": "Diagnostic de la zone racinaire humidifiée",
         "depth_diagnostic": "Diagnostic par profondeur du sol",
         "sensor_plans": "Plans d’irrigation à partir des capteurs racinaires", "sensor_note": "La décision sectorielle est suspendue lorsque les couches présentent des états hydriques contradictoires, jusqu’à vérification des capteurs et de la zone humidifiée.", "sensor_sector": "Secteur", "sensor_average": "VWC moyenne", "sensor_layers": "Nombre de couches", "sensor_decision": "Décision", "sensor_status": "État du plan", "sensor_volume": "Volume programmé (L)", "sensor_runtime": "Durée (h)", "sensor_spatial_review": "Révision spatiale requise",
+        "sensor_raw_review": "Désaccord sur le seuil RAW", "sensor_calibration": "État de l’étalonnage des capteurs",
         "warnings": "Alertes et vérifications",
         "calendar_summary": "Résumé du calendrier",
         "reconciliation": "Cohérence sol et salinité",
@@ -237,6 +239,7 @@ _LABELS = {
         "wetted_root_zone": "Wetted root-zone diagnostic",
         "depth_diagnostic": "Soil-depth diagnostic",
         "sensor_plans": "Root-zone sensor irrigation plans", "sensor_note": "Sector irrigation is held when soil layers show conflicting moisture conditions, pending review of sensor positions and the wetted zone.", "sensor_sector": "Sector", "sensor_average": "Average VWC", "sensor_layers": "Layer count", "sensor_decision": "Decision", "sensor_status": "Irrigation plan status", "sensor_volume": "Scheduled volume (L)", "sensor_runtime": "Runtime (h)", "sensor_spatial_review": "Spatial review required",
+        "sensor_raw_review": "RAW threshold disagreement", "sensor_calibration": "Sensor calibration status",
         "warnings": "Warnings and review items",
         "calendar_summary": "Irrigation calendar summary",
         "reconciliation": "Soil-water and salinity reconciliation",
@@ -340,7 +343,16 @@ def build_complete_plan_dashboard_data(result, report, language="ar"):
             labels["sensor_status"]: irrigation.get("status"),
             labels["sensor_volume"]: irrigation.get("gross_application_volume_l"),
             labels["sensor_runtime"]: irrigation.get("estimated_runtime_hours"),
-            labels["sensor_spatial_review"]: spatial.get("spatial_review_required"),
+            labels["sensor_spatial_review"]: aggregation.get(
+                "spatial_review_required",
+                spatial.get("spatial_review_required"),
+            ),
+            labels["sensor_raw_review"]: aggregation.get("raw_trigger_review_required", False),
+            labels["sensor_calibration"]: (
+                sensor_plan.get("sensor_calibration_assessment", {}).get("status")
+                if isinstance(sensor_plan.get("sensor_calibration_assessment"), dict)
+                else "not_supplied"
+            ),
         })
 
     return {
