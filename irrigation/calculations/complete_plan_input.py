@@ -169,6 +169,53 @@ class CompletePlanInput:
             if key in payload and not isinstance(payload[key], dict):
                 raise ValueError(f"complete-plan field '{key}' must be a JSON object.")
 
+        salt_balance = payload.get("salt_balance_parameters")
+        if salt_balance is not None:
+            context_keys = {"irrigation_measurement_context", "drainage_measurement_context"}
+            supplied_contexts = context_keys.intersection(salt_balance)
+            if supplied_contexts and supplied_contexts != context_keys:
+                raise ValueError(
+                    "salt_balance_parameters must provide both irrigation_measurement_context "
+                    "and drainage_measurement_context when either is supplied."
+                )
+            for context_key in sorted(supplied_contexts):
+                context = salt_balance[context_key]
+                required_context_fields = {
+                    "accounting_period_start", "accounting_period_end", "field_boundary_id"
+                }
+                if not isinstance(context, dict) or set(context) != required_context_fields:
+                    raise ValueError(
+                        f"salt_balance_parameters.{context_key} must contain exactly "
+                        "accounting_period_start, accounting_period_end, and field_boundary_id."
+                    )
+                for field in ("accounting_period_start", "accounting_period_end", "field_boundary_id"):
+                    value = context[field]
+                    if not isinstance(value, str) or not value.strip():
+                        raise ValueError(
+                            f"salt_balance_parameters.{context_key}.{field} must be a non-empty string."
+                        )
+                try:
+                    from datetime import date
+                    period_start = date.fromisoformat(context["accounting_period_start"])
+                    period_end = date.fromisoformat(context["accounting_period_end"])
+                except ValueError:
+                    raise ValueError(
+                        f"salt_balance_parameters.{context_key} dates must use ISO YYYY-MM-DD format."
+                    ) from None
+                if period_end < period_start:
+                    raise ValueError(
+                        f"salt_balance_parameters.{context_key} accounting period end "
+                        "must not precede its start."
+                    )
+            if supplied_contexts == context_keys:
+                irrigation_context = salt_balance["irrigation_measurement_context"]
+                drainage_context = salt_balance["drainage_measurement_context"]
+                if irrigation_context != drainage_context:
+                    raise ValueError(
+                        "Irrigation and drainage salt measurements must share the same "
+                        "accounting period and field_boundary_id."
+                    )
+
         sensor_input_modes = [
             key for key in (
                 "sensor_based_sector_decisions",
