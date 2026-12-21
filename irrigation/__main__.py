@@ -1102,50 +1102,6 @@ def _run_complete_plan(payload):
                 **calculate_drip_leaching_requirement(**parameters),
             }
 
-    crop_salinity_assessment = None
-    if "crop_salinity_parameters" in payload:
-        parameters = payload["crop_salinity_parameters"]
-        if not isinstance(parameters, dict):
-            raise ValueError("crop_salinity_parameters must be a JSON object.")
-        allowed = {"ecw_ds_m", "crops", "target_yield_percent"}
-        unknown = set(parameters) - allowed
-        if unknown:
-            raise ValueError(
-                "Unknown crop_salinity_parameters fields: "
-                + ", ".join(sorted(unknown))
-            )
-        required = {"ecw_ds_m", "crops"}
-        missing = sorted(required - set(parameters))
-        if missing:
-            crop_salinity_assessment = {
-                "status": "not_assessed_missing_required_inputs",
-                "missing_inputs": missing,
-                "execution_scope": "crop_specific_screening_only",
-            }
-        else:
-            crop_result = calculate_crop_specific_drip_leaching_plan(**parameters)
-            crop_ecw = crop_result["ecw_ds_m_at_25_c"]
-            if "salinity_parameters" in payload:
-                salinity_ecw = payload["salinity_parameters"]["irrigation_water_ec_ds_m"]
-                if not math.isclose(crop_ecw, float(salinity_ecw), rel_tol=1e-9, abs_tol=1e-12):
-                    raise ValueError(
-                        "crop_salinity_parameters.ecw_ds_m must match "
-                        "salinity_parameters.irrigation_water_ec_ds_m."
-                    )
-            if "water_quality_parameters" in payload:
-                quality_ecw = water_quality_assessment["ecw_ds_m_at_25_c"]
-                if not math.isclose(crop_ecw, quality_ecw, rel_tol=1e-9, abs_tol=1e-12):
-                    raise ValueError(
-                        "crop_salinity_parameters.ecw_ds_m must match "
-                        "water_quality_parameters.ecw_ds_m."
-                    )
-            crop_salinity_assessment = {
-                "status": "assessed",
-                "execution_scope": "crop_specific_screening_only",
-                "volume_and_runtime_calculated": False,
-                **crop_result,
-            }
-
     network_pump_analysis = None
     if "network_pump_parameters" in payload:
         network_pump_parameters = payload["network_pump_parameters"]
@@ -1279,7 +1235,6 @@ def _run_complete_plan(payload):
         "salt_load_assessment": salt_load_assessment,
         "salt_balance_assessment": salt_balance_assessment,
         "leaching_requirement_assessment": leaching_requirement_assessment,
-        "crop_salinity_assessment": crop_salinity_assessment,
         "drip_wetted_root_zone_assessment": drip_wetted_root_zone_assessment,
         "depth_resolved_wetted_root_zone_assessment": (
             depth_resolved_wetted_root_zone_assessment
