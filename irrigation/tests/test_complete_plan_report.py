@@ -503,3 +503,40 @@ def test_complete_plan_report_uses_aggregated_raw_trigger_review_flags(language,
     report = build_complete_plan_report(plan, language=language)
 
     assert expected in report["markdown"]
+
+
+
+@pytest.mark.parametrize("language,expected_label", [
+    ("ar", "هامش NPSH الأدنى المطلوب للمشروع (م)"),
+    ("fr", "Marge NPSH minimale requise par le projet (m)"),
+    ("en", "Project minimum NPSH margin (m)"),
+])
+def test_complete_plan_report_exposes_project_npsh_margin(language, expected_label):
+    plan = _plan()
+    plan["network_pump_analysis"] = {
+        "npsh_analysis": {
+            "available_npsh_m": 8.0,
+            "required_npsh_m": 4.0,
+            "npsh_margin_m": 4.0,
+            "minimum_npsh_margin_m": 5.0,
+            "meets_npsh_requirement": True,
+            "meets_npsh_margin_requirement": False,
+            "atmospheric_pressure_bar_absolute": 1.01325,
+            "vapor_pressure_bar_absolute": 0.02339,
+            "static_suction_head_m": 2.0,
+            "suction_losses_m": 1.0,
+        },
+        "operating_point_assessment": {
+            "checks": {
+                "npsh_adequacy": {
+                    "status": "failed",
+                    "minimum_margin_m": 5.0,
+                    "meets_minimum_margin": False,
+                }
+            }
+        },
+    }
+
+    report = build_complete_plan_report(plan, language=language)
+    assert report["npsh_analysis"]["minimum_npsh_margin_m"] == pytest.approx(5.0)
+    assert expected_label in report["markdown"]
