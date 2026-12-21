@@ -128,6 +128,7 @@ def analyze_branched_network_pump_operation(
         )
     allowed_network_fields = required_network_fields | {
         "hazen_williams_c", "minimum_node_pressure_bar",
+        "maximum_node_pressure_bar", "minimum_pipe_velocity_m_s",
         "maximum_pipe_velocity_m_s",
     }
     unknown = set(network_parameters) - allowed_network_fields
@@ -332,6 +333,8 @@ def analyze_branched_network_pump_operation(
         root_pressure_bar=available_root_pressure,
         hazen_williams_c=network_parameters.get("hazen_williams_c", 150.0),
         minimum_node_pressure_bar=network_parameters.get("minimum_node_pressure_bar"),
+        maximum_node_pressure_bar=network_parameters.get("maximum_node_pressure_bar"),
+        minimum_pipe_velocity_m_s=network_parameters.get("minimum_pipe_velocity_m_s"),
         maximum_pipe_velocity_m_s=network_parameters.get("maximum_pipe_velocity_m_s"),
         sector_pressure_requirements=network_parameters["sector_pressure_requirements"],
     )
@@ -404,6 +407,24 @@ def analyze_branched_network_pump_operation(
             ),
             "limit_m_s": operating_criteria["maximum_pipe_velocity_m_s"],
             "actual_maximum_m_s": operating_network["maximum_pipe_velocity_m_s"],
+        },
+        "maximum_node_pressure": {
+            "status": (
+                "not_assessed"
+                if operating_criteria["maximum_pressure_compliant"] is None
+                else "passed" if operating_criteria["maximum_pressure_compliant"] else "failed"
+            ),
+            "limit_bar": operating_criteria["maximum_node_pressure_bar"],
+            "actual_maximum_bar": operating_network["maximum_node_pressure_bar"],
+        },
+        "minimum_pipe_velocity": {
+            "status": (
+                "not_assessed"
+                if operating_criteria["minimum_velocity_compliant"] is None
+                else "passed" if operating_criteria["minimum_velocity_compliant"] else "failed"
+            ),
+            "limit_m_s": operating_criteria["minimum_pipe_velocity_m_s"],
+            "actual_minimum_m_s": operating_network["minimum_pipe_velocity_m_s"],
         },
         "sector_inlet_pressures": {
             "status": (
