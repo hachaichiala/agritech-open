@@ -532,7 +532,7 @@ def test_complete_plan_keeps_theoretical_drip_leaching_separate_from_calendar():
     payload = load_example_payload("complete-plan")
     base_output = run_workflow(payload, workflow="complete-plan", language="en")
     payload["leaching_parameters"] = {
-        "irrigation_water_ec_ds_m": 1.0,
+        "irrigation_water_ec_ds_m": 1.2,
         "crop_max_soil_ec_ds_m": 4.0,
         "net_irrigation_depth_mm": 5.0,
         "irrigated_area_m2": 100.0,
@@ -558,14 +558,13 @@ def test_complete_plan_keeps_theoretical_drip_leaching_separate_from_calendar():
 
 def test_complete_plan_rejects_leaching_ec_mismatch_with_salinity_plan():
     payload = load_example_payload("complete-plan")
-    payload["water_quality_parameters"] = {"ecw_ds_m": 1.0}
     payload["leaching_parameters"] = {
-        "irrigation_water_ec_ds_m": 1.2,
+        "irrigation_water_ec_ds_m": 1.0,
         "crop_max_soil_ec_ds_m": 4.0,
         "net_irrigation_depth_mm": 5.0,
         "irrigated_area_m2": 100.0,
         "application_efficiency_percent": 90.0,
         "sector_flow_lph": 1000.0,
     }
-    with pytest.raises(ValueError, match="must match water_quality_parameters"):
+    with pytest.raises(ValueError, match="must match salinity_parameters"):
         run_workflow(payload, workflow="complete-plan", language="en")
