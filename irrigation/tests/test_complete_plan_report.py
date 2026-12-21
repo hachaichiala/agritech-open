@@ -473,3 +473,33 @@ def test_complete_plan_report_displays_spatial_sensor_variation(language, expect
     assert expected in report["markdown"]
     assert "0.0800" in report["markdown"]
     assert expected in report["html"]
+
+
+@pytest.mark.parametrize("language,expected", [
+    ("ar", "مراجعة عتبة RAW"),
+    ("fr", "vérification du seuil RAW"),
+    ("en", "RAW threshold review"),
+])
+def test_complete_plan_report_uses_aggregated_raw_trigger_review_flags(language, expected):
+    plan = _plan()
+    plan["soil_moisture_sensor_plans_by_sector"] = {
+        "orchard": {
+            "sensor_aggregation": {
+                "measured_root_zone_average_vwc": 0.225,
+                "sensor_layers": [{"measured_vwc": 0.225}],
+                "spatial_review_required": True,
+                "raw_trigger_review_required": True,
+                "spatial_sensor_assessment": {
+                    "spatial_review_required": False,
+                    "sensor_vwc_spread": 0.03,
+                    "available_water_fraction_spread": 0.20,
+                },
+            },
+            "decision": {"status": "verify_sensor"},
+            "irrigation_plan": {"status": "requires_sensor_verification"},
+        }
+    }
+
+    report = build_complete_plan_report(plan, language=language)
+
+    assert expected in report["markdown"]
