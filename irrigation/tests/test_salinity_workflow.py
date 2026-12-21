@@ -301,3 +301,42 @@ def test_soil_water_salinity_reconciliation_reports_zero_reference_as_not_compar
 
     assert result["sectors"][0]["status"] == "not_comparable_zero_soil_water_average"
     assert result["summary"]["not_comparable_count"] == 1
+
+@pytest.mark.parametrize(
+    ("sensor_decision", "sensor_gate_status", "expected"),
+    [
+        ("verify_sensor", "withheld_sensor_verification", "withheld_sensor_verification"),
+        ("hold", "withheld_drainage_review", "withheld_drainage_review"),
+        ("monitor", "monitoring_required", "monitoring_required"),
+        ("not_supplied", "sensor_data_not_supplied", "sensor_data_not_supplied"),
+    ],
+)
+def test_soil_water_salinity_reconciliation_keeps_operational_sensor_gate(
+    sensor_decision, sensor_gate_status, expected
+):
+    from irrigation.calculations import compare_soil_water_and_salinity_plans
+
+    result = compare_soil_water_and_salinity_plans(
+        {"sectors": [{
+            "name": "orchard",
+            "soil_water_trigger": {"irrigation": {
+                "gross_application_volume_l": 900.0,
+                "estimated_interval_days": 3.0,
+            }},
+            "estimated_runtime_hours": 1.5,
+        }]},
+        {"schedule": {"sectors": [{
+            "name": "orchard",
+            "daily_water_requirement_l": 360.0,
+            "runtime_hours": 0.6,
+            "sensor_decision": sensor_decision,
+            "sensor_gate_status": sensor_gate_status,
+        }]}},
+    )
+
+    sector = result["sectors"][0]
+    assert sector["operational_status"] == expected
+    assert sector["sensor_decision"] == sensor_decision
+    assert sector["sensor_gate_status"] == sensor_gate_status
+    # Reconciliation remains a diagnostic comparison, never an execution order.
+    assert sector["daily_volume_difference_l"] == pytest.approx(60.0)
