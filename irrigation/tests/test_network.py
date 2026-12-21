@@ -283,3 +283,26 @@ def test_branched_network_rejects_overflowed_velocity_head(monkeypatch):
         )
 
 
+
+
+
+def test_branched_network_accounts_for_root_local_demand_without_routing_it_through_pipes():
+    result = analyze_branched_pipe_network(
+        nodes=[
+            {"id": "source", "demand_lph": 100.0},
+            {"id": "outlet", "demand_lph": 900.0},
+        ],
+        pipes=[{
+            "id": "main",
+            "from_node": "source",
+            "to_node": "outlet",
+            "length_m": 10.0,
+            "diameter_m": 0.04,
+        }],
+        root_node_id="source",
+        root_pressure_bar=2.0,
+    )
+
+    assert result["total_network_demand_lph"] == pytest.approx(1000.0)
+    assert result["nodes"][0]["downstream_demand_lph"] == pytest.approx(1000.0)
+    assert result["pipes"][0]["flow_lph"] == pytest.approx(900.0)
