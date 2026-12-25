@@ -720,6 +720,31 @@ def build_complete_plan_report(plan_result, language="ar"):
             f"- ارتفاع الضخ عند نقطة التشغيل (م): {_number(network.get('operating_head_m'))}",
             f"- الفحوصات الفاشلة: {', '.join(network.get('failed_checks', [])) or 'لا يوجد'}",
         ])
+        sector_rows = network.get("sector_design_flow_assessments", [])
+        if isinstance(sector_rows, list) and sector_rows:
+            status_labels = {
+                "passed": {"ar": "ناجح", "fr": "Conforme", "en": "Passed"},
+                "failed": {"ar": "فاشل", "fr": "Échec", "en": "Failed"},
+                "not_assessed": {"ar": "غير مقيم", "fr": "Non évalué", "en": "Not assessed"},
+            }
+            heading = {
+                "ar": "نتائج توافق المضخة حسب القطاع",
+                "fr": "Compatibilité de la pompe par secteur",
+                "en": "Pump compatibility by sector",
+            }[language]
+            lines.extend(["", f"### {heading}"])
+            for sector_row in sector_rows:
+                sector_row = _mapping(sector_row)
+                status = status_labels.get(
+                    sector_row.get("status"), status_labels["not_assessed"]
+                )[language]
+                lines.append(
+                    f"- {sector_row.get('sector_name', 'غير مسمى')}: {status}, "
+                    f"Q design={_shown(sector_row.get('design_flow_lph'))} L/h, "
+                    f"Q fonctionnement={_shown(sector_row.get('operating_flow_lph'))} L/h, "
+                    f"écart={_shown(sector_row.get('flow_difference_percent'))} %, "
+                    f"marge de pression={_shown(sector_row.get('pressure_margin_bar'))} bar"
+                )
 
     measured_pump = _mapping(report.get("measured_pump_performance"))
     lines.extend(["", "## قياس أداء المضخة ميدانياً"])
