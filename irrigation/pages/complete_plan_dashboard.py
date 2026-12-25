@@ -17,7 +17,12 @@ _LABELS = {
         "language": "لغة العرض",
         "run": "تحليل الخطة وعرض النتائج",
         "input": "مدخلات الخطة بصيغة JSON",
-        "success": "اكتمل التحليل.",
+        "success": "اكتمل التحليل، والتصميم مستوفٍ للفحوصات الهيدروليكية.",
+        "hydraulic_failed_message": "اكتمل الحساب، لكن التصميم أخفق في فحص هيدروليكي واحد أو أكثر.",
+        "hydraulic_partial_message": "اكتمل الحساب، لكن تقييم التصميم غير مكتمل. راجع القطاعات غير المقيمة.",
+        "hydraulic_unknown_message": "اكتمل الحساب، لكن الحالة الهيدروليكية غير محددة.",
+        "hydraulic_passed": "ناجح", "hydraulic_failed": "فاشل",
+        "hydraulic_partially_assessed": "تقييم جزئي", "hydraulic_not_assessed": "غير مقيم",
         "error": "تعذر تنفيذ التحليل",
         "hydraulic": "الحالة الهيدروليكية",
         "sector_count": "عدد القطاعات",
@@ -115,7 +120,12 @@ _LABELS = {
         "language": "Langue",
         "run": "Analyser et afficher les résultats",
         "input": "Entrée JSON du plan",
-        "success": "Analyse terminée.",
+        "success": "Analyse terminée. Les vérifications hydrauliques sont conformes.",
+        "hydraulic_failed_message": "Calcul terminé, mais au moins une vérification hydraulique a échoué.",
+        "hydraulic_partial_message": "Calcul terminé, mais l’évaluation hydraulique est incomplète. Vérifiez les secteurs non évalués.",
+        "hydraulic_unknown_message": "Calcul terminé, mais l’état hydraulique n’est pas déterminé.",
+        "hydraulic_passed": "Conforme", "hydraulic_failed": "Échec",
+        "hydraulic_partially_assessed": "Évaluation partielle", "hydraulic_not_assessed": "Non évalué",
         "error": "Échec de l’analyse",
         "hydraulic": "État hydraulique",
         "sector_count": "Nombre de secteurs",
@@ -213,7 +223,12 @@ _LABELS = {
         "language": "Display language",
         "run": "Run plan and display results",
         "input": "Plan input JSON",
-        "success": "Analysis completed.",
+        "success": "Analysis completed. Hydraulic checks passed.",
+        "hydraulic_failed_message": "Calculation completed, but one or more hydraulic checks failed.",
+        "hydraulic_partial_message": "Calculation completed, but the hydraulic assessment is incomplete. Review unassessed sectors.",
+        "hydraulic_unknown_message": "Calculation completed, but hydraulic status is undetermined.",
+        "hydraulic_passed": "Passed", "hydraulic_failed": "Failed",
+        "hydraulic_partially_assessed": "Partially assessed", "hydraulic_not_assessed": "Not assessed",
         "error": "Analysis failed",
         "hydraulic": "Hydraulic status",
         "sector_count": "Number of sectors",
@@ -493,6 +508,16 @@ def build_complete_plan_dashboard_data(result, report, language="ar"):
 
 
 
+def localize_hydraulic_status(status, labels):
+    """Translate the overall hydraulic decision without treating execution as design approval."""
+    label_key = {
+        "passed": "hydraulic_passed",
+        "failed": "hydraulic_failed",
+        "partially_assessed": "hydraulic_partially_assessed",
+    }.get(status, "hydraulic_not_assessed")
+    return labels[label_key]
+
+
 def build_sector_pump_compatibility_display_rows(assessment, labels):
     """Build localized sector-level pump duty rows without recalculating hydraulics."""
     if not isinstance(assessment, dict):
@@ -616,11 +641,22 @@ def main():
         st.error(f"{labels['error']}: {exc}")
         return
 
-    st.success(labels["success"])
+    overall_hydraulic_status = report.get("overall_hydraulic_status")
+    if overall_hydraulic_status == "passed":
+        st.success(labels["success"])
+    elif overall_hydraulic_status == "failed":
+        st.error(labels["hydraulic_failed_message"])
+    elif overall_hydraulic_status == "partially_assessed":
+        st.warning(labels["hydraulic_partial_message"])
+    else:
+        st.info(labels["hydraulic_unknown_message"])
     soil_summary = data["soil_summary"]
     calendar_summary = data["calendar_summary"]
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric(labels["hydraulic"], str(report.get("overall_hydraulic_status") or labels["not_available"]))
+    c1.metric(
+        labels["hydraulic"],
+        localize_hydraulic_status(overall_hydraulic_status, labels),
+    )
     c2.metric(labels["sector_count"], report.get("sector_count", 0))
     runtime_fit = soil_summary.get("fits_available_runtime")
     c3.metric(labels["runtime_fit"], labels["yes"] if runtime_fit is True else labels["no"] if runtime_fit is False else labels["not_available"])
