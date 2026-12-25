@@ -5,6 +5,7 @@ from irrigation.pages.complete_plan_dashboard import (
     build_complete_plan_dashboard_data,
     build_emitter_uniformity_display_rows,
     build_sector_pump_compatibility_display_rows,
+    localize_hydraulic_status,
     _LABELS,
 )
 
@@ -497,3 +498,35 @@ def test_sector_pump_compatibility_dashboard_rows_are_localized():
     assert english[0]["Actual maximum emitter pressure (bar)"] == 1.8
     assert english[0]["Maximum allowed emitter pressure (bar)"] == 4.0
     assert english[2]["Operating flow (L/h)"] is None
+
+
+def test_overall_hydraulic_status_is_localized_and_not_confused_with_execution_success():
+    expected = {
+        "ar": {
+            "passed": "ناجح",
+            "failed": "فاشل",
+            "partially_assessed": "تقييم جزئي",
+            None: "غير مقيم",
+        },
+        "fr": {
+            "passed": "Conforme",
+            "failed": "Échec",
+            "partially_assessed": "Évaluation partielle",
+            None: "Non évalué",
+        },
+        "en": {
+            "passed": "Passed",
+            "failed": "Failed",
+            "partially_assessed": "Partially assessed",
+            None: "Not assessed",
+        },
+    }
+
+    for language, statuses in expected.items():
+        labels = _LABELS[language]
+        for status, translated in statuses.items():
+            assert localize_hydraulic_status(status, labels) == translated
+
+    assert _LABELS["ar"]["hydraulic_failed_message"] != _LABELS["ar"]["success"]
+    assert _LABELS["fr"]["hydraulic_partial_message"] != _LABELS["fr"]["success"]
+    assert _LABELS["en"]["hydraulic_unknown_message"] != _LABELS["en"]["success"]
