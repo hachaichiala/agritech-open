@@ -414,6 +414,17 @@ def build_complete_plan_dashboard_data(result, report, language="ar"):
         "leaching_requirement_assessment": report.get("leaching_requirement_assessment"),
         "crop_specific_leaching_by_sector": report.get("crop_specific_leaching_by_sector"),
         "network_pump": report.get("network_pump_assessment"),
+        "pump_operating_point": report.get("pump_operating_point"),
+        "pump_operating_assessment": (
+            dict(
+                (report.get("network_pump_analysis") or {}).get(
+                    "operating_point_assessment"
+                ) or {}
+            )
+            if isinstance(report.get("network_pump_analysis"), dict)
+            else None
+        ),
+        "pump_power": report.get("pump_power"),
         "network_pump_hydraulics": (
             dict(
                 (report.get("network_pump_analysis") or {}).get(
