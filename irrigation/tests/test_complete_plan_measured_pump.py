@@ -169,18 +169,18 @@ def test_complete_plan_fails_only_the_sector_with_insufficient_inlet_pressure():
     payload["network_pump_parameters"] = _network_pump_parameters(
         [
             {"id": "trees_node", "demand_lph": 400.0},
-            {"id": "second_node", "demand_lph": 500.0},
+            {"id": "second_node", "demand_lph": 400.0},
         ],
         [
             {
                 "name": "trees",
                 "node_id": "trees_node",
-                "minimum_pressure_bar": 0.5,
+                "minimum_pressure_bar": required_pressure,
             },
             {
                 "name": "second",
                 "node_id": "second_node",
-                "minimum_pressure_bar": 1.0,
+                "minimum_pressure_bar": required_pressure,
             },
         ],
     )
