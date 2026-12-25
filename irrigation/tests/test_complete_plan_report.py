@@ -648,4 +648,8 @@ def test_complete_plan_report_localizes_overall_and_network_status(language, exp
         assert f"Hydraulic status: {label}" in report["markdown"] if language == "en" else (
             label in report["markdown"]
         )
+        assert label in report["html"]
+        assert report["overall_hydraulic_status"] == status
+        assert report["network_pump_assessment"]["status"] == status
+        assert status in report["json"]
         assert label in report["markdown"]
