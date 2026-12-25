@@ -518,6 +518,17 @@ def localize_hydraulic_status(status, labels):
     return labels[label_key]
 
 
+def hydraulic_status_notice(status, labels):
+    """Return the correct UI severity and message for a hydraulic decision."""
+    if status == "passed":
+        return "success", labels["success"]
+    if status == "failed":
+        return "error", labels["hydraulic_failed_message"]
+    if status == "partially_assessed":
+        return "warning", labels["hydraulic_partial_message"]
+    return "info", labels["hydraulic_unknown_message"]
+
+
 def build_sector_pump_compatibility_display_rows(assessment, labels):
     """Build localized sector-level pump duty rows without recalculating hydraulics."""
     if not isinstance(assessment, dict):
@@ -642,14 +653,10 @@ def main():
         return
 
     overall_hydraulic_status = report.get("overall_hydraulic_status")
-    if overall_hydraulic_status == "passed":
-        st.success(labels["success"])
-    elif overall_hydraulic_status == "failed":
-        st.error(labels["hydraulic_failed_message"])
-    elif overall_hydraulic_status == "partially_assessed":
-        st.warning(labels["hydraulic_partial_message"])
-    else:
-        st.info(labels["hydraulic_unknown_message"])
+    notice_level, notice_message = hydraulic_status_notice(
+        overall_hydraulic_status, labels
+    )
+    getattr(st, notice_level)(notice_message)
     soil_summary = data["soil_summary"]
     calendar_summary = data["calendar_summary"]
     c1, c2, c3, c4 = st.columns(4)
