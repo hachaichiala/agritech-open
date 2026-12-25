@@ -106,6 +106,17 @@ class CompletePlanInput:
         if len(sector_names) != len(set(sector_names)):
             raise ValueError("complete-plan sector names must be unique.")
 
+        network_pump_parameters = payload.get("network_pump_parameters")
+        if network_pump_parameters is not None:
+            sector_name = network_pump_parameters.get("sector_name")
+            if sector_name is not None and (
+                not isinstance(sector_name, str) or not sector_name.strip()
+            ):
+                raise ValueError(
+                    "complete-plan field 'network_pump_parameters.sector_name' "
+                    "must be a non-empty string when supplied."
+                )
+
         for key in (
             "upstream_system_parameters",
             "pump_data",
