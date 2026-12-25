@@ -1114,13 +1114,7 @@ def _run_complete_plan(payload):
             for item in sector_design.get("sectors", [])
             if isinstance(item, dict) and isinstance(item.get("name"), str)
         }
-        if sector_name is None:
-            if len(designed_sectors) != 1:
-                raise ValueError(
-                    "network_pump_parameters.sector_name is required when complete-plan contains multiple sectors."
-                )
-            sector_name = next(iter(designed_sectors))
-        if sector_name not in designed_sectors:
+        if sector_name is not None and sector_name not in designed_sectors:
             raise ValueError(
                 f"network_pump_parameters.sector_name '{sector_name}' does not match a designed sector."
             )
@@ -1144,40 +1138,123 @@ def _run_complete_plan(payload):
         network_pump_analysis = analyze_branched_network_pump_operation(
             **network_pump_parameters
         )
-        sector_duty = designed_sectors[sector_name]["analysis"]["design_duty"]
-        sector_flow_m3_s = sector_duty["sector_design_flow_m3_s"]
-        operating_flow_m3_s = network_pump_analysis["operating_point_hydraulics"]["flow_m3_s"]
-        flow_difference_percent = (
-            abs(operating_flow_m3_s - sector_flow_m3_s)
-            / sector_flow_m3_s
-            * 100.0
-        )
-        flow_tolerance_percent = payload.get("flow_match_tolerance_percent", 5.0)
-        flow_match = flow_difference_percent <= flow_tolerance_percent
-        flow_check = {
-            "status": "passed" if flow_match else "failed",
-            "sector_name": sector_name,
-            "sector_design_flow_m3_s": sector_flow_m3_s,
-            "network_pump_operating_flow_m3_s": operating_flow_m3_s,
-            "flow_difference_percent": flow_difference_percent,
-            "tolerance_percent": flow_tolerance_percent,
+        operating_hydraulics = network_pump_analysis["operating_point_hydraulics"]
+        operating_network = operating_hydraulics["network_analysis"]
+        operating_nodes = {
+            item["node_id"]: item
+            for item in operating_network.get("nodes", [])
+            if isinstance(item, dict) and isinstance(item.get("node_id"), str)
         }
+        supplied_sectors = {
+            item["name"]: item
+            for item in operating_network.get("sector_supply_assessment", {}).get("sectors", [])
+            if isinstance(item, dict) and isinstance(item.get("name"), str)
+        }
+        flow_tolerance_percent = payload.get("flow_match_tolerance_percent", 5.0)
+        sector_duty_assessments = []
+        for designed_name, designed_item in designed_sectors.items():
+            if sector_name is not None and designed_name != sector_name:
+                continue
+            duty = designed_item["analysis"]["design_duty"]
+            supply = supplied_sectors.get(designed_name)
+            node = operating_nodes.get(supply.get("node_id")) if supply else None
+            if supply is None or node is None:
+                sector_duty_assessments.append({
+                    "sector_name": designed_name,
+                    "status": "not_assessed",
+                    "reason": "No matching network sector pressure requirement and node flow were supplied.",
+                    "design_flow_lph": duty["sector_design_flow_lph"],
+                    "operating_flow_lph": None,
+                    "flow_difference_percent": None,
+                    "pressure_compliant": None,
+                })
+                continue
+
+            design_flow_lph = duty["sector_design_flow_lph"]
+            operating_sector_flow_lph = node["downstream_demand_lph"]
+            flow_difference_percent = (
+                abs(operating_sector_flow_lph - design_flow_lph)
+                / design_flow_lph
+                * 100.0
+            )
+            flow_match = flow_difference_percent <= flow_tolerance_percent
+            pressure_compliant = supply["pressure_compliant"]
+            status = (
+                "failed" if not flow_match or not pressure_compliant
+                else "passed"
+            )
+            sector_duty_assessments.append({
+                "sector_name": designed_name,
+                "status": status,
+                "design_flow_lph": design_flow_lph,
+                "operating_flow_lph": operating_sector_flow_lph,
+                "flow_difference_percent": flow_difference_percent,
+                "flow_tolerance_percent": flow_tolerance_percent,
+                "flow_matches_design": flow_match,
+                "node_id": supply["node_id"],
+                "available_pressure_bar": supply["available_pressure_bar"],
+                "minimum_required_pressure_bar": supply["minimum_required_pressure_bar"],
+                "pressure_margin_bar": supply["pressure_margin_bar"],
+                "pressure_compliant": pressure_compliant,
+            })
+
+        assessed_sector_statuses = [
+            item["status"] for item in sector_duty_assessments
+        ]
+        sector_duty_status = (
+            "failed" if "failed" in assessed_sector_statuses
+            else "not_assessed" if not assessed_sector_statuses or "not_assessed" in assessed_sector_statuses
+            else "passed"
+        )
         network_assessment = network_pump_analysis["operating_point_assessment"]
-        network_assessment["checks"]["selected_sector_flow_match"] = flow_check
-        if not flow_match:
-            network_assessment["failed_checks"].append("selected_sector_flow_match")
-            network_assessment["status"] = "failed"
-        network_pump_analysis["sector_design_flow_assessment"] = flow_check
+        network_assessment["checks"]["sector_design_duties"] = {
+            "status": sector_duty_status,
+            "assessed_sector_count": sum(
+                item["status"] != "not_assessed" for item in sector_duty_assessments
+            ),
+            "total_sector_count": len(designed_sectors),
+            "failed_sector_names": [
+                item["sector_name"] for item in sector_duty_assessments
+                if item["status"] == "failed"
+            ],
+            "not_assessed_sector_names": [
+                item["sector_name"] for item in sector_duty_assessments
+                if item["status"] == "not_assessed"
+            ],
+            "sectors": sector_duty_assessments,
+        }
+        network_assessment["failed_checks"] = [
+            name for name, item in network_assessment["checks"].items()
+            if item["status"] == "failed"
+        ]
+        network_assessment["not_assessed_checks"] = [
+            name for name, item in network_assessment["checks"].items()
+            if item["status"] == "not_assessed"
+        ]
+        network_assessment["insufficient_data_checks"] = [
+            name for name, item in network_assessment["checks"].items()
+            if item["status"] == "insufficient_data"
+        ]
+        network_assessment["status"] = (
+            "failed" if network_assessment["failed_checks"]
+            else "partially_assessed" if (
+                network_assessment["not_assessed_checks"]
+                or network_assessment["insufficient_data_checks"]
+            )
+            else "passed"
+        )
+        network_pump_analysis["sector_design_flow_assessments"] = sector_duty_assessments
+        if len(sector_duty_assessments) == 1:
+            network_pump_analysis["sector_design_flow_assessment"] = sector_duty_assessments[0]
         decision_summary["network_pump_assessment"] = {
             "status": network_assessment["status"],
             "checks": network_assessment["checks"],
             "failed_checks": network_assessment["failed_checks"],
             "not_assessed_checks": network_assessment["not_assessed_checks"],
+            "sector_design_flow_assessments": sector_duty_assessments,
             "sector_name": sector_name,
-            "sector_design_flow_m3_s": sector_flow_m3_s,
-            "operating_flow_m3_s": operating_flow_m3_s,
-            "flow_difference_percent": flow_difference_percent,
-            "operating_head_m": network_pump_analysis["operating_point_hydraulics"]["pump_head_m"],
+            "operating_flow_m3_s": operating_hydraulics["flow_m3_s"],
+            "operating_head_m": operating_hydraulics["pump_head_m"],
             "npsh_analysis": network_pump_analysis["npsh_analysis"],
         }
         network_status = network_assessment["status"]
@@ -1190,7 +1267,7 @@ def _run_complete_plan(payload):
             decision_summary["overall_hydraulic_status"] = "passed"
         if network_status == "failed":
             decision_summary.setdefault("warnings", []).append(
-                "Branched network or pump operating-point assessment failed."
+                "Branched network, sector duty, or pump operating-point assessment failed."
             )
     water_meter_accuracy_assessment = None
     if "water_meter_accuracy_parameters" in payload:
