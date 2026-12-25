@@ -279,6 +279,7 @@ def test_complete_plan_validation_summary_distinguishes_field_and_hydraulic_emit
     by_name = {row["assessment"]: row for row in rows}
     assert by_name["Emitter discharge uniformity: orchard"]["evidence_basis"] == "Hydraulic model estimate"
     assert by_name["Emitter discharge uniformity: vegetables"]["data_status"] == "Not estimated"
+    assert by_name["Emitter discharge uniformity: greenhouse"]["data_status"] == "Available"
     assert by_name["Emitter discharge uniformity: greenhouse"]["evidence_basis"] == "Field measurements"
 
 
