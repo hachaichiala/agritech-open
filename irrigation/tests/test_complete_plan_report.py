@@ -614,6 +614,7 @@ def test_complete_plan_report_localizes_sector_pump_compatibility_statuses():
             "sector_name": "orchard",
             "status": "failed",
             "design_flow_lph": 1200.0,
+            "actual_sector_flow_lph": 1100.0,
             "operating_flow_lph": 900.0,
             "flow_difference_percent": 25.0,
             "available_pressure_bar": 0.8,
