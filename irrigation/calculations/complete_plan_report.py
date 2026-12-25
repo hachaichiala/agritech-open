@@ -1,11 +1,64 @@
 """Readable technical reporting for integrated complete-plan results."""
 
 import json
+import math
 from html import escape
 
 
 def _mapping(value):
     return value if isinstance(value, dict) else {}
+
+
+
+def _has_complete_field_emitter_measurement(measurement):
+    """Return True only when field uniformity has a usable, representative sample."""
+    if not isinstance(measurement, dict):
+        return False
+    sample = _mapping(measurement.get("sample"))
+    uniformity = _mapping(measurement.get("uniformity"))
+    measurements = measurement.get("measurements")
+    if not isinstance(measurements, list) or len(measurements) < 4:
+        return False
+    count = sample.get("emitter_count")
+    if isinstance(count, bool) or not isinstance(count, int) or count != len(measurements):
+        return False
+    for key in (
+        "low_quarter_discharge_uniformity_percent",
+        "flow_coefficient_of_variation_percent",
+    ):
+        value = uniformity.get(key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            return False
+    if not 0 <= uniformity["low_quarter_discharge_uniformity_percent"] <= 100:
+        return False
+    if uniformity["flow_coefficient_of_variation_percent"] < 0:
+        return False
+    positions = set()
+    lateral_positions = {}
+    has_lateral_ids = [item.get("lateral_id") is not None for item in measurements if isinstance(item, dict)]
+    if len(has_lateral_ids) != len(measurements) or (any(has_lateral_ids) and not all(has_lateral_ids)):
+        return False
+    for item in measurements:
+        if not isinstance(item, dict):
+            return False
+        flow = item.get("measured_flow_lph")
+        if isinstance(flow, bool) or not isinstance(flow, (int, float)) or not math.isfinite(flow) or flow <= 0:
+            return False
+        position = item.get("position")
+        if position not in {"head", "middle", "tail"}:
+            return False
+        positions.add(position)
+        lateral_id = item.get("lateral_id")
+        if lateral_id is not None:
+            if not isinstance(lateral_id, str) or not lateral_id.strip():
+                return False
+            lateral_positions.setdefault(lateral_id, set()).add(position)
+    if positions != {"head", "middle", "tail"}:
+        return False
+    return all(
+        lateral_positions.get(lateral_id) == {"head", "middle", "tail"}
+        for lateral_id in lateral_positions
+    )
 
 
 def _number(value, digits=2):
@@ -115,7 +168,8 @@ def build_complete_plan_report(plan_result, language="ar"):
         emitter_type = sector_analysis.get("emitter_type")
         field_measurement = _mapping(field_measurements_by_sector.get(item.get("name")))
         field_uniformity = _mapping(field_measurement.get("uniformity"))
-        has_field_measurement = bool(field_uniformity)
+        has_field_measurement = _has_complete_field_emitter_measurement(field_measurement)
+        has_incomplete_field_measurement = bool(field_measurement) and not has_field_measurement
         modeled = (
             emitter_type == "non_compensating"
             and bool(flow_distribution)
@@ -141,7 +195,11 @@ def build_complete_plan_report(plan_result, language="ar"):
             ),
             "minimum_emitter_pressure_bar": sector_analysis.get("minimum_emitter_pressure_bar"),
             "maximum_emitter_pressure_bar": sector_analysis.get("maximum_emitter_pressure_bar"),
-            "field_validation": "completed" if has_field_measurement else "required",
+            "field_validation": (
+                "completed" if has_field_measurement
+                else "incomplete" if has_incomplete_field_measurement
+                else "required"
+            ),
             "field_measurement_required": not has_field_measurement,
             "field_measurement": dict(field_measurement) if has_field_measurement else None,
             "limitations": (
@@ -354,7 +412,11 @@ def build_complete_plan_report(plan_result, language="ar"):
                     f"{_number(sector['emitter_flow_uniformity']['maximum_emitter_pressure_bar'])}"
                 ),
                 sector["emitter_flow_uniformity"]["status"],
-                "مكتمل" if field_stats else "مطلوب",
+                (
+                    "مكتمل" if sector["emitter_flow_uniformity"]["field_validation"] == "completed"
+                    else "غير مكتمل" if sector["emitter_flow_uniformity"]["field_validation"] == "incomplete"
+                    else "مطلوب"
+                ),
             ])
             + " |"
         )
