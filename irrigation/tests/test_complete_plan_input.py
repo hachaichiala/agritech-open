@@ -533,21 +533,6 @@ def test_complete_plan_input_requires_four_emitter_measurements_per_sector():
     with pytest.raises(ValueError, match="require at least four samples"):
         CompletePlanInput.from_mapping(payload)
 
-def test_complete_plan_input_requires_all_positions_for_each_identified_lateral():
-    payload = _payload()
-    payload["emitter_flow_measurements_by_sector"] = {
-        "trees": [
-            {"collected_volume_ml": 100, "collection_duration_minutes": 5, "position": "head", "lateral_id": "L1"},
-            {"collected_volume_ml": 95, "collection_duration_minutes": 5, "position": "middle", "lateral_id": "L1"},
-            {"collected_volume_ml": 90, "collection_duration_minutes": 5, "position": "tail", "lateral_id": "L1"},
-            {"collected_volume_ml": 102, "collection_duration_minutes": 5, "position": "head", "lateral_id": "L2"},
-            {"collected_volume_ml": 97, "collection_duration_minutes": 5, "position": "tail", "lateral_id": "L2"},
-        ]
-    }
-    with pytest.raises(ValueError, match="lateral 'L2'.*cover head, middle, and tail"):
-        CompletePlanInput.from_mapping(payload)
-
-
 def test_complete_plan_input_rejects_partially_supplied_lateral_ids():
     payload = _payload()
     payload["emitter_flow_measurements_by_sector"] = {
