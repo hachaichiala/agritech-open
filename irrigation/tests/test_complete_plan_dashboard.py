@@ -6,6 +6,7 @@ from irrigation.pages.complete_plan_dashboard import (
     build_emitter_uniformity_display_rows,
     build_sector_pump_compatibility_display_rows,
     localize_hydraulic_status,
+    hydraulic_status_notice,
     _LABELS,
 )
 
@@ -530,3 +531,10 @@ def test_overall_hydraulic_status_is_localized_and_not_confused_with_execution_s
     assert _LABELS["ar"]["hydraulic_failed_message"] != _LABELS["ar"]["success"]
     assert _LABELS["fr"]["hydraulic_partial_message"] != _LABELS["fr"]["success"]
     assert _LABELS["en"]["hydraulic_unknown_message"] != _LABELS["en"]["success"]
+
+    for language in ("ar", "fr", "en"):
+        labels = _LABELS[language]
+        assert hydraulic_status_notice("passed", labels)[0] == "success"
+        assert hydraulic_status_notice("failed", labels)[0] == "error"
+        assert hydraulic_status_notice("partially_assessed", labels)[0] == "warning"
+        assert hydraulic_status_notice(None, labels)[0] == "info"
