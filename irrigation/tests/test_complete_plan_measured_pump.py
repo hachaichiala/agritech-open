@@ -100,6 +100,7 @@ def _pump_curve_for_operating_flow(flow_m3_s, head_m):
 
 def test_complete_plan_pump_operating_point_matches_report_and_dashboard():
     payload = load_example_payload("complete-plan")
+    payload["pump_efficiency_percent"] = 50.0
     payload["pump_data"] = _pump_curve_for_operating_flow(
         400.0 / 3_600_000.0,
         0.5 * 10.197162129779,
@@ -148,6 +149,7 @@ def test_complete_plan_marks_only_the_sector_with_a_flow_mismatch_as_failed():
     payload["soil_water_by_sector"]["second"] = dict(
         payload["soil_water_by_sector"]["trees"]
     )
+    payload["pump_efficiency_percent"] = 50.0
     payload["pump_data"] = _pump_curve_for_operating_flow(
         900.0 / 3_600_000.0,
         1.0 * 10.197162129779,
@@ -200,6 +202,7 @@ def test_complete_plan_marks_unmatched_sector_operating_data_not_assessed():
             "minimum_pressure_bar": 0.5,
         }],
     )
+    payload["pump_efficiency_percent"] = 50.0
     payload["pump_data"] = _pump_curve_for_operating_flow(
         400.0 / 3_600_000.0,
         0.5 * 10.197162129779,
