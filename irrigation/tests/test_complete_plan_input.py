@@ -485,7 +485,7 @@ def test_complete_plan_input_rejects_unknown_emitter_measurement_sector():
         "other": [{
             "collected_volume_ml": 100,
             "collection_duration_minutes": 5,
-            "position": "near_inlet",
+            "position": "head",
         }]
     }
     with pytest.raises(ValueError, match="contains unknown sectors"):
@@ -510,7 +510,7 @@ def test_complete_plan_input_accepts_complete_emitter_measurements():
         "trees": [{
             "collected_volume_ml": 100,
             "collection_duration_minutes": 5,
-            "position": "near_inlet",
+            "position": "head",
             "lateral_id": "L1",
         }]
     }
