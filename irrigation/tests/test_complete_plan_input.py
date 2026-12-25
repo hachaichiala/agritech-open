@@ -545,3 +545,49 @@ def test_complete_plan_input_rejects_partially_supplied_lateral_ids():
     }
     with pytest.raises(ValueError, match="lateral_id for every sample"):
         CompletePlanInput.from_mapping(payload)
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("collected_volume_ml", 0),
+        ("collected_volume_ml", -1),
+        ("collected_volume_ml", True),
+        ("collected_volume_ml", "100"),
+        ("collected_volume_ml", float("nan")),
+        ("collected_volume_ml", float("inf")),
+        ("collection_duration_minutes", 0),
+        ("collection_duration_minutes", -1),
+        ("collection_duration_minutes", False),
+        ("collection_duration_minutes", "5"),
+        ("collection_duration_minutes", float("nan")),
+        ("collection_duration_minutes", float("inf")),
+    ],
+)
+def test_complete_plan_input_rejects_invalid_emitter_measurement_values(field, value):
+    payload = _payload()
+    samples = [
+        {"collected_volume_ml": 100, "collection_duration_minutes": 5, "position": "head"},
+        {"collected_volume_ml": 95, "collection_duration_minutes": 5, "position": "middle"},
+        {"collected_volume_ml": 90, "collection_duration_minutes": 5, "position": "tail"},
+        {"collected_volume_ml": 92, "collection_duration_minutes": 5, "position": "tail"},
+    ]
+    samples[0][field] = value
+    payload["emitter_flow_measurements_by_sector"] = {"trees": samples}
+
+    with pytest.raises(ValueError, match=f"{field} must be finite and positive"):
+        CompletePlanInput.from_mapping(payload)
+
+
+def test_complete_plan_input_rejects_emitter_measurement_that_overflows_calculated_flow():
+    payload = _payload()
+    payload["emitter_flow_measurements_by_sector"] = {
+        "trees": [
+            {"collected_volume_ml": 1e308, "collection_duration_minutes": 1e-308, "position": "head"},
+            {"collected_volume_ml": 100, "collection_duration_minutes": 5, "position": "middle"},
+            {"collected_volume_ml": 90, "collection_duration_minutes": 5, "position": "tail"},
+            {"collected_volume_ml": 92, "collection_duration_minutes": 5, "position": "tail"},
+        ]
+    }
+
+    with pytest.raises(ValueError, match="produces a non-finite or non-positive flow"):
+        CompletePlanInput.from_mapping(payload)
