@@ -595,3 +595,5 @@ def test_complete_plan_report_marks_incomplete_field_uniformity_as_unverified():
     assert "80.00" not in report["markdown"]
     assert "غير مكتمل" in report["markdown"]
     assert "غير مكتمل" in report["html"]
+    assert "Incomplet" in build_complete_plan_report(plan, language="fr")["markdown"]
+    assert "Incomplete" in build_complete_plan_report(plan, language="en")["markdown"]
