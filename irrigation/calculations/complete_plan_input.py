@@ -717,6 +717,10 @@ class CompletePlanInput:
                     raise ValueError(
                         f"emitter_flow_measurements_by_sector['{sector_name}'] must be a JSON list."
                     )
+                if len(samples) < 4:
+                    raise ValueError(
+                        f"Emitter measurements for sector '{sector_name}' require at least four samples."
+                    )
                 for index, sample in enumerate(samples, start=1):
                     if not isinstance(sample, dict):
                         raise ValueError(
