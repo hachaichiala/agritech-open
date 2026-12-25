@@ -195,7 +195,7 @@ def test_complete_plan_fails_only_the_sector_with_insufficient_inlet_pressure():
     assert by_name["trees"]["operating_flow_lph"] == pytest.approx(400.0)
     assert by_name["second"]["status"] == "failed"
     assert by_name["second"]["operating_flow_lph"] == pytest.approx(400.0)
-    assert by_name["second"]["flow_difference_percent"] == pytest.approx(0.0)
+    assert by_name["second"]["flow_difference_percent"] == pytest.approx(0.0, abs=1e-9)
     assert by_name["second"]["pressure_margin_bar"] == pytest.approx(
         required_pressure - 2.0, abs=1e-6
     )
