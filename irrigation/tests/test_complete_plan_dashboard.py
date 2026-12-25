@@ -434,7 +434,10 @@ def test_sector_pump_compatibility_dashboard_rows_are_localized():
                         "operating_flow_lph": 1198.0,
                         "flow_difference_percent": 0.17,
                         "available_pressure_bar": 1.32,
-                        "minimum_required_pressure_bar": 1.2,
+                        "design_inlet_pressure_bar": 1.3,
+                        "minimum_required_pressure_bar": 1.0,
+                        "minimum_emitter_pressure_bar": 1.1,
+                        "maximum_emitter_pressure_bar": 1.8,
                         "maximum_allowed_pressure_bar": 4.0,
                         "pressure_margin_bar": 0.12,
                     },
@@ -445,7 +448,10 @@ def test_sector_pump_compatibility_dashboard_rows_are_localized():
                         "operating_flow_lph": 650.0,
                         "flow_difference_percent": 18.75,
                         "available_pressure_bar": 0.8,
+                        "design_inlet_pressure_bar": 1.3,
                         "minimum_required_pressure_bar": 1.0,
+                        "minimum_emitter_pressure_bar": 0.8,
+                        "maximum_emitter_pressure_bar": 1.4,
                         "maximum_allowed_pressure_bar": 4.0,
                         "pressure_margin_bar": -0.2,
                     },
@@ -481,7 +487,10 @@ def test_sector_pump_compatibility_dashboard_rows_are_localized():
     assert english[0]["Status"] == "Passed"
     assert english[1]["Status"] == "Failed"
     assert english[2]["Status"] == "Not assessed"
-    assert english[0]["Available pressure (bar)"] == 1.32
-    assert english[0]["Required pressure (bar)"] == 1.2
-    assert english[0]["Maximum allowed pressure (bar)"] == 4.0
+    assert english[0]["Available inlet pressure (bar)"] == 1.32
+    assert english[0]["Design inlet pressure (bar)"] == 1.3
+    assert english[0]["Minimum emitter pressure (bar)"] == 1.0
+    assert english[0]["Actual minimum emitter pressure (bar)"] == 1.1
+    assert english[0]["Actual maximum emitter pressure (bar)"] == 1.8
+    assert english[0]["Maximum allowed emitter pressure (bar)"] == 4.0
     assert english[2]["Operating flow (L/h)"] is None
