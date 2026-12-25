@@ -733,13 +733,15 @@ def build_complete_plan_report(plan_result, language="ar"):
                 "en": "Pump compatibility by sector",
             }
             flow_labels = {
-                "ar": ("التدفق التصميمي", "التدفق التشغيلي", "فرق التدفق", "الضغط المتاح", "الضغط المطلوب", "الضغط الأقصى المسموح", "هامش الضغط"),
-                "fr": ("Débit de conception", "Débit au fonctionnement", "Écart de débit", "Pression disponible", "Pression requise", "Pression maximale autorisée", "Marge de pression"),
-                "en": ("Design flow", "Operating flow", "Flow difference", "Available pressure", "Required pressure", "Maximum allowed pressure", "Pressure margin"),
+                "ar": ("التدفق التصميمي", "التدفق التشغيلي", "فرق التدفق", "ضغط المدخل المتاح", "ضغط المدخل التصميمي", "الحد الأدنى لضغط النقاطة", "أدنى ضغط فعلي للنقاطات", "أعلى ضغط فعلي للنقاطات", "الحد الأقصى لضغط النقاطة", "هامش الضغط"),
+                "fr": ("Débit de conception", "Débit au fonctionnement", "Écart de débit", "Pression d’entrée disponible", "Pression d’entrée de conception", "Pression minimale des goutteurs", "Pression minimale réelle des goutteurs", "Pression maximale réelle des goutteurs", "Pression maximale autorisée aux goutteurs", "Marge de pression"),
+                "en": ("Design flow", "Operating flow", "Flow difference", "Available inlet pressure", "Design inlet pressure", "Minimum emitter pressure", "Actual minimum emitter pressure", "Actual maximum emitter pressure", "Maximum allowed emitter pressure", "Pressure margin"),
             }
             (
                 design_label, operating_label, difference_label,
-                available_label, required_label, maximum_label, margin_label,
+                available_label, design_inlet_label, required_label,
+                minimum_emitter_label, maximum_emitter_actual_label,
+                maximum_label, margin_label,
             ) = flow_labels[language]
             lines.extend(["", f"### {headings[language]}"])
             for sector_row in sector_rows:
@@ -753,7 +755,10 @@ def build_complete_plan_report(plan_result, language="ar"):
                     f"{operating_label}={_shown(sector_row.get('operating_flow_lph'))} L/h, "
                     f"{difference_label}={_shown(sector_row.get('flow_difference_percent'))} %, "
                     f"{available_label}={_shown(sector_row.get('available_pressure_bar'))} bar, "
+                    f"{design_inlet_label}={_shown(sector_row.get('design_inlet_pressure_bar'))} bar, "
                     f"{required_label}={_shown(sector_row.get('minimum_required_pressure_bar'))} bar, "
+                    f"{minimum_emitter_label}={_shown(sector_row.get('minimum_emitter_pressure_bar'))} bar, "
+                    f"{maximum_emitter_actual_label}={_shown(sector_row.get('maximum_emitter_pressure_bar'))} bar, "
                     f"{maximum_label}={_shown(sector_row.get('maximum_allowed_pressure_bar'))} bar, "
                     f"{margin_label}={_shown(sector_row.get('pressure_margin_bar'))} bar"
                 )
