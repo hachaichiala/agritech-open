@@ -592,6 +592,7 @@ def test_complete_plan_report_marks_incomplete_field_uniformity_as_unverified():
 
     assert uniformity["field_validation"] == "incomplete"
     assert uniformity["field_measurement_required"] is True
+    assert uniformity["field_measurement"]["sample"]["emitter_count"] == 4
     assert "80.00" not in report["markdown"]
     assert "غير مكتمل" in report["markdown"]
     assert "غير مكتمل" in report["html"]
