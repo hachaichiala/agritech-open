@@ -91,7 +91,7 @@ def _pump_curve_for_operating_flow(flow_m3_s, head_m):
         "manufacturer": "Test",
         "model": "Test pump",
         "pump_curve": [
-            [0.0001, 30.0],
+            [0.0001, max(30.0, head_m + 1.0)],
             [flow_m3_s, head_m],
             [0.0004, 2.0],
         ],
@@ -329,4 +329,35 @@ def test_complete_plan_fails_sector_flow_mismatch_when_pressure_is_met():
     assert by_name["second"]["flow_matches_design"] is False
     assert by_name["second"]["pressure_compliant"] is True
     assert by_name["second"]["pressure_margin_bar"] == pytest.approx(0.0, abs=1e-6)
+    assert output["report"]["overall_hydraulic_status"] == "failed"
+
+
+def test_complete_plan_fails_sector_when_available_pressure_exceeds_emitter_limit():
+    payload = load_example_payload("complete-plan")
+    payload["pump_efficiency_percent"] = 50.0
+    payload["pump_data"] = _pump_curve_for_operating_flow(
+        400.0 / 3_600_000.0,
+        4.5 * 10.197162129779,
+    )
+    payload["network_pump_parameters"] = _network_pump_parameters(
+        [{"id": "trees_node", "demand_lph": 400.0}],
+        [{
+            "name": "trees",
+            "node_id": "trees_node",
+            "minimum_pressure_bar": 4.5,
+        }],
+    )
+
+    output = run_workflow(payload, workflow="complete-plan", language="en")
+    assessment = output["result"]["network_pump_analysis"][
+        "sector_design_flow_assessments"
+    ][0]
+
+    assert assessment["available_pressure_bar"] == pytest.approx(4.5, abs=1e-5)
+    assert assessment["maximum_allowed_pressure_bar"] == pytest.approx(
+        payload["pressure_range"]["maximum_bar"]
+    )
+    assert assessment["pressure_margin_bar"] < 0
+    assert assessment["pressure_compliant"] is False
+    assert assessment["status"] == "failed"
     assert output["report"]["overall_hydraulic_status"] == "failed"
