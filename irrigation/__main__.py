@@ -1230,7 +1230,10 @@ def _run_complete_plan(payload):
         )
         network_assessment = network_pump_analysis["operating_point_assessment"]
         legacy_sector_name = sector_name or (
-            next(iter(designed_sectors)) if len(designed_sectors) == 1 else None
+            next(iter(designed_sectors))
+            if len(designed_sectors) == 1
+            and next(iter(designed_sectors)) in supplied_sectors
+            else None
         )
         if legacy_sector_name is not None:
             legacy_duty = designed_sectors[legacy_sector_name]["analysis"]["design_duty"]
@@ -1300,6 +1303,20 @@ def _run_complete_plan(payload):
             "sector_design_flow_assessment": network_pump_analysis.get(
                 "sector_design_flow_assessment"
             ),
+            "flow_difference_percent": (
+                network_pump_analysis.get("sector_design_flow_assessment", {}).get(
+                    "flow_difference_percent"
+                )
+                if isinstance(network_pump_analysis.get("sector_design_flow_assessment"), dict)
+                else None
+            ),
+            "sector_design_flow_m3_s": (
+                network_pump_analysis.get("sector_design_flow_assessment", {}).get(
+                    "sector_design_flow_m3_s"
+                )
+                if isinstance(network_pump_analysis.get("sector_design_flow_assessment"), dict)
+                else None
+            ),
             "network_analysis": operating_network,
             "operating_flow_m3_s": operating_hydraulics["flow_m3_s"],
             "operating_head_m": operating_hydraulics["pump_head_m"],
@@ -1315,7 +1332,7 @@ def _run_complete_plan(payload):
             decision_summary["overall_hydraulic_status"] = "passed"
         if network_status == "failed":
             decision_summary.setdefault("warnings", []).append(
-                "Branched network, sector duty, or pump operating-point assessment failed."
+                "Branched network or pump operating-point assessment failed."
             )
     water_meter_accuracy_assessment = None
     if "water_meter_accuracy_parameters" in payload:
