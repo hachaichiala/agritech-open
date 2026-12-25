@@ -1238,7 +1238,11 @@ def _run_complete_plan(payload):
             else "passed"
         )
         network_assessment = network_pump_analysis["operating_point_assessment"]
-        legacy_sector_name = sector_name or (
+        legacy_sector_name = (
+            sector_name
+            if len(designed_sectors) == 1
+            else None
+        ) or (
             next(iter(designed_sectors))
             if len(designed_sectors) == 1
             and next(iter(designed_sectors)) in supplied_sectors
@@ -1255,7 +1259,7 @@ def _run_complete_plan(payload):
             legacy_flow_match = legacy_flow_difference_percent <= flow_tolerance_percent
             legacy_flow_check = {
                 "status": "passed" if legacy_flow_match else "failed",
-                "sector_name": legacy_sector_name,
+                "sector_name": sector_name or legacy_sector_name,
                 "sector_design_flow_m3_s": legacy_design_flow_m3_s,
                 "network_pump_operating_flow_m3_s": operating_flow_m3_s,
                 "flow_difference_percent": legacy_flow_difference_percent,
