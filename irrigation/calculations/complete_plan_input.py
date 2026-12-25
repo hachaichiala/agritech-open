@@ -670,10 +670,6 @@ class CompletePlanInput:
                     raise ValueError(
                         f"emitter_flow_measurements_by_sector['{sector_name}'] must be a JSON list."
                     )
-                if len(samples) < 4:
-                    raise ValueError(
-                        f"Emitter measurements for sector '{sector_name}' require at least four samples."
-                    )
                 for index, sample in enumerate(samples, start=1):
                     if not isinstance(sample, dict):
                         raise ValueError(
@@ -720,21 +716,10 @@ class CompletePlanInput:
                     raise ValueError(
                         f"Emitter measurements for sector '{sector_name}' must provide lateral_id for every sample or omit it for all samples."
                     )
-                if supplied_lateral_ids:
-                    positions_by_lateral = {}
-                    for sample in samples:
-                        positions_by_lateral.setdefault(sample["lateral_id"], set()).add(
-                            sample["position"]
-                        )
-                    for lateral_id, lateral_positions in positions_by_lateral.items():
-                        missing_lateral_positions = sorted(
-                            {"head", "middle", "tail"} - lateral_positions
-                        )
-                        if missing_lateral_positions:
-                            raise ValueError(
-                                f"Emitter measurements for sector '{sector_name}', lateral '{lateral_id}' "
-                                "must cover head, middle, and tail positions."
-                            )
+                if len(samples) < 4:
+                    raise ValueError(
+                        f"Emitter measurements for sector '{sector_name}' require at least four samples."
+                    )
 
         salinity = payload.get("salinity_parameters")
         if salinity is not None and "crops_by_sector" in salinity:
