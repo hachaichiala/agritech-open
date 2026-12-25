@@ -48,6 +48,13 @@ _LABELS = {
         "salinity": "الملوحة والغسيل",
         "water": "جودة مياه الري",
         "pump": "الشبكة والمضخة",
+        "sector_pump_compatibility": "توافق المضخة مع القطاعات",
+        "sector_name": "القطاع", "sector_status": "حالة التوافق",
+        "sector_design_flow": "التدفق التصميمي (لتر/ساعة)",
+        "sector_operating_flow": "التدفق عند التشغيل (لتر/ساعة)",
+        "sector_flow_difference": "فرق التدفق (%)",
+        "sector_pressure_margin": "هامش الضغط (bar)",
+        "status_passed": "ناجح", "status_failed": "فاشل", "status_not_assessed": "غير مقيم",
         "measured_pump": "أداء المضخة من القياسات الحقلية",
         "filter_trend": "متابعة ضغط المرشح",
         "filter_cleaning": "فعالية تنظيف المرشح",
@@ -134,6 +141,13 @@ _LABELS = {
         "salinity": "Salinité et lessivage",
         "water": "Qualité de l’eau",
         "pump": "Réseau et pompe",
+        "sector_pump_compatibility": "Compatibilité de la pompe par secteur",
+        "sector_name": "Secteur", "sector_status": "État",
+        "sector_design_flow": "Débit de conception (L/h)",
+        "sector_operating_flow": "Débit au fonctionnement (L/h)",
+        "sector_flow_difference": "Écart de débit (%)",
+        "sector_pressure_margin": "Marge de pression (bar)",
+        "status_passed": "Conforme", "status_failed": "Échec", "status_not_assessed": "Non évalué",
         "measured_pump": "Performance de la pompe mesurée sur site",
         "filter_trend": "Suivi de la pression du filtre",
         "filter_cleaning": "Efficacité du nettoyage du filtre",
@@ -220,6 +234,13 @@ _LABELS = {
         "salinity": "Salinity and leaching",
         "water": "Irrigation water quality",
         "pump": "Network and pump",
+        "sector_pump_compatibility": "Pump compatibility by sector",
+        "sector_name": "Sector", "sector_status": "Status",
+        "sector_design_flow": "Design flow (L/h)",
+        "sector_operating_flow": "Operating flow (L/h)",
+        "sector_flow_difference": "Flow difference (%)",
+        "sector_pressure_margin": "Pressure margin (bar)",
+        "status_passed": "Passed", "status_failed": "Failed", "status_not_assessed": "Not assessed",
         "measured_pump": "Pump performance from field measurements",
         "filter_trend": "Filter pressure monitoring",
         "filter_cleaning": "Filter cleaning effectiveness",
@@ -414,6 +435,9 @@ def build_complete_plan_dashboard_data(result, report, language="ar"):
         "leaching_requirement_assessment": report.get("leaching_requirement_assessment"),
         "crop_specific_leaching_by_sector": report.get("crop_specific_leaching_by_sector"),
         "network_pump": report.get("network_pump_assessment"),
+        "sector_pump_compatibility_rows": build_sector_pump_compatibility_display_rows(
+            report.get("network_pump_assessment"), labels
+        ),
         "pump_operating_point": report.get("pump_operating_point"),
         "pump_operating_assessment": (
             dict(
@@ -452,6 +476,32 @@ def build_complete_plan_dashboard_data(result, report, language="ar"):
         "warnings": list(report.get("warnings") or []),
     }
 
+
+
+def build_sector_pump_compatibility_display_rows(assessment, labels):
+    """Build localized sector-level pump duty rows without recalculating hydraulics."""
+    if not isinstance(assessment, dict):
+        return []
+    checks = assessment.get("checks")
+    checks = checks if isinstance(checks, dict) else {}
+    duty_check = checks.get("sector_design_duties")
+    duty_check = duty_check if isinstance(duty_check, dict) else {}
+    rows = []
+    for item in duty_check.get("sectors", []):
+        if not isinstance(item, dict):
+            continue
+        status_key = "status_" + str(item.get("status", "not_assessed"))
+        rows.append({
+            labels["sector_name"]: item.get("sector_name"),
+            labels["sector_status"]: labels.get(
+                status_key, labels["status_not_assessed"]
+            ),
+            labels["sector_design_flow"]: item.get("design_flow_lph"),
+            labels["sector_operating_flow"]: item.get("operating_flow_lph"),
+            labels["sector_flow_difference"]: item.get("flow_difference_percent"),
+            labels["sector_pressure_margin"]: item.get("pressure_margin_bar"),
+        })
+    return rows
 
 
 def build_emitter_uniformity_display_rows(sectors, labels):
@@ -657,6 +707,13 @@ def main():
         st.caption(labels["not_requested"])
     else:
         st.json(data["network_pump"])
+        if data["sector_pump_compatibility_rows"]:
+            st.subheader(labels["sector_pump_compatibility"])
+            st.dataframe(
+                pd.DataFrame(data["sector_pump_compatibility_rows"]),
+                use_container_width=True,
+                hide_index=True,
+            )
 
     if data["warnings"]:
         st.subheader(labels["warnings"])
