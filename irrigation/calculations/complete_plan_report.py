@@ -386,6 +386,11 @@ def build_complete_plan_report(plan_result, language="ar"):
         },
         "not_assessed": {"ar": "غير مقيم", "fr": "Non évalué", "en": "Not assessed"},
     }
+    precision_note = {
+        "ar": "يحفظ JSON الدقة الرقمية الأصلية. تُنسق قيم Markdown وHTML للعرض، غالباً بمنزلتين عشريتين، مع عرض بعض التدفقات بثلاث أو ست منازل.",
+        "fr": "Le JSON conserve la précision numérique d’origine. Markdown et HTML arrondissent les valeurs pour l’affichage, généralement à deux décimales, avec certains débits à trois ou six décimales.",
+        "en": "JSON preserves source numeric precision. Markdown and HTML format values for display, usually to two decimals, with selected flow values shown to three or six decimals.",
+    }[language]
     overall_status = report.get("overall_hydraulic_status")
     overall_status_text = hydraulic_status_labels.get(
         overall_status, hydraulic_status_labels["not_assessed"]
@@ -398,6 +403,7 @@ def build_complete_plan_report(plan_result, language="ar"):
         "# تقرير فني متكامل لتصميم وجدولة الري",
         "",
         "## الحالة العامة",
+        f"- {precision_note}",
         f"- الحالة الهيدروليكية: {overall_status_text}",
         f"- عدد قطاعات الري: {report['sector_count']}",
         "",
