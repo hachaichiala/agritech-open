@@ -218,3 +218,44 @@ def test_complete_plan_marks_unmatched_sector_operating_data_not_assessed():
     assert assessment["checks"]["sector_design_duties"]["status"] == "not_assessed"
     assert assessment["status"] != "passed"
     assert output["report"]["overall_hydraulic_status"] != "passed"
+
+
+def test_selected_sector_does_not_mark_other_designed_sectors_as_passed():
+    payload = load_example_payload("complete-plan")
+    second_sector = dict(payload["sectors"][0])
+    second_sector["name"] = "second"
+    payload["sectors"].append(second_sector)
+    payload["soil_water_by_sector"]["second"] = dict(
+        payload["soil_water_by_sector"]["trees"]
+    )
+    payload["salinity_parameters"]["crops_by_sector"]["second"] = list(
+        payload["salinity_parameters"]["crops_by_sector"]["trees"]
+    )
+    payload["pump_efficiency_percent"] = 50.0
+    payload["pump_data"] = _pump_curve_for_operating_flow(
+        400.0 / 3_600_000.0,
+        0.5 * 10.197162129779,
+    )
+    parameters = _network_pump_parameters(
+        [{"id": "trees_node", "demand_lph": 400.0}],
+        [{
+            "name": "trees",
+            "node_id": "trees_node",
+            "minimum_pressure_bar": 0.5,
+        }],
+    )
+    parameters["sector_name"] = "trees"
+    payload["network_pump_parameters"] = parameters
+
+    output = run_workflow(payload, workflow="complete-plan", language="en")
+    assessments = output["result"]["network_pump_analysis"][
+        "sector_design_flow_assessments"
+    ]
+    by_name = {item["sector_name"]: item for item in assessments}
+
+    assert by_name["trees"]["status"] == "passed"
+    assert by_name["second"]["status"] == "not_assessed"
+    assert output["result"]["network_pump_analysis"][
+        "operating_point_assessment"
+    ]["status"] != "passed"
+    assert output["report"]["overall_hydraulic_status"] != "passed"
