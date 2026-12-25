@@ -148,9 +148,12 @@ class CompletePlanInput:
             isinstance(tolerance, bool)
             or not isinstance(tolerance, (int, float))
             or not math.isfinite(tolerance)
-            or tolerance < 0
+            or not 0 <= tolerance < 100
         ):
-            raise ValueError("complete-plan field 'flow_match_tolerance_percent' must be a finite non-negative number.")
+            raise ValueError(
+                "complete-plan field 'flow_match_tolerance_percent' must be finite, "
+                "non-negative, and less than 100."
+            )
 
         for key in (
             "suction_parameters",
