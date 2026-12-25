@@ -423,7 +423,7 @@ def analyze_branched_pipe_network(
             "minimum_required_pressure_bar": required_pressure,
             "pressure_margin_bar": available_pressure - required_pressure,
             "required_root_pressure_bar": required_root_pressure,
-            "pressure_compliant": available_pressure >= required_pressure,
+            "pressure_compliant": available_pressure + 1e-9 >= required_pressure,
         })
     governing_sector = (
         max(
