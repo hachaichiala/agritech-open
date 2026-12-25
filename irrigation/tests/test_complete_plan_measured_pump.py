@@ -100,17 +100,18 @@ def _pump_curve_for_operating_flow(flow_m3_s, head_m):
 
 def test_complete_plan_pump_operating_point_matches_report_and_dashboard():
     payload = load_example_payload("complete-plan")
+    required_pressure = payload["sectors"][0]["sector_parameters"]["inlet_pressure_bar"]
     payload["pump_efficiency_percent"] = 50.0
     payload["pump_data"] = _pump_curve_for_operating_flow(
         400.0 / 3_600_000.0,
-        0.5 * 10.197162129779,
+        required_pressure * 10.197162129779,
     )
     payload["network_pump_parameters"] = _network_pump_parameters(
         [{"id": "trees_node", "demand_lph": 400.0}],
         [{
             "name": "trees",
             "node_id": "trees_node",
-            "minimum_pressure_bar": 0.5,
+            "minimum_pressure_bar": required_pressure,
         }],
     )
     output = run_workflow(payload, workflow="complete-plan", language="en")
@@ -141,10 +142,14 @@ def test_complete_plan_pump_operating_point_matches_report_and_dashboard():
     assert sector_check["sectors"][0]["operating_flow_lph"] == pytest.approx(400.0)
 
 
-def test_complete_plan_marks_only_the_sector_with_a_flow_mismatch_as_failed():
+def test_complete_plan_fails_only_the_sector_with_insufficient_inlet_pressure():
     payload = load_example_payload("complete-plan")
     second_sector = dict(payload["sectors"][0])
     second_sector["name"] = "second"
+    second_sector["sector_parameters"] = dict(
+        payload["sectors"][0]["sector_parameters"]
+    )
+    second_sector["sector_parameters"]["inlet_pressure_bar"] = 2.0
     payload["sectors"].append(second_sector)
     payload["soil_water_by_sector"]["second"] = dict(
         payload["soil_water_by_sector"]["trees"]
@@ -153,9 +158,10 @@ def test_complete_plan_marks_only_the_sector_with_a_flow_mismatch_as_failed():
         payload["salinity_parameters"]["crops_by_sector"]["trees"]
     )
     payload["pump_efficiency_percent"] = 50.0
+    required_pressure = payload["sectors"][0]["sector_parameters"]["inlet_pressure_bar"]
     payload["pump_data"] = _pump_curve_for_operating_flow(
-        900.0 / 3_600_000.0,
-        1.0 * 10.197162129779,
+        800.0 / 3_600_000.0,
+        required_pressure * 10.197162129779,
     )
     payload["upstream_system_parameters"]["flow_rates_m3_s"] = [
         0.0001, 0.0004
@@ -188,7 +194,11 @@ def test_complete_plan_marks_only_the_sector_with_a_flow_mismatch_as_failed():
     assert by_name["trees"]["status"] == "passed"
     assert by_name["trees"]["operating_flow_lph"] == pytest.approx(400.0)
     assert by_name["second"]["status"] == "failed"
-    assert by_name["second"]["operating_flow_lph"] == pytest.approx(500.0)
+    assert by_name["second"]["operating_flow_lph"] == pytest.approx(400.0)
+    assert by_name["second"]["flow_difference_percent"] == pytest.approx(0.0)
+    assert by_name["second"]["pressure_margin_bar"] == pytest.approx(
+        required_pressure - 2.0, abs=1e-6
+    )
     assert sum(item["operating_flow_lph"] for item in assessments) == pytest.approx(
         output["result"]["network_pump_analysis"]["operating_point_hydraulics"]["flow_lph"]
     )
@@ -237,17 +247,18 @@ def test_selected_sector_does_not_mark_other_designed_sectors_as_passed():
     payload["salinity_parameters"]["crops_by_sector"]["second"] = list(
         payload["salinity_parameters"]["crops_by_sector"]["trees"]
     )
+    required_pressure = payload["sectors"][0]["sector_parameters"]["inlet_pressure_bar"]
     payload["pump_efficiency_percent"] = 50.0
     payload["pump_data"] = _pump_curve_for_operating_flow(
         400.0 / 3_600_000.0,
-        0.5 * 10.197162129779,
+        required_pressure * 10.197162129779,
     )
     parameters = _network_pump_parameters(
         [{"id": "trees_node", "demand_lph": 400.0}],
         [{
             "name": "trees",
             "node_id": "trees_node",
-            "minimum_pressure_bar": 0.5,
+            "minimum_pressure_bar": required_pressure,
         }],
     )
     parameters["sector_name"] = "trees"
