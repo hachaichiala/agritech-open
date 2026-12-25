@@ -34,8 +34,7 @@ def _has_complete_field_emitter_measurement(measurement):
     if uniformity["flow_coefficient_of_variation_percent"] < 0:
         return False
     positions = set()
-    lateral_positions = {}
-    has_lateral_ids = [item.get("lateral_id") is not None for item in measurements if isinstance(item, dict)]
+        has_lateral_ids = [item.get("lateral_id") is not None for item in measurements if isinstance(item, dict)]
     if len(has_lateral_ids) != len(measurements) or (any(has_lateral_ids) and not all(has_lateral_ids)):
         return False
     for item in measurements:
@@ -49,16 +48,11 @@ def _has_complete_field_emitter_measurement(measurement):
             return False
         positions.add(position)
         lateral_id = item.get("lateral_id")
-        if lateral_id is not None:
-            if not isinstance(lateral_id, str) or not lateral_id.strip():
-                return False
-            lateral_positions.setdefault(lateral_id, set()).add(position)
-    if positions != {"head", "middle", "tail"}:
-        return False
-    return all(
-        lateral_positions.get(lateral_id) == {"head", "middle", "tail"}
-        for lateral_id in lateral_positions
-    )
+        if lateral_id is not None and (
+            not isinstance(lateral_id, str) or not lateral_id.strip()
+        ):
+            return False
+    return positions == {"head", "middle", "tail"}
 
 
 def _number(value, digits=2):
