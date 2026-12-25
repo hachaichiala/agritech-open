@@ -39,6 +39,7 @@ _LABELS = {
         "uniformity_field": "التحقق الحقلي",
         "uniformity_field_required": "قياس ميداني مطلوب",
         "uniformity_field_completed": "قياسات ميدانية مدخلة",
+        "uniformity_field_incomplete": "قياسات ميدانية غير مكتملة",
         "uniformity_field_du": "DU الحقلي (%)",
         "uniformity_field_cv": "معامل الاختلاف الحقلي (%)",
         "uniformity_sample_count": "عدد القياسات",
@@ -124,6 +125,7 @@ _LABELS = {
         "uniformity_field": "Validation au champ",
         "uniformity_field_required": "Mesure au champ requise",
         "uniformity_field_completed": "Mesures de terrain saisies",
+        "uniformity_field_incomplete": "Mesures de terrain incomplètes",
         "uniformity_field_du": "DU mesurée au champ (%)",
         "uniformity_field_cv": "CV mesuré au champ (%)",
         "uniformity_sample_count": "Nombre de mesures",
@@ -209,6 +211,7 @@ _LABELS = {
         "uniformity_field": "Field validation",
         "uniformity_field_required": "Field measurement required",
         "uniformity_field_completed": "Field measurements supplied",
+        "uniformity_field_incomplete": "Incomplete field measurements",
         "uniformity_field_du": "Field DU (%)",
         "uniformity_field_cv": "Field CV (%)",
         "uniformity_sample_count": "Sample count",
@@ -326,9 +329,14 @@ def build_complete_plan_dashboard_data(result, report, language="ar"):
             and isinstance(field_measurement.get("uniformity"), dict)
             and bool(field_measurement.get("uniformity"))
         )
-        if has_field_measurement:
+        if uniformity.get("field_validation") == "completed" and has_field_measurement:
             basis = "field_measurement"
             status = labels["available"]
+        elif uniformity.get("field_validation") == "incomplete" or (
+            isinstance(field_measurement, dict) and bool(field_measurement)
+        ):
+            basis = "not_estimated"
+            status = labels["not_estimated"]
         elif uniformity.get("status") == "modeled":
             basis = "hydraulic_model"
             status = labels["available"]
@@ -462,18 +470,21 @@ def build_emitter_uniformity_display_rows(sectors, labels):
             labels["uniformity_max_pressure"]: uniformity.get("maximum_emitter_pressure_bar"),
             labels["uniformity_field"]: (
                 labels["uniformity_field_completed"]
-                if isinstance(uniformity.get("field_measurement"), dict)
+                if uniformity.get("field_validation") == "completed"
+                else labels["uniformity_field_incomplete"]
+                if uniformity.get("field_validation") == "incomplete"
+                or isinstance(uniformity.get("field_measurement"), dict)
                 else labels["uniformity_field_required"]
             ),
             labels["uniformity_field_du"]: (
                 uniformity.get("field_measurement", {}).get("uniformity", {}).get(
                     "low_quarter_discharge_uniformity_percent"
-                ) if isinstance(uniformity.get("field_measurement"), dict) else None
+                ) if uniformity.get("field_validation") == "completed" else None
             ),
             labels["uniformity_field_cv"]: (
                 uniformity.get("field_measurement", {}).get("uniformity", {}).get(
                     "flow_coefficient_of_variation_percent"
-                ) if isinstance(uniformity.get("field_measurement"), dict) else None
+                ) if uniformity.get("field_validation") == "completed" else None
             ),
             labels["uniformity_sample_count"]: (
                 uniformity.get("field_measurement", {}).get("sample", {}).get(
