@@ -394,7 +394,11 @@ def build_complete_plan_report(plan_result, language="ar"):
         flow_match = sector["operating_flow_matches_sector_design"]
         pressure_ok = sector["all_emitters_within_pressure_range"]
         field_measurement = _mapping(sector["emitter_flow_uniformity"].get("field_measurement"))
-        field_stats = _mapping(field_measurement.get("uniformity"))
+        field_stats = (
+            _mapping(field_measurement.get("uniformity"))
+            if sector["emitter_flow_uniformity"].get("field_validation") == "completed"
+            else {}
+        )
         lines.append(
             "| "
             + " | ".join([
