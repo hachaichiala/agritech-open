@@ -514,3 +514,16 @@ def test_complete_plan_input_accepts_complete_emitter_measurements():
         ]
     }
     assert CompletePlanInput.from_mapping(payload).to_dict() == payload
+
+
+def test_complete_plan_input_requires_four_emitter_measurements_per_sector():
+    payload = _payload()
+    payload["emitter_flow_measurements_by_sector"] = {
+        "trees": [
+            {"collected_volume_ml": 100, "collection_duration_minutes": 5, "position": "head"},
+            {"collected_volume_ml": 95, "collection_duration_minutes": 5, "position": "middle"},
+            {"collected_volume_ml": 90, "collection_duration_minutes": 5, "position": "tail"},
+        ]
+    }
+    with pytest.raises(ValueError, match="require at least four samples"):
+        CompletePlanInput.from_mapping(payload)
