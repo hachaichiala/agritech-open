@@ -1,0 +1,159 @@
+{
+  "sectors": [
+    {
+      "name": "trees",
+      "sector_parameters": {
+        "number_of_laterals": 10,
+        "emitters_per_lateral": 20,
+        "emitter_flow_lph": 2,
+        "lateral_length_m": 30,
+        "lateral_diameter_m": 0.016,
+        "manifold_length_m": 20,
+        "manifold_diameter_m": 0.04,
+        "inlet_pressure_bar": 1.5,
+        "hazen_williams_c": 150
+      }
+    }
+  ],
+  "upstream_system_parameters": {
+    "static_elevation_difference_m": 3,
+    "upstream_pipe_length_m": 30,
+    "upstream_pipe_diameter_m": 0.04,
+    "hazen_williams_c": 150,
+    "local_loss_coefficient": 2,
+    "flow_rates_m3_s": [
+      0.00005,
+      0.0002,
+      0.0005
+    ]
+  },
+  "pump_data": {
+    "manufacturer": "AgriTech Open example",
+    "model": "Single-sector network-compatible pump",
+    "pump_curve": [
+      [
+        0.00005,
+        30
+      ],
+      [
+        0.0001111111111,
+        18.3648
+      ],
+      [
+        0.0002,
+        15
+      ],
+      [
+        0.0005,
+        5
+      ]
+    ],
+    "efficiency_curve": [
+      [
+        0.00005,
+        35
+      ],
+      [
+        0.0001111111111,
+        45
+      ],
+      [
+        0.0002,
+        50
+      ],
+      [
+        0.0005,
+        40
+      ]
+    ]
+  },
+  "pressure_range": {
+    "minimum_bar": 1,
+    "maximum_bar": 4
+  },
+  "motor_efficiency_percent": 80,
+  "soil_water_by_sector": {
+    "trees": {
+      "field_capacity_vwc": 0.3,
+      "wilting_point_vwc": 0.15,
+      "root_depth_m": 0.4,
+      "depletion_fraction": 0.5,
+      "crop_et_mm_day": 4,
+      "irrigated_area_m2": 100,
+      "application_efficiency_percent": 85
+    }
+  },
+  "available_runtime_hours_per_day": 6,
+  "planning_horizon_days": 14,
+  "salinity_parameters": {
+    "crops_by_sector": {
+      "trees": [
+        {
+          "name": "برتقال",
+          "kc": 0.8,
+          "area_m2": 50
+        },
+        {
+          "name": "tomate",
+          "kc": 1,
+          "area_m2": 50
+        }
+      ]
+    },
+    "et0_mm_day": 4,
+    "irrigation_water_ec_ds_m": 1.2,
+    "application_efficiency_percent": 85,
+    "effective_rainfall_mm_day": 0,
+    "crop_specific_thresholds": true,
+    "target_yield_percent": 90
+  },
+  "water_quality_parameters": {
+    "ecw_ds_m": 1.2,
+    "sodium_meq_l": 8,
+    "calcium_meq_l": 2,
+    "magnesium_meq_l": 2,
+    "chloride_meq_l": 6,
+    "boron_mg_l": 0.5
+  },
+  "network_pump_parameters": {
+    "network_parameters": {
+      "nodes": [
+        {
+          "id": "root",
+          "elevation_m": 0
+        },
+        {
+          "id": "trees_node",
+          "elevation_m": 0,
+          "demand_lph": 400
+        }
+      ],
+      "pipes": [
+        {
+          "id": "trees_branch",
+          "from_node": "root",
+          "to_node": "trees_node",
+          "length_m": 20,
+          "diameter_m": 0.025
+        }
+      ],
+      "root_node_id": "root",
+      "sector_pressure_requirements": [
+        {
+          "name": "trees",
+          "node_id": "trees_node",
+          "minimum_pressure_bar": 1.5
+        }
+      ]
+    },
+    "flow_rates_m3_s": [
+      0.00005,
+      0.0002,
+      0.0005
+    ],
+    "static_elevation_difference_m": 3,
+    "upstream_pipe_length_m": 30,
+    "upstream_pipe_diameter_m": 0.04,
+    "upstream_local_loss_coefficient": 2
+  }
+}
