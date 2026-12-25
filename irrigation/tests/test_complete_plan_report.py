@@ -598,3 +598,27 @@ def test_complete_plan_report_marks_incomplete_field_uniformity_as_unverified():
     assert "غير مكتمل" in report["html"]
     assert "Incomplet" in build_complete_plan_report(plan, language="fr")["markdown"]
     assert "Incomplete" in build_complete_plan_report(plan, language="en")["markdown"]
+
+
+def test_complete_plan_report_localizes_sector_pump_compatibility_statuses():
+    expected = {
+        "ar": ("نتائج توافق المضخة حسب القطاع", "فاشل"),
+        "fr": ("Compatibilité de la pompe par secteur", "Échec"),
+        "en": ("Pump compatibility by sector", "Failed"),
+    }
+    for language, (heading, status) in expected.items():
+        plan = _plan()
+        plan["decision_summary"]["network_pump_assessment"][
+            "sector_design_flow_assessments"
+        ] = [{
+            "sector_name": "orchard",
+            "status": "failed",
+            "design_flow_lph": 1200.0,
+            "operating_flow_lph": 900.0,
+            "flow_difference_percent": 25.0,
+            "pressure_margin_bar": -0.2,
+        }]
+        report = build_complete_plan_report(plan, language=language)
+        assert heading in report["markdown"]
+        assert status in report["markdown"]
+        assert "25.0" in report["markdown"]
