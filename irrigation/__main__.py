@@ -1209,7 +1209,30 @@ def _run_complete_plan(payload):
                 * 100.0
             )
             flow_match = flow_difference_percent <= flow_tolerance_percent
-            pressure_compliant = supply["pressure_compliant"]
+            sector_analysis = designed_item["analysis"].get("sector_analysis", {})
+            design_required_pressure_bar = sector_analysis.get("inlet_pressure_bar")
+            available_pressure_bar = supply["available_pressure_bar"]
+            if (
+                isinstance(design_required_pressure_bar, bool)
+                or not isinstance(design_required_pressure_bar, (int, float))
+                or not math.isfinite(design_required_pressure_bar)
+                or design_required_pressure_bar <= 0
+            ):
+                sector_duty_assessments.append({
+                    "sector_name": designed_name,
+                    "status": "not_assessed",
+                    "reason": "The sector design inlet pressure is unavailable.",
+                    "design_flow_lph": design_flow_lph,
+                    "operating_flow_lph": operating_sector_flow_lph,
+                    "flow_difference_percent": flow_difference_percent,
+                    "flow_matches_design": flow_match,
+                    "pressure_compliant": None,
+                })
+                continue
+            pressure_margin_bar = (
+                available_pressure_bar - design_required_pressure_bar
+            )
+            pressure_compliant = pressure_margin_bar >= -1e-9
             status = (
                 "failed" if not flow_match or not pressure_compliant
                 else "passed"
@@ -1223,9 +1246,10 @@ def _run_complete_plan(payload):
                 "flow_tolerance_percent": flow_tolerance_percent,
                 "flow_matches_design": flow_match,
                 "node_id": supply["node_id"],
-                "available_pressure_bar": supply["available_pressure_bar"],
-                "minimum_required_pressure_bar": supply["minimum_required_pressure_bar"],
-                "pressure_margin_bar": supply["pressure_margin_bar"],
+                "available_pressure_bar": available_pressure_bar,
+                "minimum_required_pressure_bar": design_required_pressure_bar,
+                "network_declared_minimum_pressure_bar": supply["minimum_required_pressure_bar"],
+                "pressure_margin_bar": pressure_margin_bar,
                 "pressure_compliant": pressure_compliant,
             })
 
