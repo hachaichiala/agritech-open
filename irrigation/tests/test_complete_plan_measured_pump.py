@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import pytest
 
 from irrigation.gui import load_example_payload, run_workflow
@@ -366,3 +369,27 @@ def test_complete_plan_fails_sector_when_available_pressure_exceeds_emitter_limi
     assert assessment["pressure_compliant"] is False
     assert assessment["status"] == "failed"
     assert output["report"]["overall_hydraulic_status"] == "failed"
+
+
+def test_complete_plan_network_pump_example_assesses_its_sector_end_to_end():
+    example_path = (
+        Path(__file__).resolve().parents[2]
+        / "examples"
+        / "complete_plan_network_pump.json"
+    )
+    payload = json.loads(example_path.read_text(encoding="utf-8"))
+
+    output = run_workflow(payload, workflow="complete-plan", language="en")
+    result = output["result"]
+    assessments = result["network_pump_analysis"]["sector_design_flow_assessments"]
+
+    assert len(assessments) == 1
+    assert assessments[0]["sector_name"] == "trees"
+    assert assessments[0]["status"] == "passed"
+    assert assessments[0]["pressure_compliant"] is True
+    assert assessments[0]["flow_matches_actual_sector_demand"] is True
+    assert output["report"]["network_pump_assessment"][
+        "sector_design_flow_assessments"
+    ] == assessments
+    dashboard = build_complete_plan_dashboard_data(result, output["report"], language="en")
+    assert len(dashboard["sector_pump_compatibility_rows"]) == 1
