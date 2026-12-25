@@ -568,3 +568,30 @@ def test_complete_plan_report_lists_each_upstream_filter_and_valve_loss_in_all_l
         assert filter_name in report["markdown"]
         assert valve_name in report["markdown"]
         assert "2.750" in report["markdown"]
+
+def test_complete_plan_report_marks_incomplete_field_uniformity_as_unverified():
+    plan = _plan()
+    plan["field_emitter_uniformity_by_sector"] = {
+        "orchard": {
+            "sample": {"emitter_count": 4},
+            "uniformity": {
+                "low_quarter_discharge_uniformity_percent": 80.0,
+                "flow_coefficient_of_variation_percent": 20.0,
+            },
+            "measurements": [
+                {"position": "tail", "measured_flow_lph": 2.0},
+                {"position": "tail", "measured_flow_lph": 2.1},
+                {"position": "tail", "measured_flow_lph": 2.2},
+                {"position": "tail", "measured_flow_lph": 2.3},
+            ],
+        }
+    }
+
+    report = build_complete_plan_report(plan)
+    uniformity = report["sectors"][0]["emitter_flow_uniformity"]
+
+    assert uniformity["field_validation"] == "incomplete"
+    assert uniformity["field_measurement_required"] is True
+    assert "80.00" not in report["markdown"]
+    assert "غير مكتمل" in report["markdown"]
+    assert "غير مكتمل" in report["html"]
