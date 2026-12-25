@@ -1118,6 +1118,26 @@ def _run_complete_plan(payload):
             raise ValueError(
                 f"network_pump_parameters.sector_name '{sector_name}' does not match a designed sector."
             )
+        supplied_requirements = (
+            network_pump_parameters.get("network_parameters", {}).get(
+                "sector_pressure_requirements", []
+            )
+            if isinstance(network_pump_parameters.get("network_parameters"), dict)
+            else []
+        )
+        supplied_requirement_names = {
+            item.get("name") for item in supplied_requirements
+            if isinstance(item, dict)
+        }
+        if (
+            sector_name is None
+            and len(designed_sectors) > 1
+            and not set(designed_sectors).issubset(supplied_requirement_names)
+        ):
+            raise ValueError(
+                "network_pump_parameters.sector_name is required when multiple designed sectors "
+                "are not all mapped by sector_pressure_requirements."
+            )
 
         shared_pump_fields = (
             "pump_data",
@@ -1207,6 +1227,28 @@ def _run_complete_plan(payload):
             else "passed"
         )
         network_assessment = network_pump_analysis["operating_point_assessment"]
+        legacy_sector_name = sector_name or (
+            next(iter(designed_sectors)) if len(designed_sectors) == 1 else None
+        )
+        if legacy_sector_name is not None:
+            legacy_duty = designed_sectors[legacy_sector_name]["analysis"]["design_duty"]
+            operating_flow_m3_s = operating_hydraulics["flow_m3_s"]
+            legacy_design_flow_m3_s = legacy_duty["sector_design_flow_m3_s"]
+            legacy_flow_difference_percent = (
+                abs(operating_flow_m3_s - legacy_design_flow_m3_s)
+                / legacy_design_flow_m3_s * 100.0
+            )
+            legacy_flow_match = legacy_flow_difference_percent <= flow_tolerance_percent
+            legacy_flow_check = {
+                "status": "passed" if legacy_flow_match else "failed",
+                "sector_name": legacy_sector_name,
+                "sector_design_flow_m3_s": legacy_design_flow_m3_s,
+                "network_pump_operating_flow_m3_s": operating_flow_m3_s,
+                "flow_difference_percent": legacy_flow_difference_percent,
+                "tolerance_percent": flow_tolerance_percent,
+            }
+            network_assessment["checks"]["selected_sector_flow_match"] = legacy_flow_check
+            network_pump_analysis["sector_design_flow_assessment"] = legacy_flow_check
         network_assessment["checks"]["sector_design_duties"] = {
             "status": sector_duty_status,
             "assessed_sector_count": sum(
@@ -1252,7 +1294,11 @@ def _run_complete_plan(payload):
             "failed_checks": network_assessment["failed_checks"],
             "not_assessed_checks": network_assessment["not_assessed_checks"],
             "sector_design_flow_assessments": sector_duty_assessments,
-            "sector_name": sector_name,
+            "sector_name": legacy_sector_name,
+            "sector_design_flow_assessment": network_pump_analysis.get(
+                "sector_design_flow_assessment"
+            ),
+            "network_analysis": operating_network,
             "operating_flow_m3_s": operating_hydraulics["flow_m3_s"],
             "operating_head_m": operating_hydraulics["pump_head_m"],
             "npsh_analysis": network_pump_analysis["npsh_analysis"],
