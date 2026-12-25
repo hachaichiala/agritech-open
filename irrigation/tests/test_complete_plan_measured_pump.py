@@ -137,7 +137,7 @@ def test_complete_plan_pump_operating_point_matches_report_and_dashboard():
         dashboard["network_pump_hydraulics"]["pump_head_m"]
     )
     sector_check = dashboard["network_pump"]["checks"]["sector_design_duties"]
-    assert sector_check["status"] == "passed"
+    assert sector_check["status"] == "passed", sector_check
     assert sector_check["sectors"][0]["operating_flow_lph"] == pytest.approx(400.0)
 
 
@@ -148,6 +148,9 @@ def test_complete_plan_marks_only_the_sector_with_a_flow_mismatch_as_failed():
     payload["sectors"].append(second_sector)
     payload["soil_water_by_sector"]["second"] = dict(
         payload["soil_water_by_sector"]["trees"]
+    )
+    payload["salinity_parameters"]["crops_by_sector"]["second"] = list(
+        payload["salinity_parameters"]["crops_by_sector"]["trees"]
     )
     payload["pump_efficiency_percent"] = 50.0
     payload["pump_data"] = _pump_curve_for_operating_flow(
