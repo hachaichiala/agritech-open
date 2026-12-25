@@ -89,6 +89,13 @@ def test_complete_plan_input_rejects_unknown_top_level_fields():
     with pytest.raises(ValueError, match="Unknown complete-plan fields"):
         CompletePlanInput.from_mapping(payload)
 
+def test_complete_plan_input_rejects_non_object_network_pump_parameters():
+    payload = _payload()
+    payload["network_pump_parameters"] = []
+    with pytest.raises(ValueError, match="network_pump_parameters.*JSON object"):
+        CompletePlanInput.from_mapping(payload)
+
+
 @pytest.mark.parametrize("sector_name", [[], {}, 12, "   "])
 def test_complete_plan_input_rejects_invalid_network_pump_sector_name(sector_name):
     payload = _payload()
