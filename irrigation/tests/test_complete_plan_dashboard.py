@@ -433,6 +433,8 @@ def test_sector_pump_compatibility_dashboard_rows_are_localized():
                         "design_flow_lph": 1200.0,
                         "operating_flow_lph": 1198.0,
                         "flow_difference_percent": 0.17,
+                        "available_pressure_bar": 1.32,
+                        "minimum_required_pressure_bar": 1.2,
                         "pressure_margin_bar": 0.12,
                     },
                     {
@@ -441,6 +443,8 @@ def test_sector_pump_compatibility_dashboard_rows_are_localized():
                         "design_flow_lph": 800.0,
                         "operating_flow_lph": 650.0,
                         "flow_difference_percent": 18.75,
+                        "available_pressure_bar": 0.8,
+                        "minimum_required_pressure_bar": 1.0,
                         "pressure_margin_bar": -0.2,
                     },
                     {
@@ -475,4 +479,6 @@ def test_sector_pump_compatibility_dashboard_rows_are_localized():
     assert english[0]["Status"] == "Passed"
     assert english[1]["Status"] == "Failed"
     assert english[2]["Status"] == "Not assessed"
+    assert english[0]["Available pressure (bar)"] == 1.32
+    assert english[0]["Required pressure (bar)"] == 1.2
     assert english[2]["Operating flow (L/h)"] is None
