@@ -666,3 +666,27 @@ def test_arabic_report_localizes_boolean_sector_checks():
     assert "| لا | لا |" in report["markdown"]
     assert "True" not in report["markdown"]
     assert "False" not in report["markdown"]
+
+
+
+def test_complete_plan_report_preserves_source_precision_and_documents_display_rounding():
+    plan = _plan()
+    duty = plan["sector_design"]["sectors"][0]["analysis"]["design_duty"]
+    duty["sector_design_flow_lph"] = 1200.123456
+    duty["operating_flow_m3_s"] = 0.000333456789
+    duty["flow_difference_percent"] = 0.0049
+
+    report = build_complete_plan_report(plan, language="en")
+    structured = __import__("json").loads(report["json"])
+    sector = structured["sectors"][0]
+
+    assert sector["design_flow_lph"] == 1200.123456
+    assert sector["operating_flow_m3_s"] == 0.000333456789
+    assert sector["flow_difference_percent"] == 0.0049
+    assert "1,200.12" in report["markdown"]
+    assert "0.000333" in report["markdown"]
+    assert "0.00" in report["markdown"]
+    assert "1,200.12" in report["html"]
+    assert "0.000333" in report["html"]
+    assert "0.00" in report["html"]
+    assert structured["sectors"] == report["sectors"]
