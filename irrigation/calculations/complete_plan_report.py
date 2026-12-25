@@ -733,11 +733,14 @@ def build_complete_plan_report(plan_result, language="ar"):
                 "en": "Pump compatibility by sector",
             }
             flow_labels = {
-                "ar": ("التدفق التصميمي", "التدفق التشغيلي", "فرق التدفق", "هامش الضغط"),
-                "fr": ("Débit de conception", "Débit au fonctionnement", "Écart de débit", "Marge de pression"),
-                "en": ("Design flow", "Operating flow", "Flow difference", "Pressure margin"),
+                "ar": ("التدفق التصميمي", "التدفق التشغيلي", "فرق التدفق", "الضغط المتاح", "الضغط المطلوب", "هامش الضغط"),
+                "fr": ("Débit de conception", "Débit au fonctionnement", "Écart de débit", "Pression disponible", "Pression requise", "Marge de pression"),
+                "en": ("Design flow", "Operating flow", "Flow difference", "Available pressure", "Required pressure", "Pressure margin"),
             }
-            design_label, operating_label, difference_label, margin_label = flow_labels[language]
+            (
+                design_label, operating_label, difference_label,
+                available_label, required_label, margin_label,
+            ) = flow_labels[language]
             lines.extend(["", f"### {headings[language]}"])
             for sector_row in sector_rows:
                 sector_row = _mapping(sector_row)
@@ -749,6 +752,8 @@ def build_complete_plan_report(plan_result, language="ar"):
                     f"{design_label}={_shown(sector_row.get('design_flow_lph'))} L/h, "
                     f"{operating_label}={_shown(sector_row.get('operating_flow_lph'))} L/h, "
                     f"{difference_label}={_shown(sector_row.get('flow_difference_percent'))} %, "
+                    f"{available_label}={_shown(sector_row.get('available_pressure_bar'))} bar, "
+                    f"{required_label}={_shown(sector_row.get('minimum_required_pressure_bar'))} bar, "
                     f"{margin_label}={_shown(sector_row.get('pressure_margin_bar'))} bar"
                 )
 
