@@ -666,14 +666,14 @@ class CompletePlanInput:
                     + ", ".join(unknown_measurement_sectors)
                 )
             for sector_name, samples in emitter_measurements.items():
-                if not isinstance(samples, list):
+                if not isinstance(samples, list) or not samples:
                     raise ValueError(
-                        f"emitter_flow_measurements_by_sector['{sector_name}'] must be a JSON list."
+                        f"emitter_flow_measurements_by_sector['{sector_name}'] must be a non-empty JSON list."
                     )
                 for index, sample in enumerate(samples, start=1):
                     if not isinstance(sample, dict):
                         raise ValueError(
-                            f"Emitter measurement {index} for sector '{sector_name}' must be a JSON object."
+                            f"emitter_flow_measurements_by_sector['{sector_name}'][{index - 1}] must be a JSON object."
                         )
                     required_sample_fields = {
                         "collected_volume_ml", "collection_duration_minutes", "position"
@@ -683,15 +683,15 @@ class CompletePlanInput:
                     unknown_sample_fields = sorted(
                         set(sample) - required_sample_fields - optional_sample_fields
                     )
-                    if missing_sample_fields or unknown_sample_fields:
-                        details = []
-                        if missing_sample_fields:
-                            details.append("missing: " + ", ".join(missing_sample_fields))
-                        if unknown_sample_fields:
-                            details.append("unknown: " + ", ".join(unknown_sample_fields))
+                    if missing_sample_fields:
                         raise ValueError(
-                            f"Emitter measurement {index} for sector '{sector_name}' has invalid fields ("
-                            + "; ".join(details) + ")."
+                            f"Emitter measurement {index} for sector '{sector_name}' is missing required fields: "
+                            + ", ".join(missing_sample_fields) + "."
+                        )
+                    if unknown_sample_fields:
+                        raise ValueError(
+                            f"Emitter measurement {index} for sector '{sector_name}' has unknown fields: "
+                            + ", ".join(unknown_sample_fields) + "."
                         )
                     if not isinstance(sample["position"], str) or sample["position"] not in {"head", "middle", "tail"}:
                         raise ValueError(
