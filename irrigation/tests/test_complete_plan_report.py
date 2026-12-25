@@ -653,3 +653,16 @@ def test_complete_plan_report_localizes_overall_and_network_status(language, exp
         assert report["network_pump_assessment"]["status"] == status
         assert status in report["json"]
         assert label in report["markdown"]
+
+
+def test_arabic_report_localizes_boolean_sector_checks():
+    plan = copy.deepcopy(_plan())
+    duty = plan["sector_design"]["sectors"][0]["analysis"]["design_duty"]
+    duty["operating_flow_matches_sector_design"] = False
+    duty["all_emitters_within_pressure_range"] = False
+
+    report = build_complete_plan_report(plan, language="ar")
+
+    assert "| لا | لا |" in report["markdown"]
+    assert "True" not in report["markdown"]
+    assert "False" not in report["markdown"]
