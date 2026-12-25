@@ -59,12 +59,60 @@ def test_complete_plan_input_validates_measured_pump_parameter_fields(parameters
     with pytest.raises(ValueError, match="measured_pump_parameters"):
         CompletePlanInput.from_mapping(payload)
 
+def _network_pump_parameters(sector_nodes, sector_requirements):
+    return {
+        "network_parameters": {
+            "nodes": [
+                {"id": "root"},
+                *sector_nodes,
+            ],
+            "pipes": [
+                {
+                    "id": f"branch_{item['id']}",
+                    "from_node": "root",
+                    "to_node": item["id"],
+                    "length_m": 0.0,
+                    "diameter_m": 0.05,
+                }
+                for item in sector_nodes
+            ],
+            "root_node_id": "root",
+            "sector_pressure_requirements": sector_requirements,
+        },
+        "flow_rates_m3_s": [0.0001, 0.0004],
+        "static_elevation_difference_m": 0.0,
+        "upstream_pipe_length_m": 0.0,
+        "upstream_pipe_diameter_m": 0.05,
+    }
+
+
+def _pump_curve_for_operating_flow(flow_m3_s, head_m):
+    return {
+        "manufacturer": "Test",
+        "model": "Test pump",
+        "pump_curve": [
+            [0.0001, 30.0],
+            [flow_m3_s, head_m],
+            [0.0004, 2.0],
+        ],
+    }
+
+
 def test_complete_plan_pump_operating_point_matches_report_and_dashboard():
-    output = run_workflow(
-        load_example_payload("complete-plan"),
-        workflow="complete-plan",
-        language="en",
+    payload = load_example_payload("complete-plan")
+    payload["pump_data"] = _pump_curve_for_operating_flow(
+        400.0 / 3_600_000.0,
+        0.5 * 10.197162129779,
     )
+    payload["network_pump_parameters"] = _network_pump_parameters(
+        [{"id": "trees_node", "demand_lph": 400.0}],
+        [{
+            "name": "trees",
+            "node_id": "trees_node",
+            "minimum_pressure_bar": 0.5,
+        }],
+    )
+    output = run_workflow(payload, workflow="complete-plan", language="en")
     result = output["result"]
     report = output["report"]
     network_analysis = result["network_pump_analysis"]
@@ -87,3 +135,80 @@ def test_complete_plan_pump_operating_point_matches_report_and_dashboard():
     assert dashboard["pump_operating_point"]["pump_head_m"] == pytest.approx(
         dashboard["network_pump_hydraulics"]["pump_head_m"]
     )
+    sector_check = dashboard["network_pump"]["checks"]["sector_design_duties"]
+    assert sector_check["status"] == "passed"
+    assert sector_check["sectors"][0]["operating_flow_lph"] == pytest.approx(400.0)
+
+
+def test_complete_plan_marks_only_the_sector_with_a_flow_mismatch_as_failed():
+    payload = load_example_payload("complete-plan")
+    second_sector = dict(payload["sectors"][0])
+    second_sector["name"] = "second"
+    payload["sectors"].append(second_sector)
+    payload["soil_water_by_sector"]["second"] = dict(
+        payload["soil_water_by_sector"]["trees"]
+    )
+    payload["pump_data"] = _pump_curve_for_operating_flow(
+        900.0 / 3_600_000.0,
+        1.0 * 10.197162129779,
+    )
+    payload["upstream_system_parameters"]["flow_rates_m3_s"] = [
+        0.0001, 0.0004
+    ]
+    payload["network_pump_parameters"] = _network_pump_parameters(
+        [
+            {"id": "trees_node", "demand_lph": 400.0},
+            {"id": "second_node", "demand_lph": 500.0},
+        ],
+        [
+            {
+                "name": "trees",
+                "node_id": "trees_node",
+                "minimum_pressure_bar": 0.5,
+            },
+            {
+                "name": "second",
+                "node_id": "second_node",
+                "minimum_pressure_bar": 1.0,
+            },
+        ],
+    )
+
+    output = run_workflow(payload, workflow="complete-plan", language="en")
+    assessments = output["result"]["network_pump_analysis"][
+        "sector_design_flow_assessments"
+    ]
+    by_name = {item["sector_name"]: item for item in assessments}
+
+    assert by_name["trees"]["status"] == "passed"
+    assert by_name["trees"]["operating_flow_lph"] == pytest.approx(400.0)
+    assert by_name["second"]["status"] == "failed"
+    assert by_name["second"]["operating_flow_lph"] == pytest.approx(500.0)
+    assert output["result"]["network_pump_analysis"][
+        "operating_point_assessment"
+    ]["status"] == "failed"
+    assert output["report"]["overall_hydraulic_status"] == "failed"
+
+
+def test_complete_plan_marks_unmatched_sector_operating_data_not_assessed():
+    payload = load_example_payload("complete-plan")
+    payload["network_pump_parameters"] = _network_pump_parameters(
+        [{"id": "unmatched_node", "demand_lph": 400.0}],
+        [{
+            "name": "different-sector-name",
+            "node_id": "unmatched_node",
+            "minimum_pressure_bar": 0.5,
+        }],
+    )
+    payload["pump_data"] = _pump_curve_for_operating_flow(
+        400.0 / 3_600_000.0,
+        0.5 * 10.197162129779,
+    )
+
+    output = run_workflow(payload, workflow="complete-plan", language="en")
+    assessment = output["result"]["network_pump_analysis"][
+        "operating_point_assessment"
+    ]
+    assert assessment["checks"]["sector_design_duties"]["status"] == "not_assessed"
+    assert assessment["status"] == "partially_assessed"
+    assert output["report"]["overall_hydraulic_status"] == "partially_assessed"
