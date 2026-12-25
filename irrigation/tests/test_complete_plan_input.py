@@ -470,3 +470,48 @@ def test_complete_plan_input_rejects_non_object_operational_assessment_parameter
 
     with pytest.raises(ValueError, match=f"complete-plan field '{field}' must be a JSON object"):
         CompletePlanInput.from_mapping(payload)
+
+@pytest.mark.parametrize("samples", [[], {}, [None]])
+def test_complete_plan_input_rejects_invalid_emitter_measurement_collections(samples):
+    payload = _payload()
+    payload["emitter_flow_measurements_by_sector"] = {"trees": samples}
+    with pytest.raises(ValueError, match="emitter_flow_measurements_by_sector"):
+        CompletePlanInput.from_mapping(payload)
+
+
+def test_complete_plan_input_rejects_unknown_emitter_measurement_sector():
+    payload = _payload()
+    payload["emitter_flow_measurements_by_sector"] = {
+        "other": [{
+            "collected_volume_ml": 100,
+            "collection_duration_minutes": 5,
+            "position": "near_inlet",
+        }]
+    }
+    with pytest.raises(ValueError, match="contains unknown sectors"):
+        CompletePlanInput.from_mapping(payload)
+
+
+def test_complete_plan_input_requires_emitter_measurement_position():
+    payload = _payload()
+    payload["emitter_flow_measurements_by_sector"] = {
+        "trees": [{
+            "collected_volume_ml": 100,
+            "collection_duration_minutes": 5,
+        }]
+    }
+    with pytest.raises(ValueError, match="missing required fields: position"):
+        CompletePlanInput.from_mapping(payload)
+
+
+def test_complete_plan_input_accepts_complete_emitter_measurements():
+    payload = _payload()
+    payload["emitter_flow_measurements_by_sector"] = {
+        "trees": [{
+            "collected_volume_ml": 100,
+            "collection_duration_minutes": 5,
+            "position": "near_inlet",
+            "lateral_id": "L1",
+        }]
+    }
+    assert CompletePlanInput.from_mapping(payload).to_dict() == payload
