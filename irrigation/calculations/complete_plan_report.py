@@ -34,7 +34,11 @@ def _has_complete_field_emitter_measurement(measurement):
     if uniformity["flow_coefficient_of_variation_percent"] < 0:
         return False
     positions = set()
-        has_lateral_ids = [item.get("lateral_id") is not None for item in measurements if isinstance(item, dict)]
+    has_lateral_ids = [
+        item.get("lateral_id") is not None
+        for item in measurements
+        if isinstance(item, dict)
+    ]
     if len(has_lateral_ids) != len(measurements) or (any(has_lateral_ids) and not all(has_lateral_ids)):
         return False
     for item in measurements:
