@@ -292,3 +292,16 @@ Example:
 ### دمج التشخيص العمقي في complete-plan
 
 يقبل `complete-plan` مدخلات اختيارية للتشخيص العمقي، تشمل مواضع الحساسات وطبقات العمق وقراءات VWC والأحجام الترابية الممثلة والسعة الحقلية ونقطة الذبول. يجب أن تتطابق الطبقات بين المواضع وألا تتداخل، وأن يساوي مجموع الأحجام الحجم الفعال لمنطقة الجذور. النتيجة تشخيصية فقط ولا تعدّل جدولة الري ولا تصدر قراراً بالري.
+
+
+### Field-measured emitter discharge uniformity in Complete Plan
+
+Supply actual collection measurements under stable operating pressure through `emitter_flow_measurements_by_sector`. Each sample contains `collected_volume_ml`, `collection_duration_minutes`, and `position` (`head`, `middle`, or `tail`). At least four samples are required per sector, and the combined sample set must cover all three positions. If `lateral_id` is supplied, supply it for every sample. Lateral identifiers distinguish the sampled lines; the three positions are checked across the sector sample set, not forced on every individual lateral.
+
+The measured emitter flow is converted as:
+
+`flow_lph = collected_volume_ml * 0.06 / collection_duration_minutes`
+
+The field assessment reports low-quarter discharge uniformity (mean of the lowest `ceil(0.25 * sample_count)` flows divided by the overall mean, multiplied by 100) and population flow coefficient of variation. These measured results remain separate from hydraulic-model estimates.
+
+The report marks field validation as `completed` only when the sample count matches the recorded measurements, at least four valid positive finite flows exist, head/middle/tail positions are represented, and both DU and CV are finite and within valid ranges. Supplied but insufficient or invalid evidence is marked `incomplete`. Incomplete samples remain available in report JSON, but the report and dashboard withhold their field DU and CV. No field DU is inferred from hydraulic-model values.
