@@ -58,3 +58,32 @@ def test_complete_plan_input_validates_measured_pump_parameter_fields(parameters
     }
     with pytest.raises(ValueError, match="measured_pump_parameters"):
         CompletePlanInput.from_mapping(payload)
+
+def test_complete_plan_pump_operating_point_matches_report_and_dashboard():
+    output = run_workflow(
+        load_example_payload("complete-plan"),
+        workflow="complete-plan",
+        language="en",
+    )
+    result = output["result"]
+    report = output["report"]
+    network_analysis = result["network_pump_analysis"]
+    expected_point = network_analysis["pump_analysis"]["operating_point"]
+    expected_hydraulics = network_analysis["operating_point_hydraulics"]
+    expected_assessment = network_analysis["operating_point_assessment"]
+
+    assert report["pump_operating_point"] == expected_point
+    assert report["network_pump_analysis"]["operating_point_hydraulics"] == expected_hydraulics
+    assert report["network_pump_analysis"]["operating_point_assessment"] == expected_assessment
+
+    dashboard = build_complete_plan_dashboard_data(result, report)
+    assert dashboard["pump_operating_point"] == expected_point
+    assert dashboard["network_pump_hydraulics"] == expected_hydraulics
+    assert dashboard["pump_operating_assessment"] == expected_assessment
+    assert dashboard["pump_power"] == report["pump_power"]
+    assert dashboard["pump_operating_point"]["flow_m3_s"] == pytest.approx(
+        dashboard["network_pump_hydraulics"]["flow_m3_s"]
+    )
+    assert dashboard["pump_operating_point"]["pump_head_m"] == pytest.approx(
+        dashboard["network_pump_hydraulics"]["pump_head_m"]
+    )
