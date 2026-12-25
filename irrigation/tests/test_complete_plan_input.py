@@ -454,4 +454,19 @@ def test_complete_plan_input_rejects_non_object_leaching_parameters():
     with pytest.raises(ValueError, match="leaching_parameters.*JSON object"):
         CompletePlanInput.from_mapping(payload)
 
+@pytest.mark.parametrize("field", [
+    "measured_pump_parameters",
+    "filter_pressure_trend_parameters",
+    "filter_cleaning_parameters",
+    "filter_backwash_parameters",
+    "fertigation_parameters",
+    "metered_irrigation_parameters",
+    "field_irrigation_application_parameters",
+    "water_meter_accuracy_parameters",
+])
+def test_complete_plan_input_rejects_non_object_operational_assessment_parameters(field):
+    payload = _payload()
+    payload[field] = []
 
+    with pytest.raises(ValueError, match=f"complete-plan field '{field}' must be a JSON object"):
+        CompletePlanInput.from_mapping(payload)
