@@ -507,11 +507,10 @@ def test_complete_plan_input_requires_emitter_measurement_position():
 def test_complete_plan_input_accepts_complete_emitter_measurements():
     payload = _payload()
     payload["emitter_flow_measurements_by_sector"] = {
-        "trees": [{
-            "collected_volume_ml": 100,
-            "collection_duration_minutes": 5,
-            "position": "head",
-            "lateral_id": "L1",
-        }]
+        "trees": [
+            {"collected_volume_ml": 100, "collection_duration_minutes": 5, "position": "head", "lateral_id": "L1"},
+            {"collected_volume_ml": 95, "collection_duration_minutes": 5, "position": "middle", "lateral_id": "L1"},
+            {"collected_volume_ml": 90, "collection_duration_minutes": 5, "position": "tail", "lateral_id": "L1"},
+        ]
     }
     assert CompletePlanInput.from_mapping(payload).to_dict() == payload
