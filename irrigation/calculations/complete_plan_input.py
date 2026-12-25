@@ -197,53 +197,6 @@ class CompletePlanInput:
             if key in payload and not isinstance(payload[key], dict):
                 raise ValueError(f"complete-plan field '{key}' must be a JSON object.")
 
-        emitter_measurements = payload.get("emitter_flow_measurements_by_sector")
-        if emitter_measurements is not None:
-            unknown_measurement_sectors = sorted(set(emitter_measurements) - designed_names)
-            if unknown_measurement_sectors:
-                raise ValueError(
-                    "complete-plan field 'emitter_flow_measurements_by_sector' "
-                    "contains unknown sectors: " + ", ".join(unknown_measurement_sectors)
-                )
-            for sector_name, samples in emitter_measurements.items():
-                if not isinstance(samples, list) or not samples:
-                    raise ValueError(
-                        "emitter_flow_measurements_by_sector values must be non-empty JSON lists."
-                    )
-                for index, sample in enumerate(samples, start=1):
-                    if not isinstance(sample, dict):
-                        raise ValueError(
-                            f"emitter_flow_measurements_by_sector['{sector_name}'][{index - 1}] "
-                            "must be a JSON object."
-                        )
-                    required_sample_fields = {
-                        "collected_volume_ml", "collection_duration_minutes", "position"
-                    }
-                    missing_sample_fields = sorted(required_sample_fields - set(sample))
-                    if missing_sample_fields:
-                        raise ValueError(
-                            f"emitter_flow_measurements_by_sector['{sector_name}'][{index - 1}] "
-                            "is missing required fields: " + ", ".join(missing_sample_fields)
-                        )
-                    unknown_sample_fields = set(sample) - required_sample_fields - {"lateral_id"}
-                    if unknown_sample_fields:
-                        raise ValueError(
-                            f"emitter_flow_measurements_by_sector['{sector_name}'][{index - 1}] "
-                            "has unknown fields: " + ", ".join(sorted(unknown_sample_fields))
-                        )
-                    if not isinstance(sample["position"], str) or not sample["position"].strip():
-                        raise ValueError(
-                            f"emitter_flow_measurements_by_sector['{sector_name}'][{index - 1}].position "
-                            "must be a non-empty string."
-                        )
-                    if "lateral_id" in sample and (
-                        not isinstance(sample["lateral_id"], str) or not sample["lateral_id"].strip()
-                    ):
-                        raise ValueError(
-                            f"emitter_flow_measurements_by_sector['{sector_name}'][{index - 1}].lateral_id "
-                            "must be a non-empty string when supplied."
-                        )
-
         salt_balance = payload.get("salt_balance_parameters")
         if salt_balance is not None:
             context_keys = {"irrigation_measurement_context", "drainage_measurement_context"}
@@ -761,6 +714,27 @@ class CompletePlanInput:
                     raise ValueError(
                         f"Emitter measurements for sector '{sector_name}' must cover head, middle, and tail positions."
                     )
+                lateral_ids = [sample.get("lateral_id") for sample in samples]
+                supplied_lateral_ids = [value for value in lateral_ids if value is not None]
+                if supplied_lateral_ids and len(supplied_lateral_ids) != len(samples):
+                    raise ValueError(
+                        f"Emitter measurements for sector '{sector_name}' must provide lateral_id for every sample or omit it for all samples."
+                    )
+                if supplied_lateral_ids:
+                    positions_by_lateral = {}
+                    for sample in samples:
+                        positions_by_lateral.setdefault(sample["lateral_id"], set()).add(
+                            sample["position"]
+                        )
+                    for lateral_id, lateral_positions in positions_by_lateral.items():
+                        missing_lateral_positions = sorted(
+                            {"head", "middle", "tail"} - lateral_positions
+                        )
+                        if missing_lateral_positions:
+                            raise ValueError(
+                                f"Emitter measurements for sector '{sector_name}', lateral '{lateral_id}' "
+                                "must cover head, middle, and tail positions."
+                            )
 
         salinity = payload.get("salinity_parameters")
         if salinity is not None and "crops_by_sector" in salinity:
