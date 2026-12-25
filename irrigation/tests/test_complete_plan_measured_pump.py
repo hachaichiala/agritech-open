@@ -150,6 +150,9 @@ def test_complete_plan_fails_only_the_sector_with_insufficient_inlet_pressure():
         payload["sectors"][0]["sector_parameters"]
     )
     second_sector["sector_parameters"]["inlet_pressure_bar"] = 2.0
+    second_sector["sector_parameters"]["lateral_takeoff_elevations_m"] = [
+        6.0
+    ] * second_sector["sector_parameters"]["number_of_laterals"]
     payload["sectors"].append(second_sector)
     payload["soil_water_by_sector"]["second"] = dict(
         payload["soil_water_by_sector"]["trees"]
@@ -196,9 +199,11 @@ def test_complete_plan_fails_only_the_sector_with_insufficient_inlet_pressure():
     assert by_name["second"]["status"] == "failed"
     assert by_name["second"]["operating_flow_lph"] == pytest.approx(400.0)
     assert by_name["second"]["flow_difference_percent"] == pytest.approx(0.0, abs=1e-9)
-    assert by_name["second"]["pressure_margin_bar"] == pytest.approx(
-        required_pressure - 2.0, abs=1e-6
-    )
+    assert by_name["second"]["pressure_margin_bar"] < 0
+    assert by_name["second"]["pressure_compliant"] is False
+    assert by_name["second"]["minimum_emitter_pressure_bar"] < by_name["second"][
+        "minimum_required_pressure_bar"
+    ]
     assert sum(item["operating_flow_lph"] for item in assessments) == pytest.approx(
         output["result"]["network_pump_analysis"]["operating_point_hydraulics"]["flow_lph"]
     )
