@@ -377,11 +377,28 @@ def build_complete_plan_report(plan_result, language="ar"):
         "warnings": [str(value) for value in warnings],
     }
 
+    hydraulic_status_labels = {
+        "passed": {"ar": "ناجح", "fr": "Conforme", "en": "Passed"},
+        "failed": {"ar": "فاشل", "fr": "Échec", "en": "Failed"},
+        "partially_assessed": {
+            "ar": "تقييم جزئي", "fr": "Évaluation partielle",
+            "en": "Partially assessed",
+        },
+        "not_assessed": {"ar": "غير مقيم", "fr": "Non évalué", "en": "Not assessed"},
+    }
+    overall_status = report.get("overall_hydraulic_status")
+    overall_status_text = hydraulic_status_labels.get(
+        overall_status, hydraulic_status_labels["not_assessed"]
+    )[language]
+    network_status_text = hydraulic_status_labels.get(
+        network.get("status"), hydraulic_status_labels["not_assessed"]
+    )[language]
+
     lines = [
         "# تقرير فني متكامل لتصميم وجدولة الري",
         "",
         "## الحالة العامة",
-        f"- الحالة الهيدروليكية: {report['overall_hydraulic_status'] or 'غير محددة'}",
+        f"- الحالة الهيدروليكية: {overall_status_text}",
         f"- عدد قطاعات الري: {report['sector_count']}",
         "",
         "## تصميم القطاعات",
@@ -714,7 +731,7 @@ def build_complete_plan_report(plan_result, language="ar"):
         lines.extend([
             "",
             "## مطابقة الشبكة والمضخة",
-            f"- الحالة: {network.get('status', 'غير متاح')}",
+            f"- الحالة: {network_status_text}",
             f"- القطاع المرجعي: {network.get('sector_name', 'غير متاح')}",
             f"- فرق التدفق عن التصميم (%): {_number(network.get('flow_difference_percent'))}",
             f"- ارتفاع الضخ عند نقطة التشغيل (م): {_number(network.get('operating_head_m'))}",
