@@ -1229,8 +1229,10 @@ def _run_complete_plan(payload):
                     "pressure_compliant": None,
                 })
                 continue
-            pressure_margin_bar = (
-                available_pressure_bar - design_required_pressure_bar
+            maximum_allowed_pressure_bar = payload["pressure_range"]["maximum_bar"]
+            pressure_margin_bar = min(
+                available_pressure_bar - design_required_pressure_bar,
+                maximum_allowed_pressure_bar - available_pressure_bar,
             )
             pressure_compliant = pressure_margin_bar >= -1e-9
             status = (
@@ -1248,6 +1250,7 @@ def _run_complete_plan(payload):
                 "node_id": supply["node_id"],
                 "available_pressure_bar": available_pressure_bar,
                 "minimum_required_pressure_bar": design_required_pressure_bar,
+                "maximum_allowed_pressure_bar": maximum_allowed_pressure_bar,
                 "network_declared_minimum_pressure_bar": supply["minimum_required_pressure_bar"],
                 "pressure_margin_bar": pressure_margin_bar,
                 "pressure_compliant": pressure_compliant,
