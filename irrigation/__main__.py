@@ -1173,6 +1173,11 @@ def _run_complete_plan(payload):
             if isinstance(item, dict) and isinstance(item.get("name"), str)
         }
         flow_tolerance_percent = payload.get("flow_match_tolerance_percent", 5.0)
+        sector_inputs_by_name = {
+            item["name"]: item["sector_parameters"]
+            for item in payload["sectors"]
+        }
+        sector_pressure_range = EmitterPressureRange(**payload["pressure_range"])
         sector_duty_assessments = []
         for designed_name, designed_item in designed_sectors.items():
             duty = designed_item["analysis"]["design_duty"]
@@ -1203,38 +1208,58 @@ def _run_complete_plan(payload):
 
             design_flow_lph = duty["sector_design_flow_lph"]
             operating_sector_flow_lph = node["downstream_demand_lph"]
+            available_pressure_bar = supply["available_pressure_bar"]
+            sector_parameters = dict(sector_inputs_by_name[designed_name])
+            design_inlet_pressure_bar = sector_parameters["inlet_pressure_bar"]
+            sector_parameters["inlet_pressure_bar"] = available_pressure_bar
+            try:
+                operating_sector_analysis = calculation_api.analyze_irrigation_sector(
+                    **sector_parameters,
+                    pressure_range=sector_pressure_range,
+                )
+            except (TypeError, ValueError) as exc:
+                sector_duty_assessments.append({
+                    "sector_name": designed_name,
+                    "status": "failed",
+                    "reason": (
+                        "Sector hydraulics could not be evaluated at the available "
+                        f"inlet pressure: {exc}"
+                    ),
+                    "design_flow_lph": design_flow_lph,
+                    "operating_flow_lph": operating_sector_flow_lph,
+                    "available_pressure_bar": available_pressure_bar,
+                    "design_inlet_pressure_bar": design_inlet_pressure_bar,
+                    "pressure_compliant": False,
+                })
+                continue
+
+            actual_sector_flow_lph = operating_sector_analysis["total_flow_lph"]
             flow_difference_percent = (
+                abs(operating_sector_flow_lph - actual_sector_flow_lph)
+                / actual_sector_flow_lph
+                * 100.0
+            )
+            design_flow_difference_percent = (
                 abs(operating_sector_flow_lph - design_flow_lph)
                 / design_flow_lph
                 * 100.0
             )
             flow_match = flow_difference_percent <= flow_tolerance_percent
-            sector_analysis = designed_item["analysis"].get("sector_analysis", {})
-            design_required_pressure_bar = sector_analysis.get("inlet_pressure_bar")
-            available_pressure_bar = supply["available_pressure_bar"]
-            if (
-                isinstance(design_required_pressure_bar, bool)
-                or not isinstance(design_required_pressure_bar, (int, float))
-                or not math.isfinite(design_required_pressure_bar)
-                or design_required_pressure_bar <= 0
-            ):
-                sector_duty_assessments.append({
-                    "sector_name": designed_name,
-                    "status": "not_assessed",
-                    "reason": "The sector design inlet pressure is unavailable.",
-                    "design_flow_lph": design_flow_lph,
-                    "operating_flow_lph": operating_sector_flow_lph,
-                    "flow_difference_percent": flow_difference_percent,
-                    "flow_matches_design": flow_match,
-                    "pressure_compliant": None,
-                })
-                continue
-            maximum_allowed_pressure_bar = payload["pressure_range"]["maximum_bar"]
+            pressure_minimum_bar = sector_pressure_range.minimum_bar
+            pressure_maximum_bar = sector_pressure_range.maximum_bar
+            minimum_emitter_pressure_bar = operating_sector_analysis[
+                "minimum_emitter_pressure_bar"
+            ]
+            maximum_emitter_pressure_bar = operating_sector_analysis[
+                "maximum_emitter_pressure_bar"
+            ]
             pressure_margin_bar = min(
-                available_pressure_bar - design_required_pressure_bar,
-                maximum_allowed_pressure_bar - available_pressure_bar,
+                minimum_emitter_pressure_bar - pressure_minimum_bar,
+                pressure_maximum_bar - maximum_emitter_pressure_bar,
             )
-            pressure_compliant = pressure_margin_bar >= -1e-9
+            pressure_compliant = operating_sector_analysis[
+                "all_emitters_within_range"
+            ]
             status = (
                 "failed" if not flow_match or not pressure_compliant
                 else "passed"
@@ -1243,14 +1268,22 @@ def _run_complete_plan(payload):
                 "sector_name": designed_name,
                 "status": status,
                 "design_flow_lph": design_flow_lph,
+                "actual_sector_flow_lph": actual_sector_flow_lph,
                 "operating_flow_lph": operating_sector_flow_lph,
                 "flow_difference_percent": flow_difference_percent,
+                "design_flow_difference_percent": design_flow_difference_percent,
                 "flow_tolerance_percent": flow_tolerance_percent,
-                "flow_matches_design": flow_match,
+                "flow_matches_design": (
+                    design_flow_difference_percent <= flow_tolerance_percent
+                ),
+                "flow_matches_actual_sector_demand": flow_match,
                 "node_id": supply["node_id"],
                 "available_pressure_bar": available_pressure_bar,
-                "minimum_required_pressure_bar": design_required_pressure_bar,
-                "maximum_allowed_pressure_bar": maximum_allowed_pressure_bar,
+                "design_inlet_pressure_bar": design_inlet_pressure_bar,
+                "minimum_required_pressure_bar": pressure_minimum_bar,
+                "maximum_allowed_pressure_bar": pressure_maximum_bar,
+                "minimum_emitter_pressure_bar": minimum_emitter_pressure_bar,
+                "maximum_emitter_pressure_bar": maximum_emitter_pressure_bar,
                 "network_declared_minimum_pressure_bar": supply["minimum_required_pressure_bar"],
                 "pressure_margin_bar": pressure_margin_bar,
                 "pressure_compliant": pressure_compliant,
