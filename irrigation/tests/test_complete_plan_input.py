@@ -130,6 +130,7 @@ def test_complete_plan_input_requires_head_middle_and_tail_measurement_positions
             {"collected_volume_ml": 100, "collection_duration_minutes": 3, "position": "head"},
             {"collected_volume_ml": 100, "collection_duration_minutes": 3, "position": "head"},
             {"collected_volume_ml": 100, "collection_duration_minutes": 3, "position": "tail"},
+            {"collected_volume_ml": 100, "collection_duration_minutes": 3, "position": "tail"},
         ]
     }
     with pytest.raises(ValueError, match="cover head, middle, and tail"):
@@ -156,6 +157,7 @@ def test_complete_plan_input_rejects_invalid_emitter_measurement_position():
         "trees": [
             {"collected_volume_ml": 100, "collection_duration_minutes": 3, "position": "start"},
             {"collected_volume_ml": 100, "collection_duration_minutes": 3, "position": "middle"},
+            {"collected_volume_ml": 100, "collection_duration_minutes": 3, "position": "tail"},
             {"collected_volume_ml": 100, "collection_duration_minutes": 3, "position": "tail"},
         ]
     }
@@ -511,6 +513,7 @@ def test_complete_plan_input_accepts_complete_emitter_measurements():
             {"collected_volume_ml": 100, "collection_duration_minutes": 5, "position": "head", "lateral_id": "L1"},
             {"collected_volume_ml": 95, "collection_duration_minutes": 5, "position": "middle", "lateral_id": "L1"},
             {"collected_volume_ml": 90, "collection_duration_minutes": 5, "position": "tail", "lateral_id": "L1"},
+            {"collected_volume_ml": 92, "collection_duration_minutes": 5, "position": "tail", "lateral_id": "L2"},
         ]
     }
     assert CompletePlanInput.from_mapping(payload).to_dict() == payload
