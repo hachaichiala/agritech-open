@@ -199,7 +199,7 @@ def build_complete_plan_report(plan_result, language="ar"):
                 else "required"
             ),
             "field_measurement_required": not has_field_measurement,
-            "field_measurement": dict(field_measurement) if has_field_measurement else None,
+            "field_measurement": dict(field_measurement) if field_measurement else None,
             "limitations": (
                 "Hydraulic model estimate based on supplied emitter and pipe data. "
                 "Field measurements are required to verify actual discharge uniformity, "
