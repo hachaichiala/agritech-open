@@ -147,6 +147,12 @@ _LABELS = {
         "markdown": "تحميل التقرير Markdown",
         "report_json": "تحميل التقرير JSON",
         "success": "اكتمل التحليل بنجاح.",
+        "hydraulic_success": "اكتمل الحساب والتصميم مستوفٍ للفحوصات الهيدروليكية.",
+        "hydraulic_failed_message": "اكتمل الحساب لكن التصميم أخفق في فحص هيدروليكي واحد أو أكثر.",
+        "hydraulic_partial_message": "اكتمل الحساب لكن تقييم التصميم غير مكتمل. راجع الفحوصات غير المقيمة.",
+        "hydraulic_unknown_message": "اكتمل الحساب لكن الحالة الهيدروليكية غير محددة.",
+        "hydraulic_passed": "ناجح", "hydraulic_failed": "فاشل",
+        "hydraulic_partially_assessed": "تقييم جزئي", "hydraulic_not_assessed": "غير مقيم",
         "error": "تعذر تنفيذ التحليل",
         "example": "إعادة تحميل المثال",
         "status": "الحالة الهيدروليكية",
@@ -256,6 +262,12 @@ _LABELS = {
         "markdown": "Télécharger le rapport Markdown",
         "report_json": "Télécharger le rapport JSON",
         "success": "Analyse terminée.",
+        "hydraulic_success": "Calcul terminé et contrôles hydrauliques conformes.",
+        "hydraulic_failed_message": "Calcul terminé, mais au moins un contrôle hydraulique a échoué.",
+        "hydraulic_partial_message": "Calcul terminé, mais l’évaluation hydraulique est incomplète.",
+        "hydraulic_unknown_message": "Calcul terminé, mais l’état hydraulique n’est pas défini.",
+        "hydraulic_passed": "Conforme", "hydraulic_failed": "Échec",
+        "hydraulic_partially_assessed": "Évaluation partielle", "hydraulic_not_assessed": "Non évalué",
         "error": "Échec de l’analyse",
         "example": "Recharger l’exemple",
         "status": "État hydraulique",
@@ -365,6 +377,12 @@ _LABELS = {
         "markdown": "Download Markdown report",
         "report_json": "Download JSON report",
         "success": "Analysis completed.",
+        "hydraulic_success": "Calculation completed and hydraulic checks passed.",
+        "hydraulic_failed_message": "Calculation completed, but one or more hydraulic checks failed.",
+        "hydraulic_partial_message": "Calculation completed, but the hydraulic assessment is incomplete.",
+        "hydraulic_unknown_message": "Calculation completed, but the hydraulic status is not defined.",
+        "hydraulic_passed": "Passed", "hydraulic_failed": "Failed",
+        "hydraulic_partially_assessed": "Partially assessed", "hydraulic_not_assessed": "Not assessed",
         "error": "Analysis failed",
         "example": "Reload example",
         "status": "Hydraulic status",
@@ -1595,12 +1613,29 @@ def main():
 
         result = output["result"]
         report = output["report"]
-        st.success(labels["success"])
+        if workflow == "complete-plan" and isinstance(report, dict):
+            hydraulic_status = report.get("overall_hydraulic_status")
+            status_levels = {
+                "passed": ("success", "hydraulic_success"),
+                "failed": ("error", "hydraulic_failed_message"),
+                "partially_assessed": ("warning", "hydraulic_partial_message"),
+            }
+            level, message_key = status_levels.get(
+                hydraulic_status, ("info", "hydraulic_unknown_message")
+            )
+            getattr(st, level)(labels[message_key])
+        else:
+            st.success(labels["success"])
 
         if report is not None:
             if workflow == "complete-plan":
                 left, right = st.columns(2)
-                left.metric(labels["status"], str(report["overall_hydraulic_status"] or "n/a"))
+                status_key = {
+                    "passed": "hydraulic_passed",
+                    "failed": "hydraulic_failed",
+                    "partially_assessed": "hydraulic_partially_assessed",
+                }.get(report.get("overall_hydraulic_status"), "hydraulic_not_assessed")
+                left.metric(labels["status"], labels[status_key])
                 right.metric(labels["sectors"], report["sector_count"])
                 warnings = report.get("warnings") or []
                 if warnings:
