@@ -185,6 +185,14 @@ class CompletePlanInput:
             "salt_load_parameters",
             "salt_balance_parameters",
             "leaching_parameters",
+            "measured_pump_parameters",
+            "filter_pressure_trend_parameters",
+            "filter_cleaning_parameters",
+            "filter_backwash_parameters",
+            "fertigation_parameters",
+            "metered_irrigation_parameters",
+            "field_irrigation_application_parameters",
+            "water_meter_accuracy_parameters",
         ):
             if key in payload and not isinstance(payload[key], dict):
                 raise ValueError(f"complete-plan field '{key}' must be a JSON object.")
