@@ -1,3 +1,5 @@
+import copy
+
 import pytest
 
 from irrigation.calculations.complete_plan_report import build_complete_plan_report
@@ -625,3 +627,25 @@ def test_complete_plan_report_localizes_sector_pump_compatibility_statuses():
         assert heading in report["markdown"]
         assert status in report["markdown"]
         assert "25.0" in report["markdown"]
+
+
+@pytest.mark.parametrize(
+    ("language", "expected"),
+    [
+        ("ar", {"passed": "ناجح", "failed": "فاشل", "partially_assessed": "تقييم جزئي"}),
+        ("fr", {"passed": "Conforme", "failed": "Échec", "partially_assessed": "Évaluation partielle"}),
+        ("en", {"passed": "Passed", "failed": "Failed", "partially_assessed": "Partially assessed"}),
+    ],
+)
+def test_complete_plan_report_localizes_overall_and_network_status(language, expected):
+    for status, label in expected.items():
+        plan = copy.deepcopy(_plan())
+        plan["decision_summary"]["overall_hydraulic_status"] = status
+        plan["decision_summary"]["network_pump_assessment"]["status"] = status
+
+        report = build_complete_plan_report(plan, language=language)
+
+        assert f"Hydraulic status: {label}" in report["markdown"] if language == "en" else (
+            label in report["markdown"]
+        )
+        assert label in report["markdown"]
