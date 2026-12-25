@@ -538,3 +538,25 @@ def test_overall_hydraulic_status_is_localized_and_not_confused_with_execution_s
         assert hydraulic_status_notice("failed", labels)[0] == "error"
         assert hydraulic_status_notice("partially_assessed", labels)[0] == "warning"
         assert hydraulic_status_notice(None, labels)[0] == "info"
+
+
+
+def test_complete_plan_dashboard_numeric_values_match_report_json_without_recalculation():
+    import json
+
+    output = run_workflow(
+        load_example_payload("complete-plan"),
+        workflow="complete-plan",
+        language="en",
+    )
+    structured_report = json.loads(output["report"]["json"])
+    dashboard = build_complete_plan_dashboard_data(
+        output["result"], output["report"], language="en"
+    )
+
+    assert structured_report["sectors"] == output["report"]["sectors"]
+    assert dashboard["sectors"] == structured_report["sectors"]
+    assert dashboard["soil_sectors"] == structured_report["soil_water_sectors"]
+    assert dashboard["calendar_summary"] == structured_report["irrigation_calendar_summary"]
+    assert dashboard["pump_operating_point"] == structured_report["pump_operating_point"]
+    assert dashboard["pump_power"] == structured_report["pump_power"]
