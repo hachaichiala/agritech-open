@@ -332,9 +332,7 @@ def build_complete_plan_dashboard_data(result, report, language="ar"):
         if uniformity.get("field_validation") == "completed" and has_field_measurement:
             basis = "field_measurement"
             status = labels["available"]
-        elif uniformity.get("field_validation") == "incomplete" or (
-            isinstance(field_measurement, dict) and bool(field_measurement)
-        ):
+        elif uniformity.get("field_validation") == "incomplete":
             basis = "not_estimated"
             status = labels["not_estimated"]
         elif uniformity.get("status") == "modeled":
@@ -473,7 +471,11 @@ def build_emitter_uniformity_display_rows(sectors, labels):
                 if uniformity.get("field_validation") == "completed"
                 else labels["uniformity_field_incomplete"]
                 if uniformity.get("field_validation") == "incomplete"
-                or isinstance(uniformity.get("field_measurement"), dict)
+                or bool(
+                    uniformity.get("field_measurement", {}).get("uniformity")
+                    if isinstance(uniformity.get("field_measurement"), dict)
+                    else False
+                )
                 else labels["uniformity_field_required"]
             ),
             labels["uniformity_field_du"]: (
