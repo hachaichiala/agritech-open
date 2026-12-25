@@ -419,6 +419,23 @@ def run_workflow(payload, workflow="complete-plan", language="ar"):
 
 
 
+def complete_plan_status_presentation(status, labels):
+    """Return the message severity and translated label for a hydraulic status."""
+    presentations = {
+        "passed": ("success", "hydraulic_success", "hydraulic_passed"),
+        "failed": ("error", "hydraulic_failed_message", "hydraulic_failed"),
+        "partially_assessed": (
+            "warning", "hydraulic_partial_message", "hydraulic_partially_assessed"
+        ),
+    }
+    level, message_key, status_key = presentations.get(
+        status,
+        ("info", "hydraulic_unknown_message", "hydraulic_not_assessed"),
+    )
+    return level, labels[message_key], labels[status_key]
+
+
+
 def build_dashboard_result_tables(result, workflow):
     """Expose existing soil-water and crop-salinity results as display rows."""
     if not isinstance(result, dict):
@@ -1614,28 +1631,17 @@ def main():
         result = output["result"]
         report = output["report"]
         if workflow == "complete-plan" and isinstance(report, dict):
-            hydraulic_status = report.get("overall_hydraulic_status")
-            status_levels = {
-                "passed": ("success", "hydraulic_success"),
-                "failed": ("error", "hydraulic_failed_message"),
-                "partially_assessed": ("warning", "hydraulic_partial_message"),
-            }
-            level, message_key = status_levels.get(
-                hydraulic_status, ("info", "hydraulic_unknown_message")
+            level, message, status_label = complete_plan_status_presentation(
+                report.get("overall_hydraulic_status"), labels
             )
-            getattr(st, level)(labels[message_key])
+            getattr(st, level)(message)
         else:
             st.success(labels["success"])
 
         if report is not None:
             if workflow == "complete-plan":
                 left, right = st.columns(2)
-                status_key = {
-                    "passed": "hydraulic_passed",
-                    "failed": "hydraulic_failed",
-                    "partially_assessed": "hydraulic_partially_assessed",
-                }.get(report.get("overall_hydraulic_status"), "hydraulic_not_assessed")
-                left.metric(labels["status"], labels[status_key])
+                left.metric(labels["status"], status_label)
                 right.metric(labels["sectors"], report["sector_count"])
                 warnings = report.get("warnings") or []
                 if warnings:
