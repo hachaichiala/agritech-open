@@ -108,6 +108,10 @@ class CompletePlanInput:
 
         network_pump_parameters = payload.get("network_pump_parameters")
         if network_pump_parameters is not None:
+            if not isinstance(network_pump_parameters, dict):
+                raise ValueError(
+                    "complete-plan field 'network_pump_parameters' must be a JSON object."
+                )
             sector_name = network_pump_parameters.get("sector_name")
             if sector_name is not None and (
                 not isinstance(sector_name, str) or not sector_name.strip()
