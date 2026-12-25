@@ -412,6 +412,18 @@ The report exposes `depth_resolved_wetted_root_zone_assessment` and a compact en
 
 Run `complete-plan` to generate the integrated JSON result, then pass that result to `complete-plan-report` to create an Arabic Markdown summary alongside structured JSON. The optional HTML output is right-to-left, self-contained, and print-friendly. The report consolidates sector design, soil-water planning, irrigation-calendar fit, salinity and water-quality assessments, and available sensor diagnostics. It summarizes existing results and does not recalculate or change them.
 
+### Pump compatibility by sector
+
+When `network_pump_parameters` is supplied, Complete Plan compares each mapped sector's design flow with its branch flow at the pump operating point. It reports available pressure, required pressure, pressure margin, and sector status. Map every designed sector by name and terminal node to assess the full simultaneous network. If `sector_name` selects one sector in a multi-sector plan, all other sectors remain `not_assessed` and the overall plan is not marked fully passed. Any failed sector makes the network-pump assessment fail. Missing sector data prevents an overall passed status.
+
+### Compatibilité de la pompe par secteur
+
+Lorsque `network_pump_parameters` est fourni, Complete Plan compare le débit de conception de chaque secteur avec le débit de sa branche au point de fonctionnement de la pompe. Le rapport indique la pression disponible, la pression requise, la marge de pression et l'état du secteur. Associez chaque secteur à son nom et à son nœud terminal pour évaluer le réseau simultané complet. Si `sector_name` sélectionne un seul secteur dans un plan multi-secteurs, les autres secteurs restent `not_assessed` et le plan ne reçoit pas un statut global de réussite. Un seul secteur non conforme fait échouer l'évaluation réseau-pompe.
+
+### توافق المضخة مع القطاعات
+
+عند إدخال `network_pump_parameters`، يقارن Complete Plan التدفق التصميمي لكل قطاع بتدفق فرعه عند نقطة تشغيل المضخة. يعرض الضغط المتاح والمطلوب وهامش الضغط وحالة القطاع. اربط جميع القطاعات بأسمائها وعقد نهايات فروعها لتقييم الشبكة المتزامنة كاملة. عند تحديد `sector_name` لقطاع واحد في خطة متعددة القطاعات، تظهر القطاعات الأخرى `not_assessed` ولا تحصل الخطة على نجاح إجمالي. فشل قطاع واحد يجعل تقييم الشبكة والمضخة فاشلاً.
+
 ```bash
 agritech-irrigation complete-plan examples/complete_irrigation_plan.json --output complete-result.json
 agritech-irrigation complete-plan-report complete-result.json --output complete-technical-report.json --html-output complete-technical-report.html
