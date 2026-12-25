@@ -1159,7 +1159,9 @@ def _run_complete_plan(payload):
             **network_pump_parameters
         )
         operating_hydraulics = network_pump_analysis["operating_point_hydraulics"]
-        operating_network = operating_hydraulics["network_analysis"]
+        operating_network = operating_hydraulics.get("network_analysis", {})
+        if not isinstance(operating_network, dict):
+            operating_network = {}
         operating_nodes = {
             item["node_id"]: item
             for item in operating_network.get("nodes", [])
