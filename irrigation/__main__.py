@@ -1175,9 +1175,18 @@ def _run_complete_plan(payload):
         flow_tolerance_percent = payload.get("flow_match_tolerance_percent", 5.0)
         sector_duty_assessments = []
         for designed_name, designed_item in designed_sectors.items():
-            if sector_name is not None and designed_name != sector_name:
-                continue
             duty = designed_item["analysis"]["design_duty"]
+            if sector_name is not None and designed_name != sector_name:
+                sector_duty_assessments.append({
+                    "sector_name": designed_name,
+                    "status": "not_assessed",
+                    "reason": "A different sector was selected for this pump assessment.",
+                    "design_flow_lph": duty["sector_design_flow_lph"],
+                    "operating_flow_lph": None,
+                    "flow_difference_percent": None,
+                    "pressure_compliant": None,
+                })
+                continue
             supply = supplied_sectors.get(designed_name)
             node = operating_nodes.get(supply.get("node_id")) if supply else None
             if supply is None or node is None:
