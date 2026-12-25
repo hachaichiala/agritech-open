@@ -398,3 +398,21 @@ def test_complete_plan_dashboard_exposes_upstream_filter_and_valve_loss_breakdow
         item["name"]
         for item in hydraulics["upstream_series_component_assessment"]["components"]
     ] == ["dirty_filter", "control_valve"]
+
+def test_dashboard_does_not_display_du_from_incomplete_field_sample():
+    sectors = [{
+        "name": "orchard",
+        "emitter_flow_uniformity": {
+            "status": "modeled",
+            "field_validation": "incomplete",
+            "field_measurement_required": True,
+            "field_measurement": {
+                "sample": {"emitter_count": 4},
+                "uniformity": {"low_quarter_discharge_uniformity_percent": 80.0},
+            },
+        },
+    }]
+
+    rows = build_emitter_uniformity_display_rows(sectors, _LABELS["en"])
+    assert rows[0]["Field validation"] == "Incomplete field measurements"
+    assert rows[0]["Field DU (%)"] is None
