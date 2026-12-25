@@ -4,6 +4,7 @@ from irrigation.gui import load_example_payload, run_workflow
 from irrigation.pages.complete_plan_dashboard import (
     build_complete_plan_dashboard_data,
     build_emitter_uniformity_display_rows,
+    build_sector_pump_compatibility_display_rows,
     _LABELS,
 )
 
@@ -419,3 +420,59 @@ def test_dashboard_does_not_display_du_from_incomplete_field_sample():
     rows = build_emitter_uniformity_display_rows(sectors, _LABELS["en"])
     assert rows[0]["Field validation"] == "Incomplete field measurements"
     assert rows[0]["Field DU (%)"] is None
+
+
+def test_sector_pump_compatibility_dashboard_rows_are_localized():
+    assessment = {
+        "checks": {
+            "sector_design_duties": {
+                "sectors": [
+                    {
+                        "sector_name": "orchard",
+                        "status": "passed",
+                        "design_flow_lph": 1200.0,
+                        "operating_flow_lph": 1198.0,
+                        "flow_difference_percent": 0.17,
+                        "pressure_margin_bar": 0.12,
+                    },
+                    {
+                        "sector_name": "vegetables",
+                        "status": "failed",
+                        "design_flow_lph": 800.0,
+                        "operating_flow_lph": 650.0,
+                        "flow_difference_percent": 18.75,
+                        "pressure_margin_bar": -0.2,
+                    },
+                    {
+                        "sector_name": "palms",
+                        "status": "not_assessed",
+                        "design_flow_lph": 500.0,
+                        "operating_flow_lph": None,
+                        "flow_difference_percent": None,
+                        "pressure_margin_bar": None,
+                    },
+                ],
+            },
+        },
+    }
+
+    arabic = build_sector_pump_compatibility_display_rows(
+        assessment, _LABELS["ar"]
+    )
+    french = build_sector_pump_compatibility_display_rows(
+        assessment, _LABELS["fr"]
+    )
+    english = build_sector_pump_compatibility_display_rows(
+        assessment, _LABELS["en"]
+    )
+
+    assert arabic[0]["حالة التوافق"] == "ناجح"
+    assert arabic[1]["حالة التوافق"] == "فاشل"
+    assert arabic[2]["حالة التوافق"] == "غير مقيم"
+    assert french[0]["État"] == "Conforme"
+    assert french[1]["État"] == "Échec"
+    assert french[2]["État"] == "Non évalué"
+    assert english[0]["Status"] == "Passed"
+    assert english[1]["Status"] == "Failed"
+    assert english[2]["Status"] == "Not assessed"
+    assert english[2]["Operating flow (L/h)"] is None
