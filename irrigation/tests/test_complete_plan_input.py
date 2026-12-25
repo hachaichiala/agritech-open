@@ -75,6 +75,13 @@ def test_complete_plan_input_rejects_negative_flow_tolerance():
     with pytest.raises(ValueError, match="flow_match_tolerance_percent"):
         CompletePlanInput.from_mapping(payload)
 
+@pytest.mark.parametrize("tolerance", [100, 100.1, float("inf")])
+def test_complete_plan_input_rejects_flow_tolerance_outside_supported_range(tolerance):
+    payload = _payload()
+    payload["flow_match_tolerance_percent"] = tolerance
+    with pytest.raises(ValueError, match="flow_match_tolerance_percent"):
+        CompletePlanInput.from_mapping(payload)
+
 
 def test_complete_plan_input_rejects_unknown_top_level_fields():
     payload = _payload()
