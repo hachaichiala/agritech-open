@@ -54,6 +54,7 @@ _LABELS = {
         "sector_operating_flow": "التدفق عند التشغيل (لتر/ساعة)",
         "sector_flow_difference": "فرق التدفق (%)",
         "sector_available_pressure": "الضغط المتاح (bar)", "sector_required_pressure": "الضغط المطلوب (bar)",
+        "sector_maximum_pressure": "الضغط الأقصى المسموح (bar)",
         "sector_pressure_margin": "هامش الضغط (bar)",
         "status_passed": "ناجح", "status_failed": "فاشل", "status_not_assessed": "غير مقيم",
         "measured_pump": "أداء المضخة من القياسات الحقلية",
@@ -148,6 +149,7 @@ _LABELS = {
         "sector_operating_flow": "Débit au fonctionnement (L/h)",
         "sector_flow_difference": "Écart de débit (%)",
         "sector_available_pressure": "Pression disponible (bar)", "sector_required_pressure": "Pression requise (bar)",
+        "sector_maximum_pressure": "Pression maximale autorisée (bar)",
         "sector_pressure_margin": "Marge de pression (bar)",
         "status_passed": "Conforme", "status_failed": "Échec", "status_not_assessed": "Non évalué",
         "measured_pump": "Performance de la pompe mesurée sur site",
@@ -242,6 +244,7 @@ _LABELS = {
         "sector_operating_flow": "Operating flow (L/h)",
         "sector_flow_difference": "Flow difference (%)",
         "sector_available_pressure": "Available pressure (bar)", "sector_required_pressure": "Required pressure (bar)",
+        "sector_maximum_pressure": "Maximum allowed pressure (bar)",
         "sector_pressure_margin": "Pressure margin (bar)",
         "status_passed": "Passed", "status_failed": "Failed", "status_not_assessed": "Not assessed",
         "measured_pump": "Pump performance from field measurements",
@@ -504,6 +507,7 @@ def build_sector_pump_compatibility_display_rows(assessment, labels):
             labels["sector_flow_difference"]: item.get("flow_difference_percent"),
             labels["sector_available_pressure"]: item.get("available_pressure_bar"),
             labels["sector_required_pressure"]: item.get("minimum_required_pressure_bar"),
+            labels["sector_maximum_pressure"]: item.get("maximum_allowed_pressure_bar"),
             labels["sector_pressure_margin"]: item.get("pressure_margin_bar"),
         })
     return rows
