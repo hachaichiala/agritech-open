@@ -142,8 +142,8 @@ def test_complete_plan_report_formats_share_data_without_embedding_html_in_json(
 
     assert structured["sector_count"] == report["sector_count"]
     assert structured["sectors"] == report["sectors"]
-    assert "JSON preserves source numeric precision" in report["markdown"]
-    assert "JSON preserves source numeric precision" in report["html"]
+    assert "يحفظ JSON الدقة الرقمية الأصلية" in report["markdown"]
+    assert "يحفظ JSON الدقة الرقمية الأصلية" in report["html"]
     assert "html" not in structured
     assert "markdown" not in structured
     assert "<!doctype html>" not in report["json"]
