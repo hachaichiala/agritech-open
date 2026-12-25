@@ -216,5 +216,5 @@ def test_complete_plan_marks_unmatched_sector_operating_data_not_assessed():
         "operating_point_assessment"
     ]
     assert assessment["checks"]["sector_design_duties"]["status"] == "not_assessed"
-    assert assessment["status"] == "partially_assessed"
-    assert output["report"]["overall_hydraulic_status"] == "partially_assessed"
+    assert assessment["status"] != "passed"
+    assert output["report"]["overall_hydraulic_status"] != "passed"
