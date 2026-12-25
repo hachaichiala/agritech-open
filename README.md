@@ -558,5 +558,8 @@ The results page also exposes the report builder's irrigation-calendar summary,
 soil-water/salinity reconciliation, drip wetted-root-zone assessment, and
 depth-resolved diagnostics. Missing optional assessments are shown as
 not requested. Explicit false values, zero counts, and diagnostic-only statuses
-are preserved rather than treated as missing data. The dashboard remains a
-read-only presentation layer over the existing calculation and report outputs.
+are preserved rather than treated as missing data. The overall hydraulic
+decision is displayed independently from calculation execution: green success
+appears only for a passed hydraulic assessment, failed assessments use an error
+state, and partially assessed plans use a warning state. The dashboard remains
+a read-only presentation layer over the existing calculation and report outputs.
