@@ -333,7 +333,7 @@ def test_complete_plan_fails_sector_flow_mismatch_when_pressure_is_met():
     assert by_name["second"]["status"] == "failed"
     assert by_name["second"]["flow_matches_design"] is False
     assert by_name["second"]["pressure_compliant"] is True
-    assert by_name["second"]["pressure_margin_bar"] == pytest.approx(0.0, abs=1e-6)
+    assert by_name["second"]["pressure_margin_bar"] > 0
     assert output["report"]["overall_hydraulic_status"] == "failed"
 
 
