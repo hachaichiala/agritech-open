@@ -697,6 +697,33 @@ class CompletePlanInput:
                         raise ValueError(
                             f"Emitter measurement {index} for sector '{sector_name}' position must be head, middle, or tail."
                         )
+                    numeric_measurements = {}
+                    for field in ("collected_volume_ml", "collection_duration_minutes"):
+                        value = sample[field]
+                        if isinstance(value, bool) or not isinstance(value, (int, float)):
+                            raise ValueError(
+                                f"Emitter measurement {index} for sector '{sector_name}' {field} must be finite and positive."
+                            )
+                        try:
+                            numeric_value = float(value)
+                        except (OverflowError, ValueError):
+                            numeric_value = math.inf
+                        if not math.isfinite(numeric_value) or numeric_value <= 0:
+                            raise ValueError(
+                                f"Emitter measurement {index} for sector '{sector_name}' {field} must be finite and positive."
+                            )
+                        numeric_measurements[field] = numeric_value
+                    try:
+                        measured_flow_lph = (
+                            numeric_measurements["collected_volume_ml"] * 0.06
+                            / numeric_measurements["collection_duration_minutes"]
+                        )
+                    except OverflowError:
+                        measured_flow_lph = math.inf
+                    if not math.isfinite(measured_flow_lph) or measured_flow_lph <= 0:
+                        raise ValueError(
+                            f"Emitter measurement {index} for sector '{sector_name}' produces a non-finite or non-positive flow."
+                        )
                     lateral_id = sample.get("lateral_id")
                     if lateral_id is not None and (
                         not isinstance(lateral_id, str) or not lateral_id.strip()
