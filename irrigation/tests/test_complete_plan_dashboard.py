@@ -191,6 +191,7 @@ def test_dashboard_rows_show_measured_du_and_sample_count():
         "name": "orchard",
         "emitter_flow_uniformity": {
             "status": "modeled",
+            "field_validation": "completed",
             "field_measurement_required": False,
             "field_measurement": {
                 "sample": {"emitter_count": 4},
@@ -266,6 +267,7 @@ def test_complete_plan_validation_summary_distinguishes_field_and_hydraulic_emit
                 "name": "greenhouse",
                 "emitter_flow_uniformity": {
                     "status": "modeled",
+                    "field_validation": "completed",
                     "field_measurement": {
                         "uniformity": {"low_quarter_discharge_uniformity_percent": 90.0}
                     },
