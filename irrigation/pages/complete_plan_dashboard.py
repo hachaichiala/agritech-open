@@ -334,7 +334,7 @@ def build_complete_plan_dashboard_data(result, report, language="ar"):
             status = labels["available"]
         elif uniformity.get("field_validation") == "incomplete":
             basis = "not_estimated"
-            status = labels["not_estimated"]
+            status = labels["uniformity_field_incomplete"]
         elif uniformity.get("status") == "modeled":
             basis = "hydraulic_model"
             status = labels["available"]
