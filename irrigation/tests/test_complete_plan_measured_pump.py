@@ -276,3 +276,57 @@ def test_selected_sector_does_not_mark_other_designed_sectors_as_passed():
         "operating_point_assessment"
     ]["status"] != "passed"
     assert output["report"]["overall_hydraulic_status"] != "passed"
+
+
+def test_complete_plan_fails_sector_flow_mismatch_when_pressure_is_met():
+    payload = load_example_payload("complete-plan")
+    second_sector = dict(payload["sectors"][0])
+    second_sector["name"] = "second"
+    second_sector["sector_parameters"] = dict(
+        payload["sectors"][0]["sector_parameters"]
+    )
+    payload["sectors"].append(second_sector)
+    payload["soil_water_by_sector"]["second"] = dict(
+        payload["soil_water_by_sector"]["trees"]
+    )
+    payload["salinity_parameters"]["crops_by_sector"]["second"] = list(
+        payload["salinity_parameters"]["crops_by_sector"]["trees"]
+    )
+    required_pressure = payload["sectors"][0]["sector_parameters"]["inlet_pressure_bar"]
+    payload["pump_efficiency_percent"] = 50.0
+    payload["pump_data"] = _pump_curve_for_operating_flow(
+        900.0 / 3_600_000.0,
+        required_pressure * 10.197162129779,
+    )
+    payload["upstream_system_parameters"]["flow_rates_m3_s"] = [0.0001, 0.0004]
+    payload["network_pump_parameters"] = _network_pump_parameters(
+        [
+            {"id": "trees_node", "demand_lph": 400.0},
+            {"id": "second_node", "demand_lph": 500.0},
+        ],
+        [
+            {
+                "name": "trees",
+                "node_id": "trees_node",
+                "minimum_pressure_bar": required_pressure,
+            },
+            {
+                "name": "second",
+                "node_id": "second_node",
+                "minimum_pressure_bar": required_pressure,
+            },
+        ],
+    )
+
+    output = run_workflow(payload, workflow="complete-plan", language="en")
+    assessments = output["result"]["network_pump_analysis"][
+        "sector_design_flow_assessments"
+    ]
+    by_name = {item["sector_name"]: item for item in assessments}
+
+    assert by_name["trees"]["status"] == "passed"
+    assert by_name["second"]["status"] == "failed"
+    assert by_name["second"]["flow_matches_design"] is False
+    assert by_name["second"]["pressure_compliant"] is True
+    assert by_name["second"]["pressure_margin_bar"] == pytest.approx(0.0, abs=1e-6)
+    assert output["report"]["overall_hydraulic_status"] == "failed"
