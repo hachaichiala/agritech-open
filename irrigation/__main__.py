@@ -1347,6 +1347,10 @@ def _run_complete_plan(payload):
             decision_summary.setdefault("warnings", []).append(
                 "Branched network or pump operating-point assessment failed."
             )
+        elif network_status == "partially_assessed":
+            decision_summary.setdefault("warnings", []).append(
+                "Branched network or sector pump compatibility is partially assessed; review unassessed sectors and checks."
+            )
     water_meter_accuracy_assessment = None
     if "water_meter_accuracy_parameters" in payload:
         water_meter_accuracy_assessment = calculation_api.assess_water_meter_accuracy(
