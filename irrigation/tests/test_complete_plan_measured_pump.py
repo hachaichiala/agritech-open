@@ -189,6 +189,12 @@ def test_complete_plan_marks_only_the_sector_with_a_flow_mismatch_as_failed():
     assert by_name["trees"]["operating_flow_lph"] == pytest.approx(400.0)
     assert by_name["second"]["status"] == "failed"
     assert by_name["second"]["operating_flow_lph"] == pytest.approx(500.0)
+    assert sum(item["operating_flow_lph"] for item in assessments) == pytest.approx(
+        output["result"]["network_pump_analysis"]["operating_point_hydraulics"]["flow_lph"]
+    )
+    assert output["report"]["network_pump_assessment"][
+        "sector_design_flow_assessments"
+    ] == assessments
     assert output["result"]["network_pump_analysis"][
         "operating_point_assessment"
     ]["status"] == "failed"
