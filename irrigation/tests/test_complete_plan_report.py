@@ -616,6 +616,8 @@ def test_complete_plan_report_localizes_sector_pump_compatibility_statuses():
             "design_flow_lph": 1200.0,
             "operating_flow_lph": 900.0,
             "flow_difference_percent": 25.0,
+            "available_pressure_bar": 0.8,
+            "minimum_required_pressure_bar": 1.0,
             "pressure_margin_bar": -0.2,
         }]
         report = build_complete_plan_report(plan, language=language)
